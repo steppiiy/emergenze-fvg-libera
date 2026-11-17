@@ -1,0 +1,106 @@
+package it.liberafvg.emergenze.ui
+
+import android.Manifest
+import android.location.Location
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+private val Light = lightColorScheme(
+    primary = Color(0xFFB71C1C), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDAD5), secondaryContainer = Color(0xFFFFF0EE),
+    tertiary = Color(0xFF6A1B9A), tertiaryContainer = Color(0xFFF3E5F5),
+)
+private val Dark = darkColorScheme(primary = Color(0xFFFFB4A8), tertiary = Color(0xFFE1BEE7))
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light) { App() }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun App(vm: MainViewModel = viewModel()) {
+    val context = LocalContext.current
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var pending by remember { mutableStateOf<((Location) -> Unit)?>(null) }
+
+    fun fetchAndDeliver(cb: (Location) -> Unit) {
+        vm.refreshLocation { vm.location.value?.let(cb) }
+    }
+
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        val cb = pending
+        pending = null
+        if (res.values.any { it }) {
+            if (cb != null) fetchAndDeliver(cb)
+        } else {
+            Toast.makeText(context, "Senza posizione le distanze non sono disponibili", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val requestLocation: ((Location) -> Unit) -> Unit = { cb ->
+        if (vm.locationHelper.hasPermission()) fetchAndDeliver(cb)
+        else {
+            pending = cb
+            permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+
+    val titles = listOf("Pronto Soccorso", "Guardia medica", "Farmacie", "Informazioni")
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(titles[tab], fontWeight = FontWeight.Bold) },
+                actions = {
+                    Button(onClick = { dial(context, "112") },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                        Text("Emergenza 112")
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Filled.Warning, null) }, label = { Text("Pronto socc.") })
+                NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text("Guardia med.") })
+                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Icon(Icons.Filled.Add, null) }, label = { Text("Farmacie") })
+                NavigationBarItem(selected = tab == 3, onClick = { tab = 3 }, icon = { Icon(Icons.Filled.Info, null) }, label = { Text("Info") })
+            }
+        },
+    ) { pad ->
+        Box(Modifier.padding(pad)) {
+            when (tab) {
+                0 -> PsScreen(vm, requestLocation)
+                1 -> GuardieScreen(vm, requestLocation)
+                2 -> FarmacieScreen(vm, requestLocation)
+                else -> InfoScreen()
+            }
+        }
+    }
+}
