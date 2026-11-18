@@ -109,8 +109,11 @@ object Parsers {
                 // nel dataset c'è anche un refuso "comunicomoresi_10_id": leggiamo solo i nomi
                 o.str("comunicompresi_${n}_comune")?.let { comuni += it }
             }
+            // id stabile (il dataset non ne ha uno): comune + indirizzo
+            val stableId = "gm:" + listOf(o.str("comune_id") ?: o.str("comune_comune"), o.str("via"), o.str("presso"))
+                .joinToString("|") { (it ?: "").lowercase().filter { c -> c.isLetterOrDigit() } }
             GuardiaMedica(
-                id = "g$i",
+                id = stableId,
                 azienda = o.str("azienda"),
                 distretto = o.str("distretto"),
                 via = o.str("via"),

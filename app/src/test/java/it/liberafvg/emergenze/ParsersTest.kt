@@ -64,6 +64,9 @@ class ParsersTest {
         assertFalse("mojibake residuo", all.contains('Ã'))
         assertTrue(all.contains("Unità") || all.contains("Comunità"))
         assertTrue(list.sumOf { it.comuniCompresi.size } > 50)
+        // id stabili e univoci (servono per i preferiti)
+        assertEquals(list.size, list.map { it.id }.distinct().size)
+        assertEquals(list.map { it.id }, Parsers.parseGuardie(fixture("guardie_my2j-r3t4.json")).map { it.id })
     }
 
     @Test fun mojibake() {

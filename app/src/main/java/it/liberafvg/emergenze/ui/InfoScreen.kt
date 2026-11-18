@@ -43,6 +43,8 @@ fun InfoScreen() {
             "• L'app scarica sempre le liste complete: nelle richieste non c'è alcun dato personale.\n" +
             "• Le mappe sono di OpenStreetMap: per disegnarle il telefono scarica le \"tile\" da tile.openstreetmap.org " +
             "(il server vede il tuo indirizzo IP e la zona di mappa visualizzata, come qualsiasi sito web).\n" +
+            "• I preferiti sono salvati solo su questo telefono.\n" +
+            "• Le distanze sono calcolate sul telefono, in linea d'aria: nessun servizio di percorsi esterno.\n" +
             "• Backup automatico disattivato.")
         Text("Fonti dei dati", fontWeight = FontWeight.Bold)
         Text("• Pronto soccorso: servizio pubblico \"Tempi di attesa nei Pronto Soccorso\" della Regione FVG " +

@@ -15,7 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,12 +77,12 @@ fun SectionToolbar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-            SegmentedButton(selected = !showMap, onClick = { onShowMap(false) },
-                shape = SegmentedButtonDefaults.itemShape(0, 2),
-                icon = { Icon(Icons.Filled.List, null, Modifier.size(16.dp)) }) { Text("Lista") }
             SegmentedButton(selected = showMap, onClick = { onShowMap(true) },
-                shape = SegmentedButtonDefaults.itemShape(1, 2),
+                shape = SegmentedButtonDefaults.itemShape(0, 2),
                 icon = { Icon(Icons.Filled.Place, null, Modifier.size(16.dp)) }) { Text("Mappa") }
+            SegmentedButton(selected = !showMap, onClick = { onShowMap(false) },
+                shape = SegmentedButtonDefaults.itemShape(1, 2),
+                icon = { Icon(Icons.Filled.Star, null, Modifier.size(16.dp)) }) { Text("Preferiti") }
         }
         Spacer(Modifier.width(6.dp))
         FilledTonalButton(onClick = onNearest, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
@@ -120,5 +121,54 @@ fun ActionRow(phone: String?, lat: Double?, lon: Double?, label: String, context
 fun Badge(text: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color) {
     Surface(color = bg, contentColor = fg, shape = MaterialTheme.shapes.small) {
         Text(text, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** Scheda di dettaglio (aperta toccando un segnaposto, o nella lista dei preferiti). */
+@Composable
+fun DetailCard(
+    title: String,
+    subtitle: String?,
+    distance: Double?,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onClose: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    androidx.compose.material3.ElevatedCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall)
+                    if (distance != null) Text("${it.liberafvg.emergenze.util.formatKm(distance)} in linea d'aria",
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(androidx.compose.material.icons.Icons.Filled.Star,
+                        contentDescription = if (isFavorite) "Rimuovi dai preferiti" else "Aggiungi ai preferiti",
+                        tint = if (isFavorite) androidx.compose.ui.graphics.Color(0xFFF9A825) else androidx.compose.ui.graphics.Color(0xFFBDBDBD))
+                }
+                if (onClose != null) IconButton(onClick = onClose) {
+                    Icon(androidx.compose.material.icons.Icons.Filled.Close, contentDescription = "Chiudi")
+                }
+            }
+            androidx.compose.material3.TextButton(onClick = onToggleFavorite, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                Text(if (isFavorite) "★ Rimuovi dai preferiti" else "☆ Aggiungi ai preferiti")
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+fun FavoritesEmpty(what: String) {
+    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Nessun preferito", style = MaterialTheme.typography.titleMedium)
+        Text("Qui compaiono solo $what che aggiungi ai preferiti.\n\nApri la Mappa, tocca un segnaposto e premi " +
+            "\"☆ Aggiungi ai preferiti\". I preferiti restano salvati solo su questo telefono.",
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

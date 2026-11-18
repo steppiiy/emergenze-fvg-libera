@@ -6,16 +6,16 @@ App Android **libera e senza tracker** che mostra, per il Friuli Venezia Giulia:
 - **Guardia medica** (continuità assistenziale) – sedi, orari feriali/prefestivi/festivi, comuni serviti, stima "attiva ora", chiamata al **116117**.
 - **Farmacie** – orari di oggi e domani, filtri "aperte ora" e "di turno ora", ricerca per comune.
 
-Ogni sezione ha **Lista**, **Mappa** (OpenStreetMap) e pulsante **Più vicino**. Sempre visibile il pulsante **Emergenza 112**.
+Ogni sezione si apre sulla **Mappa** (OpenStreetMap): toccando un segnaposto si apre la scheda con tutti i dettagli e la stella **Aggiungi ai preferiti**. La vista **Preferiti** mostra solo le strutture salvate (solo sul telefono). Il pulsante **Più vicino** centra la mappa sulla struttura più vicina e ne apre la scheda. Sempre visibile il pulsante **Emergenza 112**.
 
 > App **non ufficiale**, non affiliata a Regione FVG, Insiel S.p.A. o alle Aziende sanitarie.
 > I dati hanno valenza puramente indicativa. **In caso di emergenza chiama il 112.**
 
 ## Schermate
 
-| Pronto Soccorso | Mappa | Informazioni |
-|---| ---| ---| 
-| ![](docs/01-pronto-soccorso.png) | ![](docs/03-ps-mappa.png) | ![](docs/06-info.png) |
+| Pronto Soccorso (mappa) | Informazioni |
+|---| ---| 
+| ![](docs/01-ps-mappa.png) | ![](docs/06-info.png) |
 
 ## Privacy
 
@@ -66,7 +66,8 @@ app/src/main/java/it/liberafvg/emergenze/
 - L'endpoint del Pronto Soccorso non è un'API documentata: può cambiare senza preavviso.
 - Il dataset farmacie copre solo oggi e domani (aggiornato ogni notte alle 01:00).
 - Lo stato "attiva ora" delle guardie mediche è una stima dagli orari testuali e dalle festività nazionali (non considera i patroni locali).
-- Le distanze sono in linea d'aria.
+- Le distanze sono in linea d'aria (scelta voluta: nessun servizio di percorsi esterno riceve la tua posizione).
+- I 417 segnaposto delle farmacie non sono raggruppati (il filtro predefinito "Aperte ora" ne riduce il numero).
 
 ## Licenza
 
