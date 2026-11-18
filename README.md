@@ -22,7 +22,7 @@ Ogni sezione ha **Lista**, **Mappa** (OpenStreetMap) e pulsante **Più vicino**.
 - Nessun SDK di statistiche, pubblicità, crash reporting; nessun account.
 - **Nessuna libreria Google**: niente Google Play Services, niente Google Maps, niente chiavi API.
   (Unica dipendenza con prefisso `com.google` è `guava:listenablefuture`, una singola interfaccia Java richiesta da AndroidX, senza codice di rete.)
-- Posizione: chiesta **solo** quando premi "Più vicino", letta con il `LocationManager` di Android (GPS/rete del telefono), usata **solo sul telefono** per calcolare le distanze, mai salvata né inviata.
+- Posizione: chiesta **solo** quando premi "Più vicino", letta con il `LocationManager` di Android (GPS, fornitore *fused* del sistema su Android 12+, rete se presente), usata **solo sul telefono** per calcolare le distanze, mai salvata né inviata. Funziona anche su GrapheneOS/LineageOS senza Google: primo aggancio GPS fino a 60 s (annullabile); se la posizione non arriva puoi **scegliere il comune** a mano (coordinate medie ricavate dagli open data).
 - Le richieste ai server scaricano sempre le liste complete: non contengono dati personali né posizione.
 - Mappe OpenStreetMap via [osmdroid](https://github.com/osmdroid/osmdroid): il telefono scarica le tile da `tile.openstreetmap.org` (che vede IP e zona di mappa visualizzata). User-agent identificabile come richiesto dalla [policy OSM](https://operations.osmfoundation.org/policies/tiles/); cache tile nella memoria privata dell'app.
 - `allowBackup=false`, regole di data extraction che escludono tutto, solo HTTPS (`usesCleartextTraffic=false`).

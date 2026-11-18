@@ -35,7 +35,6 @@ fun PsScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Unit) {
     val state by vm.ps.collectAsStateWithLifecycle()
     val loc by vm.location.collectAsStateWithLifecycle()
     val locating by vm.locating.collectAsStateWithLifecycle()
-    val locMsg by vm.locationMsg.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.loadPs() }
 
@@ -84,7 +83,7 @@ fun PsScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Unit) {
             if (l != null) "Dati Regione FVG del ${formatTime(l.data.updatedEpochMs)} · scaricati ${formatTime(l.fetchedAt)}" +
                 (if (l.stale) " · NON aggiornati" else "") + " · aggiornamento max ogni 5 min"
             else if (state.loading) "Caricamento…" else "",
-            state.error ?: l?.error, locMsg,
+            state.error ?: l?.error, null,
         )
         if (sort == 0 && loc == null && !showMap) {
             Text("Premi \"Più vicino\" per ordinare per distanza (la posizione resta sul telefono).",

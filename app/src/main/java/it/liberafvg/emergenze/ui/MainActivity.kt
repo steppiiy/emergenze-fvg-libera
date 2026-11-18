@@ -3,7 +3,6 @@ package it.liberafvg.emergenze.ui
 import android.Manifest
 import android.location.Location
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -11,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private val Light = lightColorScheme(
     primary = Color(0xFFB71C1C), onPrimary = Color.White,
@@ -49,8 +50,16 @@ fun App(vm: MainViewModel = viewModel()) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf<((Location) -> Unit)?>(null) }
+    var lastNearest by remember { mutableStateOf<((Location) -> Unit)?>(null) }
+    var showPicker by remember { mutableStateOf(false) }
+    val locating by vm.locating.collectAsStateWithLifecycle()
+    val progress by vm.locationProgress.collectAsStateWithLifecycle()
+    val locMsg by vm.locationMsg.collectAsStateWithLifecycle()
+    val manual by vm.manualComune.collectAsStateWithLifecycle()
+    val farmState by vm.farmacie.collectAsStateWithLifecycle()
 
     fun fetchAndDeliver(cb: (Location) -> Unit) {
+        lastNearest = cb
         vm.refreshLocation { vm.location.value?.let(cb) }
     }
 
@@ -60,16 +69,28 @@ fun App(vm: MainViewModel = viewModel()) {
         if (res.values.any { it }) {
             if (cb != null) fetchAndDeliver(cb)
         } else {
-            Toast.makeText(context, "Senza posizione le distanze non sono disponibili", Toast.LENGTH_LONG).show()
+            lastNearest = cb
+            vm.locationMsg.value = "Permesso di posizione negato: puoi scegliere il tuo comune per vedere le distanze."
         }
     }
 
+    // Chiede sempre sia la posizione precisa sia quella approssimativa (Android 12+ lascia scegliere all'utente)
     val requestLocation: ((Location) -> Unit) -> Unit = { cb ->
         if (vm.locationHelper.hasPermission()) fetchAndDeliver(cb)
         else {
             pending = cb
             permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
+    }
+
+    if (showPicker) {
+        LaunchedEffect(Unit) { vm.loadFarmacie(); vm.loadGuardie() }
+        val comuni = remember(farmState.loaded) { vm.comuni() }
+        ComunePickerDialog(comuni, farmState.loading, onPick = { c ->
+            showPicker = false
+            vm.setManualComune(c)
+            vm.location.value?.let { l -> lastNearest?.invoke(l) }
+        }, onDismiss = { showPicker = false })
     }
 
     val titles = listOf("Pronto Soccorso", "Guardia medica", "Farmacie", "Informazioni")
@@ -94,13 +115,17 @@ fun App(vm: MainViewModel = viewModel()) {
             }
         },
     ) { pad ->
-        Box(Modifier.padding(pad)) {
-            when (tab) {
+        Column(Modifier.padding(pad)) {
+            if (tab != 3) LocationBar(locating, progress, locMsg, manual,
+                onCancel = { vm.cancelLocation() },
+                onRetry = { requestLocation(lastNearest ?: {}) },
+                onPickComune = { showPicker = true })
+            Box(Modifier.weight(1f)) { when (tab) {
                 0 -> PsScreen(vm, requestLocation)
                 1 -> GuardieScreen(vm, requestLocation)
                 2 -> FarmacieScreen(vm, requestLocation)
                 else -> InfoScreen()
-            }
+            } }
         }
     }
 }

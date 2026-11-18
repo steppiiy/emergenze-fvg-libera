@@ -97,4 +97,15 @@ class ParsersTest {
         val d = distanceKm(46.0711, 13.2346, 45.6495, 13.7768)
         assertTrue(d in 55.0..65.0)
     }
+
+    @Test fun comuniDaiDati() {
+        val farm = Parsers.parseFarmacie(fixture("farmacie_jbxd-m6xe.json"))
+        val gm = Parsers.parseGuardie(fixture("guardie_my2j-r3t4.json"))
+        val comuni = it.liberafvg.emergenze.ui.buildComuni(
+            farm.map { Triple(it.comune, it.lat, it.lon) } + gm.map { Triple(it.comune, it.lat, it.lon) })
+        assertTrue("comuni: ${comuni.size}", comuni.size > 120)
+        val udine = comuni.first { it.name == "Udine" }
+        assertTrue(distanceKm(udine.lat, udine.lon, 46.0711, 13.2346) < 3.0)
+        assertEquals(comuni.size, comuni.map { it.name.lowercase() }.distinct().size)
+    }
 }

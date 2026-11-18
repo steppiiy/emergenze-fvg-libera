@@ -34,7 +34,6 @@ fun GuardieScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Un
     val state by vm.guardie.collectAsStateWithLifecycle()
     val loc by vm.location.collectAsStateWithLifecycle()
     val locating by vm.locating.collectAsStateWithLifecycle()
-    val locMsg by vm.locationMsg.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.loadGuardie() }
     val now = rememberNow()
@@ -73,7 +72,7 @@ fun GuardieScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Un
         StatusLine(
             if (l != null) "${items.size} sedi · open data Regione FVG (IODL 2.0) · scaricati ${formatTime(l.fetchedAt)}" + (if (l.stale) " · NON aggiornati" else "")
             else if (state.loading) "Caricamento…" else "",
-            state.error ?: l?.error, locMsg,
+            state.error ?: l?.error, null,
         )
         if (showMap) {
             OsmMap(
