@@ -51,7 +51,7 @@ fun PsScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Unit) {
         all.filter { when (filter) { 1 -> !it.pediatric; 2 -> it.pediatric; else -> true } }
             .sortedWith(
                 when {
-                    sort == 0 && loc != null -> compareBy { it.dist(loc) ?: Double.MAX_VALUE }
+                    sort == 0 && loc != null -> compareBy<ProntoSoccorso>({ it.dist(loc) ?: Double.MAX_VALUE }, { it.pediatric })
                     sort == 1 -> compareBy<ProntoSoccorso> { it.waiting }.thenBy { it.name }
                     else -> compareBy { it.comune + it.name }
                 }
@@ -61,11 +61,12 @@ fun PsScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         SectionToolbar(showMap, { showMap = it }, onNearest = {
             requestLocation { l ->
-                val n = items.filter { it.lat != null }.minByOrNull { it.dist(l)!! } ?: return@requestLocation
+                // a parità di distanza preferisce il PS generale a quello pediatrico
+                val n = items.filter { it.lat != null }.minWithOrNull(compareBy<ProntoSoccorso>({ it.dist(l)!! }, { it.pediatric })) ?: return@requestLocation
                 sort = 0
                 selected = n.id
                 scope.launch {
-                    val idx = items.sortedBy { it.dist(l) ?: Double.MAX_VALUE }.indexOfFirst { it.id == n.id }
+                    val idx = items.sortedWith(compareBy<ProntoSoccorso>({ it.dist(l) ?: Double.MAX_VALUE }, { it.pediatric })).indexOfFirst { it.id == n.id }
                     if (idx >= 0) listState.animateScrollToItem(idx)
                 }
             }
@@ -97,7 +98,7 @@ fun PsScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Unit) {
                         when { it.waiting < 5 -> 0xFF2E7D32.toInt(); it.waiting < 15 -> 0xFFEF6C00.toInt(); else -> 0xFFC62828.toInt() })
                 },
                 userLat = loc?.latitude, userLon = loc?.longitude, focusId = selected?.toString(),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxWidth().weight(1f),
             )
         } else {
             LazyColumn(state = listState, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

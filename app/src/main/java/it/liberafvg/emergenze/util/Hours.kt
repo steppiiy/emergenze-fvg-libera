@@ -16,15 +16,28 @@ fun farmaciaStatus(f: Farmacia, now: LocalDateTime): FarmaciaStatus {
     val cur = f.fasce.filter { !now.isBefore(it.from) && now.isBefore(it.to) }
     if (cur.isNotEmpty()) {
         val turno = cur.any { it.turno }
-        // fine dell'apertura continua (fasce contigue)
-        var end = cur.maxOf { it.to }
-        var changed = true
-        while (changed) {
-            changed = false
-            f.fasce.firstOrNull { !it.from.isAfter(end) && it.to.isAfter(end) }?.let { end = it.to; changed = true }
+        // fine della catena di fasce contigue (solo turno, oppure qualsiasi apertura)
+        fun chainEnd(start: LocalDateTime, onlyTurno: Boolean): LocalDateTime {
+            var end = start
+            var changed = true
+            while (changed) {
+                changed = false
+                f.fasce.firstOrNull { (!onlyTurno || it.turno) && !it.from.isAfter(end) && it.to.isAfter(end) }
+                    ?.let { end = it.to; changed = true }
+            }
+            return end
         }
-        val until = if (end.toLocalDate() == now.toLocalDate()) end.format(HM) else end.format(DHM)
-        return FarmaciaStatus(true, turno, (if (turno) "Di turno" else "Aperta") + " fino alle $until")
+        fun fmt(t: LocalDateTime): String = when {
+            t.toLocalDate() == now.toLocalDate() -> "alle " + t.format(HM)
+            t.toLocalTime() == java.time.LocalTime.MIDNIGHT && t.toLocalDate() == now.toLocalDate().plusDays(1) -> "a mezzanotte"
+            else -> "a " + t.format(DHM)
+        }
+        val openEnd = chainEnd(cur.maxOf { it.to }, false)
+        val label = if (turno) {
+            val turnoEnd = chainEnd(cur.filter { it.turno }.maxOf { it.to }, true)
+            "Di turno fino " + fmt(turnoEnd) + if (openEnd.isAfter(turnoEnd)) " · poi aperta fino " + fmt(openEnd) else ""
+        } else "Aperta fino " + fmt(openEnd)
+        return FarmaciaStatus(true, turno, label)
     }
     val next = f.fasce.filter { it.from.isAfter(now) }.minByOrNull { it.from }
     val label = when {

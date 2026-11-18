@@ -50,6 +50,10 @@ class ParsersTest {
         val nightOpen = list.filter { farmaciaStatus(it, night).open }
         assertTrue(nightOpen.isNotEmpty())
         assertTrue(nightOpen.all { farmaciaStatus(it, night).turno })
+        // etichetta: il turno notturno finisce alle 08:00 anche se la farmacia resta poi aperta
+        val h24 = list.first { f -> f.fasce.any { it.turno && it.from.hour == 0 } && f.fasce.any { !it.turno && it.from == LocalDateTime.of(2026, 11, 18, 8, 0) } }
+        val lbl = farmaciaStatus(h24, night).label
+        assertTrue(lbl, lbl.startsWith("Di turno fino alle 08:00 · poi aperta"))
     }
 
     @Test fun guardie() {

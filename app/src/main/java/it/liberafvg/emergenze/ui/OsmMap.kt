@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
@@ -62,7 +63,7 @@ fun OsmMap(
             mapView.onDetach()
         }
     }
-    AndroidView(factory = { mapView }, modifier = modifier) { map ->
+    AndroidView(factory = { mapView }, modifier = modifier.clipToBounds()) { map ->
         map.overlays.clear()
         val base = ContextCompat.getDrawable(context, org.osmdroid.library.R.drawable.marker_default)
         var focus: Marker? = null

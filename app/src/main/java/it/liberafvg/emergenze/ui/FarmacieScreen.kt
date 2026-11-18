@@ -103,7 +103,7 @@ fun FarmacieScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> U
                     MapPoint(f.id, f.lat!!, f.lon!!, f.name, s.label + (f.dist(loc)?.let { " · " + formatKm(it) } ?: ""),
                         when { s.turno -> 0xFF1565C0.toInt(); s.open -> 0xFF2E7D32.toInt(); else -> 0xFF757575.toInt() })
                 },
-                userLat = loc?.latitude, userLon = loc?.longitude, focusId = selected, modifier = Modifier.fillMaxSize(),
+                userLat = loc?.latitude, userLon = loc?.longitude, focusId = selected, modifier = Modifier.fillMaxWidth().weight(1f),
             )
         } else {
             LazyColumn(state = listState, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

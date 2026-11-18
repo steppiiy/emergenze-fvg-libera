@@ -81,7 +81,7 @@ fun GuardieScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Un
                     MapPoint(g.id, g.lat!!, g.lon!!, "Guardia medica ${g.comune ?: ""}", (g.presso ?: "") + " · tel. 116117",
                         if (guardiaAttiva(g, now) == true) 0xFF6A1B9A.toInt() else 0xFF9E9E9E.toInt())
                 },
-                userLat = loc?.latitude, userLon = loc?.longitude, focusId = selected, modifier = Modifier.fillMaxSize(),
+                userLat = loc?.latitude, userLon = loc?.longitude, focusId = selected, modifier = Modifier.fillMaxWidth().weight(1f),
             )
         } else {
             LazyColumn(state = listState, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

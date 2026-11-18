@@ -11,6 +11,12 @@ Ogni sezione ha **Lista**, **Mappa** (OpenStreetMap) e pulsante **Più vicino**.
 > App **non ufficiale**, non affiliata a Regione FVG, Insiel S.p.A. o alle Aziende sanitarie.
 > I dati hanno valenza puramente indicativa. **In caso di emergenza chiama il 112.**
 
+## Schermate
+
+| Pronto Soccorso | Mappa | Informazioni |
+|---| ---| ---| 
+| ![](docs/01-pronto-soccorso.png) | ![](docs/03-ps-mappa.png) | ![](docs/06-info.png) |
+
 ## Privacy
 
 - Nessun SDK di statistiche, pubblicità, crash reporting; nessun account.
