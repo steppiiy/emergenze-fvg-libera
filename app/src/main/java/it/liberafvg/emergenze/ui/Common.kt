@@ -29,6 +29,9 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -171,4 +174,16 @@ fun FavoritesEmpty(what: String) {
             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
+}
+
+/** Nota "Dato corretto da avviso ... " con link alla fonte ufficiale. */
+@Composable
+fun CorrectionNote(c: it.liberafvg.emergenze.data.FonteCorrezione, context: Context) {
+    TextButton(onClick = { openUrl(context, c.url) }, modifier = Modifier.semantics { contentDescription = "Dato corretto da ${c.etichetta}. Apri la fonte." }) {
+        Text("ⓘ Dato corretto da ${c.etichetta} (apri fonte)", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+fun openUrl(context: Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

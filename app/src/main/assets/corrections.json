@@ -1,0 +1,67 @@
+{
+  "versione": 1,
+  "aggiornato": "2026-11-19",
+  "nota": "Correzioni locali agli open data 'Guardie Mediche' (my2j-r3t4), verificate su pagine ufficiali. Coordinate: OpenStreetMap/Nominatim (consultato il 19/11/2026).",
+  "guardie": [
+    {
+      "azione": "modifica",
+      "match": { "comune": "San Vito al Tagliamento", "presso_contiene": "Hospice" },
+      "imposta": {
+        "via": "Via della Bontà 2",
+        "presso": "Casa della Comunità (piano terra, di fronte all'Ass. \"La Nostra Famiglia\")",
+        "latitudine": 45.910915,
+        "longitudine": 12.854378,
+        "nota": "Dal 29/04/2026. Si accede solo chiamando il 116117: non presentarsi direttamente in sede."
+      },
+      "fonte": { "etichetta": "avviso ASFO del 29/04/2026", "url": "https://asfo.sanita.fvg.it/it/avvisi/2026_04_29-00.html", "data": "2026-04-29" }
+    },
+    {
+      "azione": "modifica",
+      "match": { "comune": "Spilimbergo", "presso_contiene": "Ospedale" },
+      "imposta": {
+        "via": "Via R. Sanzio 1",
+        "presso": "Casa della Comunità (piazzale antistante il Pronto Soccorso)",
+        "latitudine": 46.112215,
+        "longitudine": 12.891615,
+        "nota": "Dal 29/04/2026. Si accede solo chiamando il 116117: non presentarsi direttamente in sede."
+      },
+      "fonte": { "etichetta": "avviso ASFO del 29/04/2026", "url": "https://asfo.sanita.fvg.it/it/avvisi/2026_04_29-00.html", "data": "2026-04-29" }
+    },
+    {
+      "azione": "aggiungi",
+      "record": {
+        "id": "amb:093041:casacomunita",
+        "tipo": "ambulatorio",
+        "azienda": "AS - Friuli Occidentale",
+        "comune": "San Vito al Tagliamento",
+        "via": "Via della Bontà 2",
+        "presso": "Casa della Comunità – Ambulatorio di cure primarie per patologie non differibili",
+        "latitudine": 45.910942,
+        "longitudine": 12.854242,
+        "feriale": "dalle 8 alle 20",
+        "prefestivo": "dalle 8 alle 20",
+        "festivo": "dalle 8 alle 20",
+        "nota": "Ambulatorio diurno, tutti i giorni dalle 8 alle 20, attivo dal 29/04/2026. Per problemi non urgenti che non possono aspettare il medico di famiglia. L'avviso non indica come accedere: in caso di dubbio chiama il 116117."
+      },
+      "fonte": { "etichetta": "avviso ASFO del 29/04/2026", "url": "https://asfo.sanita.fvg.it/it/avvisi/2026_04_29-00.html", "data": "2026-04-29" }
+    },
+    {
+      "azione": "aggiungi",
+      "record": {
+        "id": "amb:093044:casacomunita",
+        "tipo": "ambulatorio",
+        "azienda": "AS - Friuli Occidentale",
+        "comune": "Spilimbergo",
+        "via": "Via R. Sanzio 1",
+        "presso": "Casa della Comunità – Ambulatorio di cure primarie per patologie non differibili",
+        "latitudine": 46.112220,
+        "longitudine": 12.891491,
+        "feriale": "dalle 8 alle 20",
+        "prefestivo": "dalle 8 alle 20",
+        "festivo": "dalle 8 alle 20",
+        "nota": "Ambulatorio diurno, tutti i giorni dalle 8 alle 20, attivo dal 29/04/2026. Per problemi non urgenti che non possono aspettare il medico di famiglia. L'avviso non indica come accedere: in caso di dubbio chiama il 116117."
+      },
+      "fonte": { "etichetta": "avviso ASFO del 29/04/2026", "url": "https://asfo.sanita.fvg.it/it/avvisi/2026_04_29-00.html", "data": "2026-04-29" }
+    }
+  ]
+}

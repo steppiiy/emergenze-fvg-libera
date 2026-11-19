@@ -14,7 +14,10 @@ data class Loaded<T>(val data: T, val fetchedAt: Long, val stale: Boolean, val e
  * Scarica i dati dalle fonti pubbliche con cache su file.
  * Nessun parametro personale (né posizione) viene mai inviato: le liste si scaricano intere.
  */
-class Repository(context: Context) {
+class Repository(private val context: Context) {
+    private val corrections: String? by lazy {
+        runCatching { context.assets.open("corrections.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+    }
     private val dir = File(context.cacheDir, "dati").apply { mkdirs() }
 
     companion object {
@@ -32,7 +35,7 @@ class Repository(context: Context) {
 
     suspend fun ps(force: Boolean) = load("ps.json", URL_PS, TTL_PS, TTL_PS, Parsers::parsePs) // "force" non scavalca il limite di 5 min
     suspend fun farmacie(force: Boolean) = load("farmacie.json", URL_FARMACIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, Parsers::parseFarmacie)
-    suspend fun guardie(force: Boolean) = load("guardie.json", URL_GUARDIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, Parsers::parseGuardie)
+    suspend fun guardie(force: Boolean) = load("guardie.json", URL_GUARDIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, { Corrections.applyGuardie(Parsers.parseGuardie(it), corrections) })
 
     private suspend fun <T> load(name: String, url: String, ttl: Long, maxAge: Long, parse: (String) -> T): Loaded<T> =
         withContext(Dispatchers.IO) {

@@ -70,4 +70,14 @@ data class GuardiaMedica(
     val prefestivo: String?,
     val festivo: String?,
     val comuniCompresi: List<String>,
+    /** CONTINUITA = guardia medica notturna/festiva; AMBULATORIO = ambulatorio diurno per patologie non differibili. */
+    val tipo: TipoSede = TipoSede.CONTINUITA,
+    /** Nota pratica (es. "accesso solo chiamando il 116117"). */
+    val nota: String? = null,
+    /** Presente se il dato è stato corretto/aggiunto localmente rispetto all'open data. */
+    val correzione: FonteCorrezione? = null,
 )
+
+enum class TipoSede { CONTINUITA, AMBULATORIO }
+
+data class FonteCorrezione(val etichetta: String, val url: String, val data: String)

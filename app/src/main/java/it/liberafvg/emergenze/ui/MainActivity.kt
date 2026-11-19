@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import it.liberafvg.emergenze.data.Favorites
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -38,15 +40,21 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light) { App() }
-        }
+        setContent { Root() }
+    }
+}
+
+@Composable
+fun Root(vm: MainViewModel = viewModel()) {
+    val onboarded by vm.settings.onboardingDone.collectAsStateWithLifecycle()
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light) {
+        if (!onboarded) OnboardingScreen(vm) { vm.settings.setOnboardingDone(true) } else App(vm)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(vm: MainViewModel = viewModel()) {
+fun App(vm: MainViewModel) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf<((Location) -> Unit)?>(null) }
@@ -93,6 +101,7 @@ fun App(vm: MainViewModel = viewModel()) {
         }, onDismiss = { showPicker = false })
     }
 
+    var manage by rememberSaveable { mutableStateOf<Favorites.Section?>(null) }
     val titles = listOf("Pronto Soccorso", "Guardia medica", "Farmacie", "Informazioni")
     Scaffold(
         topBar = {
@@ -100,31 +109,37 @@ fun App(vm: MainViewModel = viewModel()) {
                 title = { Text(titles[tab], fontWeight = FontWeight.Bold) },
                 actions = {
                     Button(onClick = { dial(context, "112") },
+                        modifier = Modifier.padding(end = 8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
-                        Text("Emergenza 112")
+                        Text("Chiama 112", fontWeight = FontWeight.Bold)
                     }
                 },
             )
         },
         bottomBar = {
             NavigationBar {
-                NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Filled.Warning, null) }, label = { Text("Pronto socc.") })
-                NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text("Guardia med.") })
-                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Icon(Icons.Filled.Add, null) }, label = { Text("Farmacie") })
-                NavigationBarItem(selected = tab == 3, onClick = { tab = 3 }, icon = { Icon(Icons.Filled.Info, null) }, label = { Text("Info") })
+                NavigationBarItem(selected = tab == 0, onClick = { tab = 0; manage = null }, icon = { Icon(Icons.Filled.Warning, null) }, label = { Text("Pronto socc.") })
+                NavigationBarItem(selected = tab == 1, onClick = { tab = 1; manage = null }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text("Guardia med.") })
+                NavigationBarItem(selected = tab == 2, onClick = { tab = 2; manage = null }, icon = { Icon(Icons.Filled.Add, null) }, label = { Text("Farmacie") })
+                NavigationBarItem(selected = tab == 3, onClick = { tab = 3; manage = null }, icon = { Icon(Icons.Filled.Info, null) }, label = { Text("Info") })
             }
         },
     ) { pad ->
         Column(Modifier.padding(pad)) {
+            val m = manage
+            if (m != null) {
+                Box(Modifier.weight(1f)) { ChooseFavoritesScreen(vm, m, null, "Fatto", { manage = null }) }
+                return@Column
+            }
             if (tab != 3) LocationBar(locating, progress, locMsg, manual,
                 onCancel = { vm.cancelLocation() },
                 onRetry = { requestLocation(lastNearest ?: {}) },
                 onPickComune = { showPicker = true })
             Box(Modifier.weight(1f)) { when (tab) {
-                0 -> PsScreen(vm, requestLocation)
-                1 -> GuardieScreen(vm, requestLocation)
-                2 -> FarmacieScreen(vm, requestLocation)
-                else -> InfoScreen()
+                0 -> PsListScreen(vm, requestLocation) { manage = Favorites.Section.PS }
+                1 -> GuardieListScreen(vm, requestLocation) { manage = Favorites.Section.GUARDIE }
+                2 -> FarmacieListScreen(vm, requestLocation) { manage = Favorites.Section.FARMACIE }
+                else -> InfoScreen(vm)
             } }
         }
     }

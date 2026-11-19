@@ -20,6 +20,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = Repository(app)
     val locationHelper = LocationHelper(app)
     val favorites = it.liberafvg.emergenze.data.Favorites(app)
+    val settings = it.liberafvg.emergenze.data.Settings(app)
 
     val ps = MutableStateFlow(UiState<PsData>())
     val farmacie = MutableStateFlow(UiState<List<Farmacia>>())

@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -14,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import it.liberafvg.emergenze.BuildConfig
 
 @Composable
-fun InfoScreen() {
+fun InfoScreen(vm: MainViewModel) {
     val context = LocalContext.current
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -28,6 +29,15 @@ fun InfoScreen() {
                 }
             }
         }
+        Card {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Preferiti", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text("I preferiti sono salvati solo su questo telefono. Puoi rifare la scelta guidata del primo avvio.", style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { vm.settings.setOnboardingDone(false) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Rifai la scelta iniziale dei preferiti")
+                }
+            }
+        }
         Text("Avvertenze", fontWeight = FontWeight.Bold)
         Text("I dati mostrati hanno valenza puramente indicativa e possono non essere aggiornati o completi. " +
             "Non sostituiscono le indicazioni del personale sanitario. Il codice colore viene assegnato al triage " +
@@ -38,7 +48,7 @@ fun InfoScreen() {
         Text("Privacy", fontWeight = FontWeight.Bold)
         Text("• Nessun tracker, nessuna pubblicità, nessuna statistica d'uso, nessun crash reporting, nessun account.\n" +
             "• Nessuna libreria Google (niente Play Services, niente Google Maps).\n" +
-            "• La posizione è chiesta solo se premi \"Più vicino\", viene letta dal GPS/rete del telefono e usata " +
+            "• La posizione è chiesta solo se premi \"Trova il più vicino\", viene letta dal GPS/rete del telefono e usata " +
             "solo sul telefono per calcolare le distanze: non viene salvata né inviata a nessuno.\n" +
             "• L'app scarica sempre le liste complete: nelle richieste non c'è alcun dato personale.\n" +
             "• Le mappe sono di OpenStreetMap: per disegnarle il telefono scarica le \"tile\" da tile.openstreetmap.org " +
@@ -53,6 +63,10 @@ fun InfoScreen() {
         Text("• Farmacie e Guardie mediche: open data Regione Autonoma Friuli Venezia Giulia " +
             "(dati.friuliveneziagiulia.it), licenza IODL 2.0 – Italian Open Data License v2.0.")
         TextButton(onClick = { open("https://www.dati.friuliveneziagiulia.it/") }) { Text("dati.friuliveneziagiulia.it") }
+        Text("• Correzioni locali: quando un avviso ufficiale delle Aziende sanitarie indica un trasferimento non ancora " +
+            "presente negli open data, l'app applica una correzione inclusa nell'app (con la fonte indicata nella scheda). " +
+            "Attualmente: guardie mediche e nuovi ambulatori diurni di San Vito al Tagliamento e Spilimbergo (avviso ASFO del 29/04/2026).")
+        TextButton(onClick = { open("https://asfo.sanita.fvg.it/it/avvisi/2026_04_29-00.html") }) { Text("Avviso ASFO del 29/04/2026") }
         Text("• Mappe: © OpenStreetMap contributors, dati ODbL.")
         TextButton(onClick = { open("https://www.openstreetmap.org/copyright") }) { Text("openstreetmap.org/copyright") }
         Text("Licenza", fontWeight = FontWeight.Bold)
