@@ -1,6 +1,6 @@
 {
   "versione": 1,
-  "aggiornato": "2026-11-19",
+  "aggiornato": "2026-11-20",
   "nota": "Correzioni locali agli open data 'Guardie Mediche' (my2j-r3t4), verificate su pagine ufficiali. Coordinate: OpenStreetMap/Nominatim (consultato il 19/11/2026).",
   "guardie": [
     {
@@ -11,9 +11,12 @@
         "presso": "Casa della Comunità (piano terra, di fronte all'Ass. \"La Nostra Famiglia\")",
         "latitudine": 45.910915,
         "longitudine": 12.854378,
-        "nota": "Dal 29/04/2026. Si accede solo chiamando il 116117: non presentarsi direttamente in sede."
+        "feriale": "dalle 20 alle 8 del giorno dopo",
+        "prefestivo": "dalle 8 alle 8 del giorno dopo",
+        "festivo": "dalle 8 alle 8 del giorno dopo",
+        "nota": "Dal 29/04/2026. Si accede solo chiamando il 116117: non presentarsi direttamente in sede. Orari: notte 20-8 dal lunedì al venerdì; dal sabato alle 8 fino al lunedì alle 8 sempre attiva; festivi e prefestivi come il fine settimana."
       },
-      "fonte": { "etichetta": "avviso ASFO del 29/04/2026", "url": "https://asfo.sanita.fvg.it/it/avvisi/2026_04_29-00.html", "data": "2026-04-29" }
+      "fonte": { "etichetta": "avviso ASFO del 29/04/2026 (orari verificati il 20/11/2026)", "url": "https://asfo.sanita.fvg.it/it/avvisi/2026_04_29-00.html", "data": "2026-11-20" }
     },
     {
       "azione": "modifica",
