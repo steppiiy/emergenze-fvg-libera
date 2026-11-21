@@ -3,6 +3,7 @@ package it.liberafvg.emergenze.data
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.LocalDate
 
 /** Impostazioni salvate solo sul telefono. */
 class Settings(context: Context) {
@@ -19,6 +20,17 @@ class Settings(context: Context) {
     private val _ibrido = MutableStateFlow(prefs.getBoolean("veicolo_ibrido", false))
     val ibrido: StateFlow<Boolean> = _ibrido
 
+    private val _veicolo = MutableStateFlow(CarburanteVeicolo.fromPref(prefs.getString("carburante_veicolo", null)))
+    val veicolo: StateFlow<CarburanteVeicolo?> = _veicolo
+
+    /** Giorno (Europe/Rome, ISO) dell'ultimo tentativo di aggiornare i dati OSM, anche se è fallito. */
+    fun osmUltimoTentativo(): LocalDate? =
+        prefs.getString("osm_ultimo_tentativo", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    fun setOsmUltimoTentativo(d: LocalDate?) {
+        prefs.edit().putString("osm_ultimo_tentativo", d?.toString()).apply()
+    }
+
     fun setOnboardingDone(v: Boolean) { prefs.edit().putBoolean("onboarding_fatto", v).apply(); _onboardingDone.value = v }
 
     fun setCarburantiOnboardingDone(v: Boolean) {
@@ -32,4 +44,10 @@ class Settings(context: Context) {
     }
 
     fun setIbrido(v: Boolean) { prefs.edit().putBoolean("veicolo_ibrido", v).apply(); _ibrido.value = v }
+
+    fun setVeicolo(v: CarburanteVeicolo?) {
+        prefs.edit().putString("carburante_veicolo", v?.name).apply()
+        _veicolo.value = v
+        if (v != null && !v.haScontoRegionale) setIbrido(false)
+    }
 }

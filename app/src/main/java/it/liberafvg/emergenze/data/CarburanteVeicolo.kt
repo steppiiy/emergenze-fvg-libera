@@ -1,0 +1,74 @@
+package it.liberafvg.emergenze.data
+
+import java.time.LocalDate
+import java.util.Locale
+
+/** Carburante (o energia) del veicolo, scelto dall'utente e salvato solo sul telefono. */
+enum class CarburanteVeicolo(val etichetta: String) {
+    BENZINA("Benzina"),
+    DIESEL("Diesel"),
+    GPL("GPL"),
+    ELETTRICA("Elettrica"),
+    METANO("Metano"),
+    IDROGENO("Idrogeno");
+
+    val haScontoRegionale: Boolean get() = this == BENZINA || this == DIESEL
+    val daMimit: Boolean get() = this == BENZINA || this == DIESEL || this == GPL || this == METANO
+    val daOsm: Boolean get() = this == ELETTRICA || this == IDROGENO
+
+    companion object {
+        fun fromPref(s: String?): CarburanteVeicolo? = entries.firstOrNull { it.name == s }
+    }
+}
+
+data class PrezzoVisibile(
+    val descrizione: String,
+    val valore: Double,
+    /** "self" oppure "servito"; null se non c'è distinzione. */
+    val modo: String?,
+    val aggiornato: String? = null,
+)
+
+object FiltriCarburante {
+    fun tipoDi(descrizione: String): CarburanteVeicolo? {
+        val n = descrizione.trim().lowercase(Locale.ITALIAN)
+        return when (n) {
+            "benzina" -> CarburanteVeicolo.BENZINA
+            "gasolio", "gasolio auto", "diesel" -> CarburanteVeicolo.DIESEL
+            "gpl", "gpl auto" -> CarburanteVeicolo.GPL
+            "metano", "cng", "metano auto" -> CarburanteVeicolo.METANO
+            else -> null
+        }
+    }
+
+    /** Solo i prezzi realmente presenti (niente "non disponibile"). */
+    fun prezziPresenti(prezzi: List<PrezzoCarburante>): List<PrezzoCarburante> =
+        prezzi.filter { it.self != null || it.servito != null }
+
+    fun vende(impianto: Impianto, veicolo: CarburanteVeicolo): Boolean =
+        veicolo.daMimit && prezziPresenti(impianto.prezzi).any { tipoDi(it.descrizione) == veicolo }
+
+    /**
+     * Prezzo del carburante dell'utente: preferisce il self, altrimenti il servito
+     * (in quel caso [PrezzoVisibile.modo] è "servito").
+     */
+    fun prezzoDelVeicolo(impianto: Impianto, veicolo: CarburanteVeicolo): PrezzoVisibile? {
+        val p = prezziPresenti(impianto.prezzi).firstOrNull { tipoDi(it.descrizione) == veicolo } ?: return null
+        return when {
+            p.self != null -> PrezzoVisibile(p.descrizione, p.self, if (p.servito != null) "self" else "self", p.aggiornato)
+            p.servito != null -> PrezzoVisibile(p.descrizione, p.servito, "servito", p.aggiornato)
+            else -> null
+        }
+    }
+
+    fun prezzoIndicativoVeicolo(
+        visibile: PrezzoVisibile,
+        veicolo: CarburanteVeicolo,
+        data: LocalDate,
+        area: Int?,
+        ibrido: Boolean,
+    ): Double? {
+        if (!veicolo.haScontoRegionale || area == null) return null
+        return Sconto.prezzoIndicativo(visibile.valore, visibile.descrizione, data, area, ibrido)
+    }
+}

@@ -1,0 +1,301 @@
+package it.liberafvg.emergenze.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.ZoneId
+
+data class OsmPunto(
+    val id: String,
+    val tipo: String, // elettrica, idrogeno, entrambi
+    val nome: String,
+    val operatore: String?,
+    val brand: String?,
+    val lat: Double,
+    val lon: Double,
+    val indirizzo: String?,
+    val spine: List<String>,
+    val potenza: String?,
+    val accesso: String?,
+) {
+    val titolo: String
+        get() {
+            val b = brand?.trim().orEmpty()
+            return if (b.isNotEmpty() && !nome.contains(b, ignoreCase = true)) "$b – $nome" else nome
+        }
+
+    fun serve(veicolo: CarburanteVeicolo): Boolean = when (veicolo) {
+        CarburanteVeicolo.ELETTRICA -> tipo == "elettrica" || tipo == "entrambi"
+        CarburanteVeicolo.IDROGENO -> tipo == "idrogeno" || tipo == "entrambi"
+        else -> false
+    }
+}
+
+data class OsmRicaricaData(
+    val aggiornato: String,
+    val fonte: String,
+    val attribuzione: String,
+    val punti: List<OsmPunto>,
+)
+
+object OsmRicarica {
+    val ZONA_FVG: ZoneId = ZoneId.of("Europe/Rome")
+    const val BBOX_SUD = 45.54
+    const val BBOX_OVEST = 12.30
+    const val BBOX_NORD = 46.68
+    const val BBOX_EST = 13.92
+
+    /** Area FVG intera: mai la posizione o la zona visibile dell'utente. */
+    val QUERY_OVERPASS = """
+        [out:json][timeout:90];
+        (
+          node["amenity"="charging_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          way["amenity"="charging_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          relation["amenity"="charging_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          node["fuel:h2"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          way["fuel:h2"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          node["amenity"="fuel"]["hydrogen"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          way["amenity"="fuel"]["hydrogen"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          node["amenity"="fuel"]["fuel:hydrogen"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          way["amenity"="fuel"]["fuel:hydrogen"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          node["amenity"="hydrogen_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          way["amenity"="hydrogen_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+        );
+        out center tags;
+    """.trimIndent()
+
+    val URL_OVERPASS = listOf(
+        "https://overpass.openstreetmap.fr/api/interpreter",
+        "https://overpass.osm.ch/api/interpreter",
+        "https://overpass-api.de/api/interpreter",
+    )
+
+    /**
+     * Si interroga Overpass solo al primo avvio dell'app in un giorno (calendario Europe/Rome).
+     * Se un giorno viene saltato, al prossimo avvio si fa una sola richiesta.
+     */
+    fun deveAggiornare(ultimoTentativo: LocalDate?, oggi: LocalDate): Boolean =
+        ultimoTentativo == null || ultimoTentativo.isBefore(oggi)
+
+    fun oggiRoma(clock: java.time.Clock = java.time.Clock.system(ZONA_FVG)): LocalDate =
+        LocalDate.now(clock)
+
+    fun parse(json: String): OsmRicaricaData {
+        val root = JSONObject(json)
+        return if (root.has("punti")) parseIstantanea(root) else parseOverpass(root)
+    }
+
+    fun parseIstantanea(root: JSONObject): OsmRicaricaData {
+        val arr = root.optJSONArray("punti") ?: JSONArray()
+        val punti = ArrayList<OsmPunto>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val spine = mutableListOf<String>()
+            o.optJSONArray("spine")?.let { a -> for (j in 0 until a.length()) spine += a.getString(j) }
+            punti += OsmPunto(
+                id = o.getString("id"),
+                tipo = o.optString("tipo", "elettrica"),
+                nome = o.optString("nome").ifBlank { "Punto di ricarica" },
+                operatore = o.optString("operatore").ifBlank { null },
+                brand = o.optString("brand").ifBlank { null },
+                lat = o.getDouble("lat"),
+                lon = o.getDouble("lon"),
+                indirizzo = o.optString("indirizzo").ifBlank { null },
+                spine = spine,
+                potenza = o.optString("potenza").ifBlank { null },
+                accesso = o.optString("accesso").ifBlank { null },
+            )
+        }
+        return OsmRicaricaData(
+            aggiornato = root.optString("aggiornato").ifBlank { "" },
+            fonte = root.optString("fonte", "OpenStreetMap"),
+            attribuzione = root.optString("attribuzione", "© OpenStreetMap contributors"),
+            punti = punti,
+        )
+    }
+
+    fun parseOverpass(root: JSONObject, aggiornato: String? = null): OsmRicaricaData {
+        val ts = root.optJSONObject("osm3s")?.optString("timestamp_osm_base").orEmpty()
+        val data = aggiornato ?: dataDaTimestampOsm(ts) ?: oggiRoma().toString()
+        val arr = root.optJSONArray("elements") ?: JSONArray()
+        val punti = ArrayList<OsmPunto>()
+        val visti = HashSet<String>()
+        for (i in 0 until arr.length()) {
+            val e = arr.getJSONObject(i)
+            val tags = e.optJSONObject("tags") ?: JSONObject()
+            val (lat, lon) = coord(e) ?: continue
+            val typ = e.optString("type", "node")
+            val id = typ + "/" + e.opt("id").toString()
+            if (!visti.add(id)) continue
+            val h2 = isH2(tags)
+            val ch = tags.optString("amenity") == "charging_station"
+            if (!h2 && !ch) continue
+            val tipo = when {
+                h2 && !ch -> "idrogeno"
+                ch && !h2 -> "elettrica"
+                else -> "entrambi"
+            }
+            val nome = seq(tags, "name", "operator", "brand").ifBlank {
+                if (ch) "Colonnina di ricarica" else "Distributore a idrogeno"
+            }
+            punti += OsmPunto(
+                id = id,
+                tipo = tipo,
+                nome = nome,
+                operatore = tags.optString("operator").ifBlank { null },
+                brand = tags.optString("brand").ifBlank { null },
+                lat = lat,
+                lon = lon,
+                indirizzo = indirizzo(tags),
+                spine = spine(tags),
+                potenza = potenza(tags),
+                accesso = tags.optString("access").ifBlank { null },
+            )
+        }
+        return OsmRicaricaData(data, "OpenStreetMap", "© OpenStreetMap contributors", punti)
+    }
+
+    fun toJson(data: OsmRicaricaData): String {
+        val root = JSONObject()
+        root.put("aggiornato", data.aggiornato)
+        root.put("fonte", data.fonte)
+        root.put("licenza", "ODbL 1.0")
+        root.put("attribuzione", data.attribuzione)
+        root.put("url", "https://www.openstreetmap.org/copyright")
+        val arr = JSONArray()
+        for (p in data.punti) {
+            val o = JSONObject()
+            o.put("id", p.id)
+            o.put("tipo", p.tipo)
+            o.put("nome", p.nome)
+            if (p.operatore != null) o.put("operatore", p.operatore)
+            if (p.brand != null) o.put("brand", p.brand)
+            o.put("lat", p.lat)
+            o.put("lon", p.lon)
+            if (p.indirizzo != null) o.put("indirizzo", p.indirizzo)
+            if (p.spine.isNotEmpty()) o.put("spine", JSONArray(p.spine))
+            if (p.potenza != null) o.put("potenza", p.potenza)
+            if (p.accesso != null) o.put("accesso", p.accesso)
+            arr.put(o)
+        }
+        root.put("punti", arr)
+        return root.toString()
+    }
+
+    internal fun dataDaTimestampOsm(ts: String): String? {
+        val t = ts.trim()
+        if (t.length < 10) return null
+        return try {
+            val instant = java.time.Instant.parse(if (t.endsWith("Z")) t else t + "Z")
+            instant.atZone(ZONA_FVG).toLocalDate().toString()
+        } catch (_: Exception) {
+            t.take(10).takeIf { it.matches(Regex("""\d{4}-\d{2}-\d{2}""")) }
+        }
+    }
+
+    private fun coord(e: JSONObject): Pair<Double, Double>? {
+        if (e.has("lat") && e.has("lon")) return e.getDouble("lat") to e.getDouble("lon")
+        val c = e.optJSONObject("center") ?: return null
+        if (c.has("lat") && c.has("lon")) return c.getDouble("lat") to c.getDouble("lon")
+        return null
+    }
+
+    private fun isH2(tags: JSONObject): Boolean {
+        fun yes(k: String) = tags.optString(k) == "yes"
+        return yes("fuel:h2") || yes("hydrogen") || yes("fuel:hydrogen") ||
+            tags.optString("amenity") in setOf("hydrogen_station", "hydrogen") ||
+            tags.optString("substance") == "hydrogen"
+    }
+
+    private fun seq(tags: JSONObject, vararg keys: String): String {
+        for (k in keys) {
+            val v = tags.optString(k)
+            if (v.isNotBlank()) return v
+        }
+        return ""
+    }
+
+    private fun indirizzo(tags: JSONObject): String? {
+        val street = tags.optString("addr:street")
+        val hn = tags.optString("addr:housenumber")
+        val city = tags.optString("addr:city").ifBlank { tags.optString("addr:place") }
+        val line = when {
+            street.isNotBlank() && hn.isNotBlank() -> "$street $hn"
+            street.isNotBlank() -> street
+            hn.isNotBlank() -> hn
+            else -> ""
+        }
+        val s = listOf(line, city).filter { it.isNotBlank() }.joinToString(", ")
+        return s.ifBlank { null }
+    }
+
+    private val SOCKET_NAMES = listOf(
+        "type2_combo" to "CCS",
+        "type2_cable" to "Type 2 cavo",
+        "type2" to "Type 2",
+        "ccs" to "CCS",
+        "chademo" to "CHAdeMO",
+        "tesla_supercharger" to "Tesla Supercharger",
+        "tesla_destination" to "Tesla Destination",
+        "tesla" to "Tesla",
+        "type1" to "Type 1",
+        "type3" to "Type 3",
+        "type3a" to "Type 3a",
+        "type3c" to "Type 3c",
+        "schuko" to "Schuko",
+        "cee_blue" to "CEE blu",
+        "cee_red" to "CEE rosso",
+    )
+
+    private fun spine(tags: JSONObject): List<String> {
+        val out = mutableListOf<String>()
+        val used = mutableSetOf<String>()
+        for ((key, label) in SOCKET_NAMES) {
+            val k = "socket:$key"
+            if (!tags.has(k)) continue
+            used += k
+            val val_ = tags.optString(k)
+            val power = tags.optString("$k:output").ifBlank { tags.optString("$k:current") }
+            val bits = mutableListOf(label)
+            if (val_ !in setOf("yes", "1", "true")) {
+                val n = val_.toIntOrNull()
+                if (n != null && n > 1) bits += "×$n"
+                else if (val_.isNotBlank() && val_ != "yes") bits += val_
+            }
+            if (power.isNotBlank()) bits += power
+            out += bits.joinToString(" ")
+        }
+        val keys = tags.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            if (!k.startsWith("socket:")) continue
+            if (k.endsWith(":output") || k.endsWith(":current") || k.endsWith(":voltage") || k.endsWith(":currentType")) continue
+            if (k in used) continue
+            used += k
+            val name = k.removePrefix("socket:").replace('_', ' ')
+            val bits = mutableListOf(name)
+            val v = tags.optString(k)
+            if (v !in setOf("yes", "true", "1")) bits += v
+            val power = tags.optString("$k:output")
+            if (power.isNotBlank()) bits += power
+            out += bits.joinToString(" ")
+        }
+        return out
+    }
+
+    private fun potenza(tags: JSONObject): String? {
+        for (k in listOf("charging_station:output", "maxpower", "output")) {
+            val v = tags.optString(k)
+            if (v.isNotBlank()) return v
+        }
+        val keys = tags.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            if (k.startsWith("socket:") && k.endsWith(":output")) {
+                val v = tags.optString(k)
+                if (v.isNotBlank()) return v
+            }
+        }
+        return null
+    }
+}

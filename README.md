@@ -19,7 +19,14 @@ Nella sezione **Sanità**, al **primo ingresso** l'app mostra la mappa e chiede 
 - **Trova il … più vicino** (Pronto Soccorso; sede di guardia medica attiva ora; farmacia aperta ora) con il pulsante per aggiungerlo ai preferiti;
 - **Aggiungi o togli dalla mappa** riapre la scelta dei preferiti; **Chiama 112** sempre in alto.
 
-Nella sezione **Carburante**, al primo ingresso si sceglie il **comune di residenza** (serve per l'area dello sconto; resta solo sul telefono) e i distributori preferiti dalla mappa. Poi la sezione si apre sulla lista dei preferiti: bandiera, indirizzo, prezzi self e servito con l'orario di aggiornamento, distanza in linea d'aria, e il **prezzo indicativo con sconto** accanto a benzina e gasolio. È visibile un avviso permanente: lo sconto vale solo nei distributori aderenti (chiedere al gestore; l'elenco aggiornato è nell'app ufficiale della Regione). Si può salvare **un solo QR**, scegliendo lo screenshot dell'app ufficiale con il selettore di sistema (nessun permesso di archiviazione): la copia resta nella memoria privata dell'app e, al tocco, si apre a schermo intero con la luminosità al massimo. L'app ufficiale resta il riferimento, perché il codice potrebbe cambiare.
+Nella sezione **Carburante**, al primo ingresso si scelgono il **comune di residenza** e il **carburante del veicolo** (una volta sola; poi si cambiano dalle **Impostazioni**, l'ingranaggio in alto). La sezione ha tre pulsanti in basso: **Lista**, **Mappa** e **Mostra QR**.
+
+- nella lista ogni preferito mostra nome, distanza in linea d'aria e il **prezzo del tuo carburante** in grande (self, oppure servito); se lo sconto si applica, sotto compare «con sconto circa …». Al tocco si vedono solo i prezzi realmente presenti;
+- la mappa mostra solo i punti che vendono il tuo carburante, con il prezzo sul segnaposto (le etichette spariscono se sei molto allontanato);
+- l'avviso sullo sconto è una riga breve, con **Perché?** per i dettagli;
+- **Mostra QR** apre a schermo intero il QR salvato, oppure chiede di sceglierne uno se ancora non c'è. Lo screenshot dell'app ufficiale si sceglie con il selettore di sistema (nessun permesso di archiviazione) e resta solo sul telefono. L'app ufficiale resta il riferimento.
+
+Per **elettrica** e **idrogeno** le posizioni arrivano da OpenStreetMap (nessun prezzo): un'istantanea è inclusa nell'app e, al primo avvio di ogni giorno, può essere aggiornata per tutto il FVG senza inviare la posizione.
 
 Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel telefono; descrizioni per TalkBack.
 
@@ -54,6 +61,7 @@ Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel 
 | Guardie mediche | Open data Regione FVG, dataset `my2j-r3t4` – `https://www.dati.friuliveneziagiulia.it/resource/my2j-r3t4.json` | IODL 2.0 | 6 ore (aggiornamento manuale ≥ 1 min) |
 | Distributori e prezzi | Open data MIMIT «Prezzi praticati e anagrafica degli impianti» (`anagrafica_impianti_attivi.csv`, `prezzo_alle_8.csv`) – [scheda del dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti). Eventuale fallback: [cruscotto-italia.dati.gov.it](https://cruscotto-italia.dati.gov.it/) (stessa fonte) | IODL 2.0 | 24 ore (al massimo un download al giorno) |
 | Aree e importi dello sconto regionale | Tabella dei comuni inclusa nell'app, da [carburanti.regione.fvg.it/riduzioni.asp](https://carburanti.regione.fvg.it/riduzioni.asp); importi della DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; extra ibrido L.R. 14/2010, art. 3, comma 7 | dati pubblici regionali | inclusa nell'app (dopo il 31/12/2026 non si applicano più gli importi scaduti) |
+| Colonnine elettriche e punti idrogeno | OpenStreetMap, interrogazione Overpass sull'area FVG (istantanea inclusa nell'app, aggiornamento al primo avvio del giorno) | ODbL | istantanea in `assets/osm_ricarica_fvg.json`; cache locale dopo un aggiornamento riuscito (al massimo una richiesta al giorno, calendario Europe/Rome) |
 | Mappe | © OpenStreetMap contributors | ODbL | cache tile osmdroid (max 80 MB) |
 
 ### Correzioni locali (`app/src/main/assets/corrections.json`)
@@ -81,6 +89,7 @@ Requisiti: JDK 17, Android SDK (platform 35, build-tools 35).
 echo "sdk.dir=/percorso/android-sdk" > local.properties
 ./gradlew testDebugUnitTest      # test di parsing su risposte reali salvate in app/src/test/resources/fixtures
 ./gradlew assembleDebug          # APK in app/build/outputs/apk/debug/
+./tools/aggiorna_osm.sh          # (opzionale) rigenera l'istantanea OSM delle colonnine
 ```
 
 L'APK di debug ha id `it.liberafvg.emergenze.debug` e può stare accanto alla futura versione release.
@@ -94,6 +103,8 @@ app/src/main/java/it/liberafvg/emergenze/
   ui/        Compose: schermata iniziale, liste dei preferiti e dettagli (ListScreens.kt, CarburantiScreens.kt), primo avvio e scelta preferiti, Info, mappa OSM
 app/src/main/assets/corrections.json   Correzioni locali agli open data, con fonte
 app/src/main/assets/comuni_aree.json   Comuni FVG e area di contribuzione (residenza)
+app/src/main/assets/osm_ricarica_fvg.json  Istantanea OSM colonnine/idrogeno (ODbL)
+tools/aggiorna_osm.sh                  Rigenera l'istantanea OSM
 ```
 
 ## Limiti noti
@@ -106,6 +117,7 @@ app/src/main/assets/comuni_aree.json   Comuni FVG e area di contribuzione (resid
 - I 417 segnaposto delle farmacie (e i 500 circa dei distributori) nella scelta dei preferiti non sono raggruppati (si può usare l'elenco con ricerca).
 - Non esiste un elenco pubblico aggiornato dei soli distributori aderenti allo sconto regionale: la mappa mostra tutti gli impianti FVG e chiede di verificare dal gestore. L'app ufficiale della Regione resta il riferimento anche per il QR (qui se ne conserva solo uno screenshot, che potrebbe non restare valido).
 - I prezzi MIMIT sono quelli «praticati alle 8» del giorno di estrazione, non in tempo reale. Lo sconto mostrato è indicativo e, dopo il 31/12/2026, gli importi della DGR 1400/2026 non vengono più applicati.
+- Le colonnine e i punti idrogeno dipendono da OpenStreetMap: l'app parte da un'istantanea e, se aperta, può aggiornarla una volta al giorno (area FVG intera). Se un giorno l'app non viene aperta, non succede nulla; se lo scaricamento fallisce restano i dati già presenti. Una colonnina nuova può comparire il giorno in cui si apre l'app dopo la modifica su OSM.
 
 ## Licenza
 

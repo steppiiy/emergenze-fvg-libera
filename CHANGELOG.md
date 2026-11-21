@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1
+- Interfaccia della sezione Carburante semplificata: in basso solo tre pulsanti grandi (Lista, Mappa, Mostra QR). Se non c'è un QR, «Mostra QR» invita a sceglierne uno; altrimenti si apre a schermo intero.
+- Impostazioni uniche per tutta l'app (ingranaggio in alto e dalla schermata iniziale): comune di residenza, carburante del veicolo (Benzina, Diesel, GPL, Elettrica, Metano, Idrogeno), opzione ibrido (solo per benzina e diesel), QR e scelta iniziale dei preferiti della Sanità. Il pulsante «Cambia comune» è uscito dalla scheda Carburante.
+- Al primo ingresso in Carburante si scelgono comune e carburante una volta sola, in due passi brevi; poi si cambiano solo dalle Impostazioni.
+- Lista dei preferiti: scheda con nome, distanza in linea d'aria e il prezzo del *tuo* carburante in grande (self, oppure servito con etichetta). Se lo sconto si applica, sotto compare «con sconto circa X,XXX €/l». I dettagli, al tocco, mostrano solo i carburanti davvero presenti (niente «non disponibile»).
+- Avviso sullo sconto ridotto a una riga, con «Perché?» per la spiegazione completa.
+- La mappa mostra solo i punti che vendono il carburante dell'utente, con il prezzo sul segnaposto (le etichette si nascondono se lo zoom è basso).
+- Colonnine elettriche e (se ci sono) punti idrogeno da OpenStreetMap (ODbL): un'istantanea è inclusa nell'app; al primo avvio di ogni giorno (calendario Europe/Rome) l'app può aggiornare l'elenco dell'intero FVG, senza inviare la posizione. Se lo scaricamento non riesce, restano i dati già presenti. In scheda: «dati OSM aggiornati al …». Per rigenerare l'istantanea: `tools/aggiorna_osm.sh`.
+- Test: filtro del carburante dell'utente, omissione dei prezzi mancanti, sconto solo su benzina e diesel, parsing Overpass/istantanea, aggiornamento una sola volta al giorno (stesso giorno = niente, giorni saltati = una richiesta all'apertura successiva).
+
+
 ## 0.2.0
 - Schermata iniziale con due sezioni, **Sanità** (invariata) e **Carburante**. Dalla barra in alto si torna sempre alla scelta iniziale.
 - Nuova sezione **Carburante**: mappa OpenStreetMap di tutti i distributori del FVG (open data MIMIT, anagrafica + prezzi «alle 8»), scaricati al massimo una volta al giorno e conservati in cache. Se la rete manca si mostrano gli ultimi dati con la data dell'aggiornamento.

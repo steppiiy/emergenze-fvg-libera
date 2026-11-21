@@ -103,6 +103,71 @@ class Repository(private val context: Context) {
         return data
     }
 
+    fun osmDaAssetOCache(): OsmRicaricaData {
+        val f = File(dir, "osm_ricarica.json")
+        if (f.exists() && f.length() > 0L) {
+            runCatching { return OsmRicarica.parse(f.readText()) }
+        }
+        return OsmRicarica.parse(context.assets.open("osm_ricarica_fvg.json").use { it.readBytes().toString(Charsets.UTF_8) })
+    }
+
+    /**
+     * Al primo avvio del giorno (calendario Europe/Rome) prova a scaricare l'elenco OSM dell'intero FVG.
+     * Se fallisce, resta l'istantanea in cache o quella inclusa nell'app. Un solo tentativo al giorno.
+     */
+    suspend fun osmPerAvvio(oggi: java.time.LocalDate, ultimoTentativo: java.time.LocalDate?): Pair<OsmRicaricaData, java.time.LocalDate?> =
+        withContext(Dispatchers.IO) {
+            val locale = osmDaAssetOCache()
+            if (!OsmRicarica.deveAggiornare(ultimoTentativo, oggi)) return@withContext locale to ultimoTentativo
+            try {
+                val nuovo = scaricaOverpass()
+                val tmp = File(dir, "osm_ricarica.json.tmp")
+                tmp.writeText(OsmRicarica.toJson(nuovo))
+                val dest = File(dir, "osm_ricarica.json")
+                if (dest.exists()) dest.delete()
+                tmp.renameTo(dest)
+                nuovo to oggi
+            } catch (_: Exception) {
+                locale to oggi
+            }
+        }
+
+    private fun scaricaOverpass(): OsmRicaricaData {
+        var ultimo: Exception? = null
+        for (url in OsmRicarica.URL_OVERPASS) {
+            try {
+                val body = post(url, OsmRicarica.QUERY_OVERPASS, accept = "application/json,text/plain,*/*", readTimeout = 90_000)
+                val text = body.toString(Charsets.UTF_8)
+                val data = OsmRicarica.parse(text)
+                if (data.punti.isEmpty() && !text.contains("elements")) throw RuntimeException("Risposta Overpass vuota")
+                return data
+            } catch (e: Exception) {
+                ultimo = e
+            }
+        }
+        throw ultimo ?: RuntimeException("Overpass non raggiungibile")
+    }
+
+    private fun post(url: String, body: String, accept: String, readTimeout: Int): ByteArray {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 15_000
+            c.readTimeout = readTimeout
+            c.requestMethod = "POST"
+            c.doOutput = true
+            c.instanceFollowRedirects = true
+            c.setRequestProperty("User-Agent", USER_AGENT)
+            c.setRequestProperty("Accept", accept)
+            c.setRequestProperty("Content-Type", "text/plain; charset=UTF-8")
+            c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = c.responseCode
+            if (code !in 200..299) throw RuntimeException("HTTP $code")
+            return c.inputStream.use { it.readBytes() }
+        } finally {
+            c.disconnect()
+        }
+    }
+
     /** Decodifica i CSV MIMIT: UTF-8 se valido, altrimenti ISO-8859-1. */
     private fun decodeCsv(bytes: ByteArray): String {
         if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {

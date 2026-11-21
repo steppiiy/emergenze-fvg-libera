@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,20 +51,24 @@ fun Root(vm: MainViewModel = viewModel()) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light) {
         var home by rememberSaveable { mutableStateOf(true) }
         var area by rememberSaveable { mutableStateOf("sanita") }
+        var settings by rememberSaveable { mutableStateOf(false) }
         val loc = rememberLocationRequest(vm)
+        LaunchedEffect(Unit) { vm.aggiornaOsmSeNuovoGiorno() }
         when {
+            settings -> SettingsScreen(vm, onClose = { settings = false }, onHome = { settings = false; home = true })
             home -> HomeScreen(
                 onSanita = { area = "sanita"; home = false },
                 onCarburante = { area = "carburante"; home = false },
+                onSettings = { settings = true },
             )
             area == "carburante" -> {
                 LocationPickerHost(vm, loc)
-                CarburantiRoot(vm, loc, onHome = { home = true })
+                CarburantiRoot(vm, loc, onHome = { home = true }, onSettings = { settings = true })
             }
             else -> {
                 val onboarded by vm.settings.onboardingDone.collectAsStateWithLifecycle()
                 if (!onboarded) OnboardingScreen(vm) { vm.settings.setOnboardingDone(true) }
-                else App(vm, loc, onHome = { home = true })
+                else App(vm, loc, onHome = { home = true }, onSettings = { settings = true })
             }
         }
     }
@@ -129,7 +134,7 @@ fun LocationPickerHost(vm: MainViewModel, loc: LocationRequestState) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(vm: MainViewModel, loc: LocationRequestState, onHome: () -> Unit) {
+fun App(vm: MainViewModel, loc: LocationRequestState, onHome: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val locating by vm.locating.collectAsStateWithLifecycle()
@@ -149,6 +154,7 @@ fun App(vm: MainViewModel, loc: LocationRequestState, onHome: () -> Unit) {
                     IconButton(onClick = onHome) { Icon(Icons.Filled.Home, contentDescription = "Torna alla schermata iniziale") }
                 },
                 actions = {
+                    IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Impostazioni") }
                     Button(onClick = { dial(context, "112") },
                         modifier = Modifier.padding(end = 8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {

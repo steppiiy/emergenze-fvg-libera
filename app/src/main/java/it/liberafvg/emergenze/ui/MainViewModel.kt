@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import android.net.Uri
 import it.liberafvg.emergenze.data.CarburantiData
 import it.liberafvg.emergenze.data.ComuneResidenza
+import it.liberafvg.emergenze.data.OsmRicarica
+import it.liberafvg.emergenze.data.OsmRicaricaData
 import it.liberafvg.emergenze.data.Farmacia
 import it.liberafvg.emergenze.data.GuardiaMedica
 import it.liberafvg.emergenze.data.Loaded
@@ -31,6 +33,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val farmacie = MutableStateFlow(UiState<List<Farmacia>>())
     val guardie = MutableStateFlow(UiState<List<GuardiaMedica>>())
     val carburanti = MutableStateFlow(UiState<CarburantiData>())
+    val osm = MutableStateFlow(UiState<OsmRicaricaData>())
 
     val comuniResidenza: List<ComuneResidenza> by lazy {
         Sconto.parseComuni(app.assets.open("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) })
@@ -56,6 +59,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun loadFarmacie(force: Boolean = false) = load(farmacie) { repo.farmacie(force) }
     fun loadGuardie(force: Boolean = false) = load(guardie) { repo.guardie(force) }
     fun loadCarburanti(force: Boolean = false) = load(carburanti) { repo.carburanti(force) }
+
+    /** Carica l'istantanea OSM (cache o file incluso) e, se è il primo avvio del giorno, prova un aggiornamento. */
+    fun aggiornaOsmSeNuovoGiorno() {
+        if (osm.value.loading) return
+        osm.value = osm.value.copy(loading = true)
+        viewModelScope.launch {
+            try {
+                val locale = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { repo.osmDaAssetOCache() }
+                osm.value = UiState(false, Loaded(locale, System.currentTimeMillis(), false, null), null)
+                val oggi = OsmRicarica.oggiRoma()
+                val last = settings.osmUltimoTentativo()
+                val (data, tent) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    repo.osmPerAvvio(oggi, last)
+                }
+                if (tent != last) settings.setOsmUltimoTentativo(tent)
+                osm.value = UiState(false, Loaded(data, System.currentTimeMillis(), false, null), null)
+            } catch (e: Exception) {
+                osm.value = osm.value.copy(loading = false, error = e.message)
+            }
+        }
+    }
 
     fun comuneResidenza(): ComuneResidenza? =
         settings.comuneIstat.value?.let { Sconto.trova(comuniResidenza, it) }

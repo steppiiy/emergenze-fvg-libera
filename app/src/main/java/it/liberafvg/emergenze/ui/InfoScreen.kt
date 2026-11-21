@@ -29,15 +29,8 @@ fun InfoScreen(vm: MainViewModel) {
                 }
             }
         }
-        Card {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Preferiti", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Text("I preferiti sono salvati solo su questo telefono. Puoi rifare la scelta guidata del primo avvio.", style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { vm.settings.setOnboardingDone(false) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Rifai la scelta iniziale dei preferiti")
-                }
-            }
-        }
+        Text("Preferiti e impostazioni", fontWeight = FontWeight.Bold)
+        Text("I preferiti sono salvati solo su questo telefono. Per cambiare il comune di residenza, il carburante del veicolo, il QR o rifare la scelta dei preferiti della Sanità, apri le Impostazioni (ingranaggio in alto).")
         Text("Avvertenze", fontWeight = FontWeight.Bold)
         Text("I dati mostrati hanno valenza puramente indicativa e possono non essere aggiornati o completi. " +
             "Non sostituiscono le indicazioni del personale sanitario. Il codice colore viene assegnato al triage " +
@@ -77,6 +70,7 @@ fun InfoScreen(vm: MainViewModel) {
             "extra ibrido L.R. 14/2010, art. 3, comma 7. Aree per comune di residenza: portale carburanti.regione.fvg.it. " +
             "Vale solo nei distributori aderenti (elenco aggiornato nell'app ufficiale della Regione).")
         TextButton(onClick = { open("https://carburanti.regione.fvg.it/riduzioni.asp") }) { Text("Portale regionale delle riduzioni") }
+        Text("• Colonnine di ricarica e punti idrogeno: OpenStreetMap (licenza ODbL). Un'istantanea è inclusa nell'app; al primo avvio di ogni giorno l'elenco dell'intero FVG può essere aggiornato, senza inviare la posizione. Se l'aggiornamento non riesce, restano i dati già presenti.")
         Text("• Mappe: © OpenStreetMap contributors, dati ODbL.")
         TextButton(onClick = { open("https://www.openstreetmap.org/copyright") }) { Text("openstreetmap.org/copyright") }
         Text("Licenza", fontWeight = FontWeight.Bold)

@@ -1,8 +1,10 @@
 package it.liberafvg.emergenze.ui
 
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.Typeface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +19,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
@@ -25,21 +30,28 @@ import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 
-data class MapPoint(val id: String, val lat: Double, val lon: Double, val title: String, val color: Int, val star: Boolean = false)
+data class MapPoint(
+    val id: String,
+    val lat: Double,
+    val lon: Double,
+    val title: String,
+    val color: Int,
+    val star: Boolean = false,
+    /** Testo accanto al segnaposto (es. il prezzo). Nascosto con lo zoom basso. */
+    val label: String? = null,
+)
 
 private val FVG_CENTER = GeoPoint(46.06, 13.15)
+private const val LABEL_MIN_ZOOM = 12.0
 
 private class MapHolder {
     var points: List<MapPoint>? = null
     var user: Pair<Double, Double>? = null
     var focus: String? = null
     var selected: String? = null
+    var labels: Boolean? = null
 }
 
-/**
- * Mappa OpenStreetMap (osmdroid). Le tile arrivano da tile.openstreetmap.org: il server non riceve la tua
- * posizione, solo le tile visualizzate. Toccando un segnaposto si chiama [onMarkerClick]; toccando la mappa [onMapTap].
- */
 @Composable
 fun OsmMap(
     points: List<MapPoint>,
@@ -66,6 +78,13 @@ fun OsmMap(
             controller.setZoom(8.6)
             controller.setCenter(FVG_CENTER)
             isTilesScaledToDpi = true
+            addMapListener(object : MapListener {
+                override fun onScroll(event: ScrollEvent?) = false
+                override fun onZoom(event: ZoomEvent?): Boolean {
+                    post { invalidate() }
+                    return false
+                }
+            })
         }
     }
     DisposableEffect(lifecycle) {
@@ -87,11 +106,12 @@ fun OsmMap(
     val focusKey = "$focusId#$focusSerial"
     AndroidView(factory = { mapView }, modifier = modifier.clipToBounds()) { map ->
         val user = if (userLat != null && userLon != null) userLat to userLon else null
-        // Ricostruisce i segnaposto solo quando cambiano i dati (417 farmacie: evitare lavoro inutile)
-        if (holder.points != points || holder.user != user || holder.selected != focusId) {
+        val showLabels = map.zoomLevelDouble >= LABEL_MIN_ZOOM
+        if (holder.points != points || holder.user != user || holder.selected != focusId || holder.labels != showLabels) {
             holder.points = points
             holder.user = user
             holder.selected = focusId
+            holder.labels = showLabels
             map.overlays.clear()
             map.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
                 override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean { tapCb(); return true }
@@ -104,17 +124,8 @@ fun OsmMap(
                 m.position = GeoPoint(p.lat, p.lon)
                 m.title = p.title
                 m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                base?.constantState?.newDrawable()?.mutate()?.let {
-                    it.colorFilter = PorterDuffColorFilter(p.color, PorterDuff.Mode.MULTIPLY)
-                    if (p.id == focusId) {
-                        // segnaposto selezionato più grande
-                        val w = (it.intrinsicWidth * 1.5f).toInt(); val h = (it.intrinsicHeight * 1.5f).toInt()
-                        m.icon = android.graphics.drawable.BitmapDrawable(context.resources,
-                            android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).also { bmp ->
-                                val c = android.graphics.Canvas(bmp); it.setBounds(0, 0, w, h); it.draw(c)
-                            })
-                    } else m.icon = it
-                }
+                val label = if (showLabels) p.label else null
+                m.icon = buildMarkerIcon(context, base, p.color, label, p.id == focusId, density)
                 m.setOnMarkerClickListener { _, _ -> clickCb(p.id); true }
                 map.overlays.add(m)
             }
@@ -142,4 +153,54 @@ fun OsmMap(
             }
         }
     }
+}
+
+private fun buildMarkerIcon(
+    context: android.content.Context,
+    base: android.graphics.drawable.Drawable?,
+    color: Int,
+    label: String?,
+    selected: Boolean,
+    density: Float,
+): android.graphics.drawable.Drawable? {
+    val pin = base?.constantState?.newDrawable()?.mutate() ?: return null
+    pin.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY)
+    val scale = if (selected) 1.5f else 1f
+    val pw = (pin.intrinsicWidth * scale).toInt().coerceAtLeast(1)
+    val ph = (pin.intrinsicHeight * scale).toInt().coerceAtLeast(1)
+    if (label.isNullOrBlank()) {
+        val bmp = android.graphics.Bitmap.createBitmap(pw, ph, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        pin.setBounds(0, 0, pw, ph)
+        pin.draw(c)
+        return android.graphics.drawable.BitmapDrawable(context.resources, bmp)
+    }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = Color.WHITE
+        textSize = 11f * density
+        typeface = Typeface.DEFAULT_BOLD
+        setShadowLayer(2f * density, 0f, 1f * density, Color.argb(180, 0, 0, 0))
+    }
+    val tw = paint.measureText(label)
+    val th = paint.fontMetrics.let { it.bottom - it.top }
+    val padX = 4f * density
+    val padY = 2f * density
+    val lw = (tw + padX * 2).toInt()
+    val lh = (th + padY * 2).toInt()
+    val w = maxOf(pw, lw)
+    val h = ph + lh + (2 * density).toInt()
+    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    // etichetta sopra il segnaposto
+    val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.argb(220, 20, 20, 20) }
+    val rx = 4f * density
+    val left = (w - lw) / 2f
+    c.drawRoundRect(left, 0f, left + lw, lh.toFloat(), rx, rx, bg)
+    val fm = paint.fontMetrics
+    c.drawText(label, left + padX, padY - fm.top, paint)
+    val px = (w - pw) / 2
+    pin.setBounds(px, lh + (2 * density).toInt(), px + pw, lh + (2 * density).toInt() + ph)
+    pin.draw(c)
+    val d = android.graphics.drawable.BitmapDrawable(context.resources, bmp)
+    return d
 }

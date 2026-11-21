@@ -12,45 +12,40 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,136 +54,116 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import it.liberafvg.emergenze.data.CachePolicy
-import it.liberafvg.emergenze.data.ComuneResidenza
+import it.liberafvg.emergenze.data.CarburanteVeicolo
 import it.liberafvg.emergenze.data.Favorites
+import it.liberafvg.emergenze.data.FiltriCarburante
 import it.liberafvg.emergenze.data.Impianto
+import it.liberafvg.emergenze.data.OsmPunto
+import it.liberafvg.emergenze.data.PrezzoVisibile
 import it.liberafvg.emergenze.data.Sconto
+import it.liberafvg.emergenze.util.distanceKm
 import it.liberafvg.emergenze.util.formatKm
-import java.text.SimpleDateFormat
 import java.time.LocalDate
-import java.util.Date
 import java.util.Locale
 
-const val AVVISO_ADERENTI =
-    "Lo sconto regionale vale solo nei distributori aderenti: chiedi al gestore prima di fare rifornimento. " +
-        "L'elenco aggiornato degli aderenti è nell'app ufficiale della Regione."
+const val AVVISO_ADERENTI_BREVE = "Sconto solo nei distributori aderenti."
+const val AVVISO_ADERENTI_LUNGO =
+    "Lo sconto regionale vale solo nei distributori che aderiscono: chiedi al gestore prima di fare rifornimento. " +
+        "L'elenco aggiornato degli aderenti è nell'app ufficiale della Regione. " +
+        "I prezzi «con sconto» sono indicativi e dipendono dal comune di residenza, dal tipo di veicolo e dalle regole in vigore. " +
+        "Fonte importi: DGR 1400/2026 (BUR n. 40 del 7/10/2026), fino al 31/12/2026. Extra ibrido: L.R. 14/2010, art. 3, comma 7."
 
 @Composable
-fun CarburantiRoot(vm: MainViewModel, locReq: LocationRequestState, onHome: () -> Unit) {
+fun CarburantiRoot(
+    vm: MainViewModel,
+    locReq: LocationRequestState,
+    onHome: () -> Unit,
+    onSettings: () -> Unit,
+) {
     val comuneIstat by vm.settings.comuneIstat.collectAsStateWithLifecycle()
-    val onboarded by vm.settings.carburantiOnboardingDone.collectAsStateWithLifecycle()
-    var gestisci by rememberSaveable { mutableStateOf(false) }
-    var info by rememberSaveable { mutableStateOf(false) }
-
+    val veicolo by vm.settings.veicolo.collectAsStateWithLifecycle()
     when {
-        comuneIstat.isNullOrBlank() -> ScegliComuneResidenzaScreen(vm, onHome)
-        !onboarded || gestisci -> Surface(Modifier.fillMaxSize().systemBarsPadding()) {
-            ChooseFavoritesScreen(
-                vm, Favorites.Section.CARBURANTI,
-                stepLabel = if (!onboarded) "Carburante: primo avvio" else null,
-                doneText = if (!onboarded) "Fatto" else "Chiudi",
-                onDone = {
-                    vm.settings.setCarburantiOnboardingDone(true)
-                    gestisci = false
-                },
-                onSkip = if (!onboarded) ({
-                    vm.settings.setCarburantiOnboardingDone(true)
-                    gestisci = false
-                }) else null,
-            )
-        }
-        info -> CarburantiInfoScreen(vm, onHome = onHome, onBack = { info = false })
-        else -> CarburantiListaScreen(vm, locReq, onHome, onManage = { gestisci = true }, onInfo = { info = true })
+        comuneIstat.isNullOrBlank() -> ScegliComuneResidenzaScreen(vm, onHome = onHome, obbligatorio = true)
+        veicolo == null -> ScegliCarburanteScreen(vm, onHome)
+        else -> CarburantiMain(vm, locReq, onHome, onSettings)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScegliComuneResidenzaScreen(vm: MainViewModel, onHome: () -> Unit) {
-    var q by rememberSaveable { mutableStateOf("") }
-    val filtrati = remember(q, vm.comuniResidenza) {
-        val s = q.trim().lowercase(Locale.ITALIAN)
-        vm.comuniResidenza.filter { c ->
-            s.isEmpty() || c.nome.lowercase(Locale.ITALIAN).contains(s) ||
-                c.alias.any { it.lowercase(Locale.ITALIAN).contains(s) } || c.istat.contains(s)
-        }
-    }
+fun ScegliCarburanteScreen(vm: MainViewModel, onHome: () -> Unit) {
+    var scelto by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Comune di residenza") },
+                title = { Text("Il tuo veicolo") },
                 navigationIcon = { IconButton(onClick = onHome) { Icon(Icons.Filled.Home, "Torna alla schermata iniziale") } },
             )
         },
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp)) {
-            Text(
-                "Per calcolare il prezzo indicativo con lo sconto regionale serve il comune di residenza " +
-                    "(è l'area del comune che conta, non quella del distributore). La scelta resta solo su questo telefono.",
-                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 8.dp),
-            )
-            OutlinedTextField(
-                q, { q = it }, singleLine = true,
-                placeholder = { Text("Cerca il comune, es. Udine") },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            )
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                items(filtrati, key = { it.istat }) { c ->
-                    TextButton(
-                        onClick = { vm.settings.setComuneResidenza(c.istat) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text(c.nome, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text("Area ${c.area}", style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
+        Column(Modifier.fillMaxSize().padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Quale carburante usa il tuo veicolo? Lo useremo per mostrarti i prezzi giusti. Puoi cambiarlo dopo nelle Impostazioni.",
+                style = MaterialTheme.typography.bodyLarge)
+            CarburanteVeicolo.entries.forEach { v ->
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected = scelto == v.name, onClick = { scelto = v.name }, role = Role.RadioButton)
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = scelto == v.name, onClick = { scelto = v.name })
+                    Text(v.etichetta, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
                 }
             }
+            val s = scelto
+            ActionButton("Continua", onClick = {
+                if (s != null) vm.settings.setVeicolo(CarburanteVeicolo.valueOf(s))
+            }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CarburantiListaScreen(
+fun CarburantiMain(
     vm: MainViewModel,
     locReq: LocationRequestState,
     onHome: () -> Unit,
-    onManage: () -> Unit,
-    onInfo: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val requestLocation = locReq.request
     val state by vm.carburanti.collectAsStateWithLifecycle()
+    val osmState by vm.osm.collectAsStateWithLifecycle()
     val loc by vm.location.collectAsStateWithLifecycle()
     val locating by vm.locating.collectAsStateWithLifecycle()
     val favs by vm.favorites.state.collectAsStateWithLifecycle()
+    val veicolo by vm.settings.veicolo.collectAsStateWithLifecycle()
     val ibrido by vm.settings.ibrido.collectAsStateWithLifecycle()
     val qrPresente by vm.qrPresente.collectAsStateWithLifecycle()
     val qrErrore by vm.qrErrore.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadCarburanti() }
+    LaunchedEffect(Unit) { vm.loadCarburanti() }
 
+    val fuel = veicolo ?: return
     val comune = vm.comuneResidenza()
-    val oggi = remember { LocalDate.now() }
-    val importi = comune?.let { Sconto.importiInVigore(oggi, it.area, ibrido) }
-
+    val oggi = LocalDate.now()
     val favIds = favs[Favorites.Section.CARBURANTI].orEmpty()
-    val all = state.loaded?.data?.impianti.orEmpty()
-    val favList = all.filter { it.id in favIds }
-        .sortedWith(if (loc != null) compareBy { it.dist(loc) ?: Double.MAX_VALUE } else compareBy { it.titolo })
+    val osmData = osmState.loaded?.data
+    val osmPunti = osmData?.punti.orEmpty().filter { it.serve(fuel) }
+    val impianti = state.loaded?.data?.impianti.orEmpty().filter { FiltriCarburante.vende(it, fuel) }
+
+    var tab by rememberSaveable { mutableStateOf(0) } // 0 lista, 1 mappa, 2 qr
     var nearestId by rememberSaveable { mutableStateOf<String?>(null) }
-    val nearest = all.firstOrNull { it.id == nearestId }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var dettagliId by rememberSaveable { mutableStateOf<String?>(null) }
     var mostraQr by rememberSaveable { mutableStateOf(false) }
+    var mostraPerche by rememberSaveable { mutableStateOf(false) }
 
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.importQr(uri)
@@ -202,273 +177,308 @@ fun CarburantiListaScreen(
         } else getContent.launch("image/*")
     }
 
-    val l = state.loaded
-    val dataEstrazione = l?.data?.estrazione
-    val scaricatoIl = l?.fetchedAt?.let { SimpleDateFormat("dd/MM/yyyy", Locale.ITALY).format(Date(it)) }
-    val stale = l != null && (l.stale || !CachePolicy.isFresh(l.fetchedAt, System.currentTimeMillis()))
-    val statoTesto = when {
-        l == null && state.loading -> "Caricamento dei prezzi…"
-        dataEstrazione != null && scaricatoIl != null ->
-            "Prezzi MIMIT «alle 8» del $dataEstrazione (scaricati il $scaricatoIl)" +
-                (if (stale) " — NON aggiornati." else ".") + " Si aggiornano al massimo una volta al giorno."
-        scaricatoIl != null ->
-            "Dati scaricati il $scaricatoIl" + (if (stale) " — NON aggiornati." else ".")
-        else -> null
+    fun distOf(id: String): Double? {
+        val p = loc ?: return null
+        impianti.firstOrNull { it.id == id }?.let { return it.dist(p) }
+        osmPunti.firstOrNull { it.id == id }?.let {
+            return distanceKm(p.latitude, p.longitude, it.lat, it.lon)
+        }
+        return null
     }
+
+    val favImpianti = impianti.filter { it.id in favIds }
+        .sortedWith(if (loc != null) compareBy { it.dist(loc) ?: Double.MAX_VALUE } else compareBy { it.titolo })
+    val favOsm = osmPunti.filter { it.id in favIds }
+        .sortedWith(if (loc != null) compareBy { distOf(it.id) ?: Double.MAX_VALUE } else compareBy { it.titolo })
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Carburante") },
+                title = { Text("Carburante", fontWeight = FontWeight.Bold) },
                 navigationIcon = { IconButton(onClick = onHome) { Icon(Icons.Filled.Home, "Torna alla schermata iniziale") } },
-                actions = {
-                    IconButton(onClick = onInfo) { Icon(Icons.Filled.Info, "Informazioni e impostazioni") }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                actions = { IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Impostazioni") } },
             )
         },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(selected = tab == 0, onClick = { tab = 0; mostraQr = false },
+                    icon = { Icon(Icons.Filled.List, null) }, label = { Text("Lista") })
+                NavigationBarItem(selected = tab == 1, onClick = { tab = 1; mostraQr = false },
+                    icon = { Icon(Icons.Filled.Place, null) }, label = { Text("Mappa") })
+                NavigationBarItem(selected = tab == 2, onClick = {
+                    tab = 2
+                    if (qrPresente) mostraQr = true
+                }, icon = { Icon(Icons.Filled.Star, null) }, label = { Text("Mostra QR") })
+            }
+        },
     ) { pad ->
-        val locatingBar by vm.locating.collectAsStateWithLifecycle()
-        val progress by vm.locationProgress.collectAsStateWithLifecycle()
-        val locMsg by vm.locationMsg.collectAsStateWithLifecycle()
-        val manual by vm.manualComune.collectAsStateWithLifecycle()
         Column(Modifier.fillMaxSize().padding(pad)) {
-        LocationBar(locatingBar, progress, locMsg, manual,
-            onCancel = { vm.cancelLocation() },
-            onRetry = { requestLocation(locReq.lastNearest() ?: {}) },
-            onPickComune = { locReq.setShowPicker(true) })
-        LazyColumn(
-            Modifier.weight(1f),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth(),
+            if (fuel.haScontoRegionale) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(AVVISO_ADERENTI_BREVE, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { mostraPerche = true }) { Text("Perché?") }
+                }
+            }
+            if (tab == 0) {
+                val locatingBar by vm.locating.collectAsStateWithLifecycle()
+                val progress by vm.locationProgress.collectAsStateWithLifecycle()
+                val locMsg by vm.locationMsg.collectAsStateWithLifecycle()
+                val manual by vm.manualComune.collectAsStateWithLifecycle()
+                LocationBar(locatingBar, progress, locMsg, manual,
+                    onCancel = { vm.cancelLocation() },
+                    onRetry = { requestLocation(locReq.lastNearest() ?: {}) },
+                    onPickComune = { locReq.setShowPicker(true) })
+                LazyColumn(
+                    Modifier.weight(1f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(AVVISO_ADERENTI, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            item {
-                QrCard(
-                    presente = qrPresente,
-                    errore = qrErrore,
-                    onMostra = { mostraQr = true },
-                    onScegli = { scegliQr() },
-                    onElimina = { vm.eliminaQr() },
-                )
-            }
-            item {
-                ComuneScontoRiga(comune, importi, ibrido,
-                    onIbrido = { vm.settings.setIbrido(it) },
-                    onCambiaComune = {
-                        vm.settings.setComuneResidenza(null)
-                    },
-                )
-            }
-            item {
-                ActionButton(
-                    if (locating) "Cerco la tua posizione…" else "Trova il distributore più vicino",
-                    onClick = {
-                        requestLocation { p ->
-                            nearestId = all.filter { it.lat != 0.0 }.minByOrNull { it.dist(p) ?: Double.MAX_VALUE }?.id
+                    if (fuel.daOsm && osmPunti.isEmpty() && !osmState.loading) {
+                        item {
+                            Text(
+                                if (fuel == CarburanteVeicolo.IDROGENO)
+                                    "Al momento non risultano distributori a idrogeno in Friuli Venezia Giulia."
+                                else
+                                    "Al momento non risultano colonnine di ricarica in Friuli Venezia Giulia.",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
                         }
-                    },
-                    icon = Icons.Filled.LocationOn,
-                    container = MaterialTheme.colorScheme.secondaryContainer,
-                    content = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-            if (nearest != null) {
-                item { Text("Il distributore più vicino a te", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-                item(key = "vicino") {
-                    ImpiantoCard(nearest, nearest.dist(loc), nearest.id in favIds,
-                        { vm.favorites.toggle(Favorites.Section.CARBURANTI, nearest.id) },
-                        comune?.area, ibrido, oggi, context)
+                    }
+                    item {
+                        ActionButton(
+                            if (locating) "Cerco la tua posizione…" else "Trova il più vicino",
+                            onClick = {
+                                requestLocation { p ->
+                                    nearestId = when {
+                                        fuel.daOsm -> osmPunti.minByOrNull {
+                                            distanceKm(p.latitude, p.longitude, it.lat, it.lon)
+                                        }?.id
+                                        else -> impianti.minByOrNull { it.dist(p) ?: Double.MAX_VALUE }?.id
+                                    }
+                                }
+                            },
+                            icon = Icons.Filled.LocationOn,
+                            container = MaterialTheme.colorScheme.secondaryContainer,
+                            content = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                    val nid = nearestId
+                    if (nid != null) {
+                        item { Text("Il più vicino a te", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                        item(key = "vicino") {
+                            PuntoCard(nid, impianti, osmPunti, loc, nid in favIds, fuel, comune?.area, ibrido, oggi, osmData?.aggiornato,
+                                onFav = { vm.favorites.toggle(Favorites.Section.CARBURANTI, nid) },
+                                onDettagli = { dettagliId = nid }, context = context, compatta = true)
+                        }
+                    }
+                    item { Text("I tuoi preferiti", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                    if (favImpianti.isEmpty() && favOsm.isEmpty()) {
+                        item {
+                            Text(
+                                if (state.loading || osmState.loading) "Caricamento…"
+                                else "Non hai ancora preferiti. Apri la Mappa, tocca un punto e aggiungilo.",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+                    items(favImpianti, key = { "fi:" + it.id }) { imp ->
+                        PuntoCard(imp.id, impianti, osmPunti, loc, true, fuel, comune?.area, ibrido, oggi, osmData?.aggiornato,
+                            onFav = { vm.favorites.toggle(Favorites.Section.CARBURANTI, imp.id) },
+                            onDettagli = { dettagliId = imp.id }, context = context, compatta = true)
+                    }
+                    items(favOsm, key = { "fo:" + it.id }) { p ->
+                        PuntoCard(p.id, impianti, osmPunti, loc, true, fuel, comune?.area, ibrido, oggi, osmData?.aggiornato,
+                            onFav = { vm.favorites.toggle(Favorites.Section.CARBURANTI, p.id) },
+                            onDettagli = { dettagliId = p.id }, context = context, compatta = true)
+                    }
+                    item {
+                        val err = state.error ?: state.loaded?.error
+                        if (err != null) Text("⚠ $err", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        val estr = state.loaded?.data?.estrazione
+                        if (estr != null && fuel.daMimit) {
+                            Text("Prezzi MIMIT «alle 8» del $estr. Si aggiornano al massimo una volta al giorno.",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (fuel.daOsm && osmData != null) {
+                            Text("Dati OSM aggiornati al ${formatDataIt(osmData.aggiornato)}. ${osmData.attribuzione}, licenza ODbL.",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            } else if (tab == 1) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (fuel.daOsm && osmPunti.isEmpty() && !osmState.loading) {
+                        Text(
+                            if (fuel == CarburanteVeicolo.IDROGENO)
+                                "Al momento non risultano distributori a idrogeno in Friuli Venezia Giulia."
+                            else
+                                "Al momento non risultano colonnine di ricarica in Friuli Venezia Giulia.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                        )
+                    } else {
+                        val points = if (fuel.daOsm) {
+                            osmPunti.map {
+                                MapPoint(it.id, it.lat, it.lon, it.titolo,
+                                    if (it.id in favIds) 0xFFFFC107.toInt() else 0xFF1565C0.toInt(),
+                                    it.id in favIds, label = null)
+                            }
+                        } else {
+                            impianti.map {
+                                val pv = FiltriCarburante.prezzoDelVeicolo(it, fuel)
+                                val label = pv?.let { p -> formatEuroLitro(p.valore).replace(" €/l", "") }
+                                MapPoint(it.id, it.lat, it.lon, it.titolo,
+                                    if (it.id in favIds) 0xFFFFC107.toInt() else 0xFF0D47A1.toInt(),
+                                    it.id in favIds, label = label)
+                            }
+                        }
+                        OsmMap(points, loc?.latitude, loc?.longitude, selectedId,
+                            onMarkerClick = { selectedId = it }, onMapTap = { selectedId = null },
+                            modifier = Modifier.fillMaxSize())
+                    }
+                    val sid = selectedId
+                    if (sid != null) {
+                        Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp), tonalElevation = 4.dp, shadowElevation = 4.dp, shape = MaterialTheme.shapes.medium) {
+                            PuntoCard(sid, impianti, osmPunti, loc, sid in favIds, fuel, comune?.area, ibrido, oggi, osmData?.aggiornato,
+                                onFav = { vm.favorites.toggle(Favorites.Section.CARBURANTI, sid) },
+                                onDettagli = { dettagliId = sid }, context = context, compatta = true,
+                                onChiudi = { selectedId = null })
+                        }
+                    }
+                }
+            } else {
+                Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Buono sconto (QR)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (qrPresente) {
+                        Text("Il QR è salvato su questo telefono. L'app ufficiale della Regione resta il riferimento.", style = MaterialTheme.typography.bodyLarge)
+                        ActionButton("Mostra il QR a schermo intero", { mostraQr = true })
+                    } else {
+                        Text("Non hai ancora un QR. Scegli lo screenshot di quello dell'app ufficiale: verrà salvato solo qui.", style = MaterialTheme.typography.bodyLarge)
+                        ActionButton("Scegli lo screenshot del QR", { scegliQr() })
+                    }
+                    if (qrErrore != null) Text("⚠ $qrErrore", color = MaterialTheme.colorScheme.error)
                 }
             }
-            item {
-                Text("I tuoi preferiti", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-            }
-            if (favList.isEmpty()) {
-                item {
-                    Text(
-                        if (state.loading) "Caricamento…"
-                        else "Non hai ancora scelto i distributori. Usa il pulsante qui sotto per aggiungerne dalla mappa.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-            items(favList, key = { "f:" + it.id }) { imp ->
-                ImpiantoCard(imp, imp.dist(loc), true,
-                    { vm.favorites.toggle(Favorites.Section.CARBURANTI, imp.id) },
-                    comune?.area, ibrido, oggi, context)
-            }
-            item { ActionButton("Aggiungi o togli dalla mappa", onManage, icon = Icons.Filled.Place, outlined = true) }
-            item {
-                Column {
-                    if (state.error != null) Text("⚠ ${state.error}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    else if (l?.error != null) Text("⚠ ${l.error}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    if (statoTesto != null) Text(statoTesto, style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        "Fonte prezzi: Ministero delle Imprese e del Made in Italy, open data «Prezzi praticati e anagrafica degli impianti», licenza IODL 2.0.",
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            }
-        }
         }
     }
 
+    val did = dettagliId
+    if (did != null) {
+        AlertDialog(
+            onDismissRequest = { dettagliId = null },
+            confirmButton = { TextButton(onClick = { dettagliId = null }) { Text("Chiudi") } },
+            title = null,
+            text = {
+                PuntoCard(did, impianti, osmPunti, loc, did in favIds, fuel, comune?.area, ibrido, oggi, osmData?.aggiornato,
+                    onFav = { vm.favorites.toggle(Favorites.Section.CARBURANTI, did) },
+                    onDettagli = {}, context = context, compatta = false)
+            },
+        )
+    }
+    if (mostraPerche) {
+        AlertDialog(
+            onDismissRequest = { mostraPerche = false },
+            confirmButton = { TextButton(onClick = { mostraPerche = false }) { Text("Ho capito") } },
+            title = { Text("Sconto regionale") },
+            text = { Text(AVVISO_ADERENTI_LUNGO, style = MaterialTheme.typography.bodyLarge) },
+        )
+    }
     if (mostraQr) {
         val f = vm.qrStore.file()
-        if (f != null) QrSchermoIntero(percorso = f.absolutePath, onClose = { mostraQr = false })
+        if (f != null) QrSchermoIntero(f.absolutePath) { mostraQr = false; if (tab == 2) { /* resta sulla scheda QR */ } }
         else mostraQr = false
     }
 }
 
 @Composable
-private fun QrCard(presente: Boolean, errore: String?, onMostra: () -> Unit, onScegli: () -> Unit, onElimina: () -> Unit) {
-    androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Buono sconto (QR)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(
-                "Puoi incollare lo screenshot del QR dell'app ufficiale della Regione. Resta solo su questo telefono. " +
-                    "L'app ufficiale è il riferimento: il codice potrebbe cambiare.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (presente) {
-                ActionButton("Mostra il QR a schermo intero", onMostra, icon = Icons.Filled.Star)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    ActionButton("Sostituisci", onScegli, Modifier.weight(1f), outlined = true)
-                    ActionButton("Elimina", onElimina, Modifier.weight(1f), outlined = true)
-                }
-            } else {
-                ActionButton("Scegli lo screenshot del QR", onScegli, outlined = true)
-            }
-            if (errore != null) Text("⚠ $errore", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-private fun ComuneScontoRiga(
-    comune: ComuneResidenza?,
-    importi: it.liberafvg.emergenze.data.ImportiSconto?,
-    ibrido: Boolean,
-    onIbrido: (Boolean) -> Unit,
-    onCambiaComune: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (comune != null) {
-            Text("Residenza: ${comune.nome} (Area ${comune.area})", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        }
-        if (importi != null) {
-            val ibr = if (importi.ibridoExtra > 0) " + 0,05 ibrido" else ""
-            Text(
-                "Sconto in vigore fino al ${importi.validiFinoAl.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))}: " +
-                    "benzina −${formatEuro(importi.benzina)}/l, gasolio −${formatEuro(importi.gasolio)}/l$ibr. " +
-                    "I prezzi «con sconto» sono indicativi.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        } else {
-            Text(
-                "Importi da verificare: la validità della DGR 1400/2026 è scaduta il 31/12/2026. I prezzi sono mostrati senza sconto.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().semantics { role = Role.Checkbox }) {
-            Checkbox(checked = ibrido, onCheckedChange = onIbrido)
-            Text("Veicolo ibrido (+0,05 €/l, L.R. 14/2010)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        }
-        TextButton(onClick = onCambiaComune) { Text("Cambia comune di residenza") }
-    }
-}
-
-@Composable
-fun ImpiantoCard(
-    imp: Impianto,
-    dist: Double?,
+private fun PuntoCard(
+    id: String,
+    impianti: List<Impianto>,
+    osm: List<OsmPunto>,
+    loc: android.location.Location?,
     fav: Boolean,
-    onFav: () -> Unit,
+    fuel: CarburanteVeicolo,
     area: Int?,
     ibrido: Boolean,
     oggi: LocalDate,
+    osmAggiornato: String?,
+    onFav: () -> Unit,
+    onDettagli: () -> Unit,
     context: android.content.Context,
+    compatta: Boolean,
+    onChiudi: (() -> Unit)? = null,
 ) {
-    var expanded by rememberSaveable(imp.id) { mutableStateOf(false) }
-    val border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    val imp = impianti.firstOrNull { it.id == id }
+    val os = osm.firstOrNull { it.id == id }
+    val titolo = imp?.titolo ?: os?.titolo ?: id
+    val indirizzo = imp?.indirizzoCompleto ?: listOfNotNull(os?.indirizzo, os?.operatore).joinToString(" · ")
+    val dist = when {
+        loc != null && imp != null -> imp.dist(loc)
+        loc != null && os != null -> distanceKm(loc.latitude, loc.longitude, os.lat, os.lon)
+        else -> null
+    }
+    val pv = imp?.let { FiltriCarburante.prezzoDelVeicolo(it, fuel) }
+    val scontato = pv?.let { FiltriCarburante.prezzoIndicativoVeicolo(it, fuel, oggi, area, ibrido) }
+
     androidx.compose.material3.OutlinedCard(
-        onClick = { expanded = !expanded },
         modifier = Modifier.fillMaxWidth(),
-        colors = androidx.compose.material3.CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = border,
+        onClick = { if (compatta) onDettagli() },
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(imp.titolo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(imp.indirizzoCompleto, style = MaterialTheme.typography.bodyMedium)
-            if (dist != null) Text("A ${formatKm(dist)} da te (in linea d'aria)", style = MaterialTheme.typography.bodyMedium)
-            PrezziBlocco(imp, area, ibrido, oggi, dettagli = false)
-            Text(if (expanded) "Chiudi dettagli ▲" else "Dettagli ▼",
-                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-            if (expanded) {
-                PrezziBlocco(imp, area, ibrido, oggi, dettagli = true)
-                imp.tipo?.let { Text("Tipo impianto: $it", style = MaterialTheme.typography.bodyMedium) }
-                imp.gestore?.let { Text("Gestore: $it", style = MaterialTheme.typography.bodyMedium) }
-                ActionRow(phone = null, lat = imp.lat, lon = imp.lon, label = imp.titolo, context = context)
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(titolo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (indirizzo.isNotBlank()) Text(indirizzo, style = MaterialTheme.typography.bodyMedium)
+                    if (dist != null) Text("A ${formatKm(dist)} da te (in linea d'aria)", style = MaterialTheme.typography.bodyMedium)
+                }
+                if (onChiudi != null) IconButton(onClick = onChiudi) { Icon(Icons.Filled.Close, "Chiudi") }
+            }
+            if (pv != null) {
+                val modo = if (pv.modo == "servito") " servito" else ""
+                Text(formatEuroLitro(pv.valore) + modo, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp), fontWeight = FontWeight.Bold)
+                if (scontato != null) {
+                    Text("con sconto circa ${formatEuroLitro(scontato)}", style = MaterialTheme.typography.titleMedium, color = Color(0xFF1B5E20))
+                }
+            } else if (os != null) {
+                os.potenza?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                if (os.spine.isNotEmpty()) Text(os.spine.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (compatta) {
+                Text("Dettagli ▼", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                ActionButton(if (fav) "Togli dai preferiti" else "Aggiungi ai preferiti", onFav, icon = Icons.Filled.Star, outlined = true)
+            } else {
+                if (imp != null) {
+                    val presenti = FiltriCarburante.prezziPresenti(imp.prezzi)
+                    for (p in presenti) {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            Text(p.descrizione, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            if (p.self != null) {
+                                Text("Self-service: ${formatEuroLitro(p.self)}", style = MaterialTheme.typography.bodyLarge)
+                                val ind = FiltriCarburante.prezzoIndicativoVeicolo(PrezzoVisibile(p.descrizione, p.self, "self"), fuel, oggi, area, ibrido)
+                                if (ind != null && FiltriCarburante.tipoDi(p.descrizione)?.haScontoRegionale == true)
+                                    Text("con sconto circa ${formatEuroLitro(ind)}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF1B5E20))
+                            }
+                            if (p.servito != null) {
+                                Text("Servito: ${formatEuroLitro(p.servito)}", style = MaterialTheme.typography.bodyLarge)
+                                val ind = FiltriCarburante.prezzoIndicativoVeicolo(PrezzoVisibile(p.descrizione, p.servito, "servito"), fuel, oggi, area, ibrido)
+                                if (ind != null && FiltriCarburante.tipoDi(p.descrizione)?.haScontoRegionale == true)
+                                    Text("con sconto circa ${formatEuroLitro(ind)}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF1B5E20))
+                            }
+                            p.aggiornato?.let { Text("Aggiornato: $it", style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }
+                    imp.tipo?.let { Text("Tipo impianto: $it", style = MaterialTheme.typography.bodyMedium) }
+                    ActionRow(phone = null, lat = imp.lat, lon = imp.lon, label = imp.titolo, context = context)
+                }
+                if (os != null) {
+                    os.operatore?.let { Text("Gestore: $it", style = MaterialTheme.typography.bodyMedium) }
+                    os.accesso?.let { Text("Accesso: $it", style = MaterialTheme.typography.bodyMedium) }
+                    if (osmAggiornato != null) Text("Dati OSM aggiornati al ${formatDataIt(osmAggiornato)}. © OpenStreetMap contributors (ODbL).", style = MaterialTheme.typography.bodySmall)
+                    ActionRow(phone = null, lat = os.lat, lon = os.lon, label = os.titolo, context = context)
+                }
                 ActionButton(if (fav) "Togli dai preferiti" else "Aggiungi ai preferiti", onFav, icon = Icons.Filled.Star, outlined = true)
             }
         }
-    }
-}
-
-@Composable
-private fun PrezziBlocco(imp: Impianto, area: Int?, ibrido: Boolean, oggi: LocalDate, dettagli: Boolean) {
-    if (imp.prezzi.isEmpty()) {
-        if (dettagli) Text("Nessun prezzo dichiarato in questo aggiornamento.", style = MaterialTheme.typography.bodyMedium)
-        return
-    }
-    if (!dettagli) {
-        // in elenco: benzina e gasolio self se c'è, altrimenti servito
-        for (p in imp.prezzi.filter { Sconto.carburanteScontabile(it.descrizione) != null }.ifEmpty { imp.prezzi.take(2) }) {
-            val vis = p.self ?: p.servito
-            if (vis != null) {
-                val modo = when {
-                    p.self != null -> "self"
-                    else -> "servito"
-                }
-                Text("${p.descrizione} $modo ${formatEuroLitro(vis)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                Indicativo(vis, p.descrizione, area, ibrido, oggi)
-            }
-        }
-        return
-    }
-    for (p in imp.prezzi) {
-        Column(Modifier.padding(vertical = 4.dp)) {
-            Text(p.descrizione, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            if (p.self != null) {
-                Text("Self-service: ${formatEuroLitro(p.self)}", style = MaterialTheme.typography.bodyLarge)
-                Indicativo(p.self, p.descrizione, area, ibrido, oggi)
-            }
-            if (p.servito != null) {
-                Text("Servito: ${formatEuroLitro(p.servito)}", style = MaterialTheme.typography.bodyLarge)
-                Indicativo(p.servito, p.descrizione, area, ibrido, oggi)
-            }
-            p.aggiornato?.let { Text("Aggiornato: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-    }
-}
-
-@Composable
-private fun Indicativo(prezzo: Double, desc: String, area: Int?, ibrido: Boolean, oggi: LocalDate) {
-    if (area == null) return
-    if (Sconto.carburanteScontabile(desc) == null) return
-    val v = Sconto.prezzoIndicativo(prezzo, desc, oggi, area, ibrido)
-    if (v != null) {
-        Text("Prezzo indicativo con sconto: ${formatEuroLitro(v)}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF1B5E20))
     }
 }
 
@@ -479,29 +489,19 @@ private fun QrSchermoIntero(percorso: String, onClose: () -> Unit) {
     DisposableEffect(Unit) {
         val w = activity?.window
         val old = w?.attributes?.screenBrightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-        if (w != null) {
-            w.attributes = w.attributes.apply { screenBrightness = 1f }
-        }
-        onDispose {
-            if (w != null) {
-                w.attributes = w.attributes.apply { screenBrightness = old }
-            }
-        }
+        if (w != null) w.attributes = w.attributes.apply { screenBrightness = 1f }
+        onDispose { if (w != null) w.attributes = w.attributes.apply { screenBrightness = old } }
     }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(Color.White).systemBarsPadding()) {
-            AndroidView(
-                factory = { ctx ->
-                    ImageView(ctx).apply {
-                        adjustViewBounds = true
-                        scaleType = ImageView.ScaleType.FIT_CENTER
-                        val bmp = BitmapFactory.decodeFile(percorso)
-                        setImageBitmap(bmp)
-                        contentDescription = "QR dello sconto regionale"
-                    }
-                },
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-            )
+            AndroidView(factory = { ctx ->
+                ImageView(ctx).apply {
+                    adjustViewBounds = true
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setImageBitmap(BitmapFactory.decodeFile(percorso))
+                    contentDescription = "QR dello sconto regionale"
+                }
+            }, modifier = Modifier.fillMaxSize().padding(16.dp))
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
                 Icon(Icons.Filled.Close, contentDescription = "Chiudi", tint = Color.Black)
             }
@@ -509,76 +509,12 @@ private fun QrSchermoIntero(percorso: String, onClose: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CarburantiInfoScreen(vm: MainViewModel, onHome: () -> Unit, onBack: () -> Unit) {
-    val context = LocalContext.current
-    val ibrido by vm.settings.ibrido.collectAsStateWithLifecycle()
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Carburante: informazioni") },
-                navigationIcon = { IconButton(onClick = onHome) { Icon(Icons.Filled.Home, "Torna alla schermata iniziale") } },
-                actions = { TextButton(onClick = onBack) { Text("Chiudi") } },
-            )
-        },
-    ) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("Avvertenze", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            Text(AVVISO_ADERENTI, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "I prezzi «con sconto» sono puramente indicativi: lo sconto reale dipende dall'adesione del gestore, " +
-                    "dal comune di residenza, dal tipo di veicolo e dalle regole in vigore al momento del rifornimento. " +
-                    "Per il buono sconto l'app ufficiale della Regione resta il riferimento.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text("Impostazioni", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            val comune = vm.comuneResidenza()
-            Text("Comune di residenza: ${comune?.nome ?: "non scelto"}" + (comune?.let { " (Area ${it.area})" } ?: ""), style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = { vm.settings.setComuneResidenza(null); onBack() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Cambia comune di residenza")
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = ibrido, onCheckedChange = { vm.settings.setIbrido(it) })
-                Text("Veicolo ibrido (+0,05 €/l)", style = MaterialTheme.typography.bodyMedium)
-            }
-            OutlinedButton(onClick = { vm.settings.setCarburantiOnboardingDone(false); onBack() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Rifai la scelta dei distributori preferiti")
-            }
-            Text("Privacy", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            Text(
-                "• Nessun tracker, nessuna libreria Google.\n" +
-                    "• La posizione, se la chiedi, è usata solo sul telefono per le distanze in linea d'aria e non viene inviata.\n" +
-                    "• L'elenco dei distributori si scarica intero (MIMIT o, se non raggiungibile, il cruscotto open data derivato dalla stessa fonte): nelle richieste non c'è la tua posizione.\n" +
-                    "• Il comune di residenza, l'opzione ibrido, i preferiti e lo screenshot del QR restano solo su questo telefono.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text("Fonti", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            Text(
-                "• Prezzi e anagrafica: Ministero delle Imprese e del Made in Italy, dataset «Prezzi praticati e anagrafica degli impianti» (anagrafica_impianti_attivi.csv e prezzo_alle_8.csv), licenza IODL 2.0. Eventuale fallback: cruscotto-italia.dati.gov.it, stessa fonte e licenza.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            TextButton(onClick = { openUrl(context, "https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti") }) {
-                Text("Open data MIMIT carburanti")
-            }
-            Text(
-                "• Importi dello sconto: Delibera di Giunta regionale n. 1400 del 2/10/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026. Extra ibrido: L.R. 14/2010, art. 3, comma 7. Aree per comune di residenza: portale carburanti.regione.fvg.it.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            TextButton(onClick = { openUrl(context, "https://carburanti.regione.fvg.it/riduzioni.asp") }) {
-                Text("Portale regionale delle riduzioni")
-            }
-            Text("App non ufficiale, non affiliata a Regione FVG, Insiel o al MIMIT.", style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-fun formatEuro(v: Double): String = String.format(Locale.ITALY, "%.2f €", v)
-
 fun formatEuroLitro(v: Double): String = String.format(Locale.ITALY, "%.3f €/l", v)
 
+fun formatDataIt(iso: String): String {
+    val p = iso.split("-")
+    return if (p.size == 3) "${p[2]}/${p[1]}/${p[0]}" else iso
+}
+
 fun Impianto.dist(loc: android.location.Location?): Double? =
-    if (loc != null) it.liberafvg.emergenze.util.distanceKm(loc.latitude, loc.longitude, lat, lon) else null
+    if (loc != null) distanceKm(loc.latitude, loc.longitude, lat, lon) else null

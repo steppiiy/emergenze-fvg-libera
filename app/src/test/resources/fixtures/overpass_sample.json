@@ -1,0 +1,48 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API test",
+  "osm3s": {
+    "timestamp_osm_base": "2026-11-21T22:43:21Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 111,
+      "lat": 45.956,
+      "lon": 12.660,
+      "tags": {
+        "amenity": "charging_station",
+        "name": "Enel X Pordenone",
+        "operator": "Enel X",
+        "socket:type2": "2",
+        "socket:type2:output": "22 kW",
+        "addr:street": "Via Roma",
+        "addr:housenumber": "10",
+        "addr:city": "Pordenone"
+      }
+    },
+    {
+      "type": "way",
+      "id": 222,
+      "center": { "lat": 45.650, "lon": 13.770 },
+      "tags": {
+        "amenity": "charging_station",
+        "operator": "Be Charge",
+        "socket:type2_combo": "yes",
+        "socket:type2_combo:output": "50 kW"
+      }
+    },
+    {
+      "type": "node",
+      "id": 333,
+      "lat": 45.800,
+      "lon": 13.200,
+      "tags": {
+        "amenity": "fuel",
+        "name": "Stazione H2 prova",
+        "fuel:h2": "yes"
+      }
+    }
+  ]
+}
