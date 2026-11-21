@@ -10,5 +10,26 @@ class Settings(context: Context) {
     private val _onboardingDone = MutableStateFlow(prefs.getBoolean("onboarding_fatto", false))
     val onboardingDone: StateFlow<Boolean> = _onboardingDone
 
+    private val _carburantiOnboardingDone = MutableStateFlow(prefs.getBoolean("onboarding_carburanti", false))
+    val carburantiOnboardingDone: StateFlow<Boolean> = _carburantiOnboardingDone
+
+    private val _comuneIstat = MutableStateFlow(prefs.getString("comune_residenza_istat", null))
+    val comuneIstat: StateFlow<String?> = _comuneIstat
+
+    private val _ibrido = MutableStateFlow(prefs.getBoolean("veicolo_ibrido", false))
+    val ibrido: StateFlow<Boolean> = _ibrido
+
     fun setOnboardingDone(v: Boolean) { prefs.edit().putBoolean("onboarding_fatto", v).apply(); _onboardingDone.value = v }
+
+    fun setCarburantiOnboardingDone(v: Boolean) {
+        prefs.edit().putBoolean("onboarding_carburanti", v).apply()
+        _carburantiOnboardingDone.value = v
+    }
+
+    fun setComuneResidenza(istat: String?) {
+        prefs.edit().putString("comune_residenza_istat", istat).apply()
+        _comuneIstat.value = istat
+    }
+
+    fun setIbrido(v: Boolean) { prefs.edit().putBoolean("veicolo_ibrido", v).apply(); _ibrido.value = v }
 }

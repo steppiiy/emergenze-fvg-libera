@@ -1,0 +1,1173 @@
+{
+  "fonte": "https://carburanti.regione.fvg.it/riduzioni.asp",
+  "nota": "Aree di contribuzione per comune di residenza, dal portale regionale (verificato il 21/11/2026). Area 0 = Zona 1 + Fascia 0 (comuni entro 10 km dal confine di Stato); Area 1 = Zona 1; Area 2 = Zona 2. Gli importi in vigore sono quelli della DGR 1400/2026 (1/10–31/12/2026). L'elenco include anche alcuni comuni pre-fusione ancora presenti nel portale, come alias di ricerca.",
+  "comuni": [
+    {
+      "istat": "030001",
+      "nome": "Aiello del Friuli",
+      "area": 2,
+      "alias": [
+        "Aiello"
+      ]
+    },
+    {
+      "istat": "030002",
+      "nome": "Amaro",
+      "area": 1
+    },
+    {
+      "istat": "030003",
+      "nome": "Ampezzo",
+      "area": 1
+    },
+    {
+      "istat": "093001",
+      "nome": "Andreis",
+      "area": 1
+    },
+    {
+      "istat": "030004",
+      "nome": "Aquileia",
+      "area": 2
+    },
+    {
+      "istat": "093002",
+      "nome": "Arba",
+      "area": 1
+    },
+    {
+      "istat": "030005",
+      "nome": "Arta Terme",
+      "area": 0
+    },
+    {
+      "istat": "030006",
+      "nome": "Artegna",
+      "area": 1
+    },
+    {
+      "istat": "093003",
+      "nome": "Arzene",
+      "area": 2
+    },
+    {
+      "istat": "030007",
+      "nome": "Attimis",
+      "area": 0
+    },
+    {
+      "istat": "093004",
+      "nome": "Aviano",
+      "area": 1
+    },
+    {
+      "istat": "093005",
+      "nome": "Azzano Decimo",
+      "area": 2
+    },
+    {
+      "istat": "030008",
+      "nome": "Bagnaria Arsa",
+      "area": 2
+    },
+    {
+      "istat": "093006",
+      "nome": "Barcis",
+      "area": 1
+    },
+    {
+      "istat": "030009",
+      "nome": "Basiliano",
+      "area": 1
+    },
+    {
+      "istat": "030010",
+      "nome": "Bertiolo",
+      "area": 1
+    },
+    {
+      "istat": "030011",
+      "nome": "Bicinicco",
+      "area": 2
+    },
+    {
+      "istat": "030012",
+      "nome": "Bordano",
+      "area": 1
+    },
+    {
+      "istat": "093007",
+      "nome": "Brugnera",
+      "area": 2
+    },
+    {
+      "istat": "093008",
+      "nome": "Budoia",
+      "area": 1
+    },
+    {
+      "istat": "030013",
+      "nome": "Buia",
+      "area": 1
+    },
+    {
+      "istat": "030014",
+      "nome": "Buttrio",
+      "area": 0
+    },
+    {
+      "istat": "030015",
+      "nome": "Camino al Tagliamento",
+      "area": 1
+    },
+    {
+      "istat": "030016",
+      "nome": "Campoformido",
+      "area": 2
+    },
+    {
+      "istat": "030017",
+      "nome": "Campolongo al Torre",
+      "area": 2
+    },
+    {
+      "istat": "030138",
+      "nome": "Campolongo Tapogliano",
+      "area": 2
+    },
+    {
+      "istat": "093009",
+      "nome": "Caneva",
+      "area": 1
+    },
+    {
+      "istat": "031001",
+      "nome": "Capriva del Friuli",
+      "area": 0,
+      "alias": [
+        "Capriva"
+      ]
+    },
+    {
+      "istat": "030018",
+      "nome": "Carlino",
+      "area": 1
+    },
+    {
+      "istat": "093010",
+      "nome": "Casarsa della Delizia",
+      "area": 2
+    },
+    {
+      "istat": "030019",
+      "nome": "Cassacco",
+      "area": 2
+    },
+    {
+      "istat": "093011",
+      "nome": "Castelnovo del Friuli",
+      "area": 1,
+      "alias": [
+        "Castelnuovo del Friuli"
+      ]
+    },
+    {
+      "istat": "030020",
+      "nome": "Castions di Strada",
+      "area": 1
+    },
+    {
+      "istat": "093012",
+      "nome": "Cavasso Nuovo",
+      "area": 1
+    },
+    {
+      "istat": "030021",
+      "nome": "Cavazzo Carnico",
+      "area": 1
+    },
+    {
+      "istat": "030022",
+      "nome": "Cercivento",
+      "area": 0
+    },
+    {
+      "istat": "030023",
+      "nome": "Cervignano del Friuli",
+      "area": 1,
+      "alias": [
+        "Cervignano"
+      ]
+    },
+    {
+      "istat": "093013",
+      "nome": "Chions",
+      "area": 2
+    },
+    {
+      "istat": "030024",
+      "nome": "Chiopris-Viscone",
+      "area": 0,
+      "alias": [
+        "Chiopris Viscone"
+      ]
+    },
+    {
+      "istat": "030025",
+      "nome": "Chiusaforte",
+      "area": 0
+    },
+    {
+      "istat": "093014",
+      "nome": "Cimolais",
+      "area": 1
+    },
+    {
+      "istat": "030026",
+      "nome": "Cividale del Friuli",
+      "area": 0
+    },
+    {
+      "istat": "093015",
+      "nome": "Claut",
+      "area": 1
+    },
+    {
+      "istat": "093016",
+      "nome": "Clauzetto",
+      "area": 1
+    },
+    {
+      "istat": "030027",
+      "nome": "Codroipo",
+      "area": 2
+    },
+    {
+      "istat": "030028",
+      "nome": "Colloredo di Monte Albano",
+      "area": 2,
+      "alias": [
+        "Colloredo di Montalbano"
+      ]
+    },
+    {
+      "istat": "030029",
+      "nome": "Comeglians",
+      "area": 0
+    },
+    {
+      "istat": "093017",
+      "nome": "Cordenons",
+      "area": 2
+    },
+    {
+      "istat": "093018",
+      "nome": "Cordovado",
+      "area": 2
+    },
+    {
+      "istat": "031002",
+      "nome": "Cormons",
+      "area": 0
+    },
+    {
+      "istat": "030030",
+      "nome": "Corno di Rosazzo",
+      "area": 0
+    },
+    {
+      "istat": "030031",
+      "nome": "Coseano",
+      "area": 1
+    },
+    {
+      "istat": "030032",
+      "nome": "Dignano",
+      "area": 1
+    },
+    {
+      "istat": "031003",
+      "nome": "Doberdò del Lago",
+      "area": 0,
+      "alias": [
+        "Doberdo' del Lago"
+      ]
+    },
+    {
+      "istat": "030033",
+      "nome": "Dogna",
+      "area": 0
+    },
+    {
+      "istat": "031004",
+      "nome": "Dolegna del Collio",
+      "area": 0
+    },
+    {
+      "istat": "030034",
+      "nome": "Drenchia",
+      "area": 0
+    },
+    {
+      "istat": "032001",
+      "nome": "Duino-Aurisina",
+      "area": 0,
+      "alias": [
+        "Duino Aurisina"
+      ]
+    },
+    {
+      "istat": "030035",
+      "nome": "Enemonzo",
+      "area": 1
+    },
+    {
+      "istat": "093019",
+      "nome": "Erto e Casso",
+      "area": 1
+    },
+    {
+      "istat": "030036",
+      "nome": "Faedis",
+      "area": 0
+    },
+    {
+      "istat": "030037",
+      "nome": "Fagagna",
+      "area": 2
+    },
+    {
+      "istat": "093020",
+      "nome": "Fanna",
+      "area": 1
+    },
+    {
+      "istat": "031005",
+      "nome": "Farra d'Isonzo",
+      "area": 0
+    },
+    {
+      "istat": "093021",
+      "nome": "Fiume Veneto",
+      "area": 2
+    },
+    {
+      "istat": "030038",
+      "nome": "Fiumicello",
+      "area": 2
+    },
+    {
+      "istat": "030190",
+      "nome": "Fiumicello Villa Vicentina",
+      "area": 2
+    },
+    {
+      "istat": "030039",
+      "nome": "Flaibano",
+      "area": 1
+    },
+    {
+      "istat": "031006",
+      "nome": "Fogliano Redipuglia",
+      "area": 0
+    },
+    {
+      "istat": "093022",
+      "nome": "Fontanafredda",
+      "area": 2
+    },
+    {
+      "istat": "030137",
+      "nome": "Forgaria nel Friuli",
+      "area": 1
+    },
+    {
+      "istat": "030040",
+      "nome": "Forni Avoltri",
+      "area": 0
+    },
+    {
+      "istat": "030041",
+      "nome": "Forni di Sopra",
+      "area": 1
+    },
+    {
+      "istat": "030042",
+      "nome": "Forni di Sotto",
+      "area": 1
+    },
+    {
+      "istat": "093024",
+      "nome": "Frisanco",
+      "area": 1
+    },
+    {
+      "istat": "030043",
+      "nome": "Gemona del Friuli",
+      "area": 1
+    },
+    {
+      "istat": "030044",
+      "nome": "Gonars",
+      "area": 2
+    },
+    {
+      "istat": "031007",
+      "nome": "Gorizia",
+      "area": 0
+    },
+    {
+      "istat": "031008",
+      "nome": "Gradisca d'Isonzo",
+      "area": 0,
+      "alias": [
+        "Gradisca"
+      ]
+    },
+    {
+      "istat": "031009",
+      "nome": "Grado",
+      "area": 0
+    },
+    {
+      "istat": "030045",
+      "nome": "Grimacco",
+      "area": 0
+    },
+    {
+      "istat": "030046",
+      "nome": "Latisana",
+      "area": 2
+    },
+    {
+      "istat": "030047",
+      "nome": "Lauco",
+      "area": 1
+    },
+    {
+      "istat": "030048",
+      "nome": "Lestizza",
+      "area": 1
+    },
+    {
+      "istat": "030049",
+      "nome": "Lignano Sabbiadoro",
+      "area": 1
+    },
+    {
+      "istat": "030050",
+      "nome": "Ligosullo",
+      "area": 0
+    },
+    {
+      "istat": "030051",
+      "nome": "Lusevera",
+      "area": 0
+    },
+    {
+      "istat": "030052",
+      "nome": "Magnano in Riviera",
+      "area": 1
+    },
+    {
+      "istat": "030053",
+      "nome": "Majano",
+      "area": 1
+    },
+    {
+      "istat": "030054",
+      "nome": "Malborghetto Valbruna",
+      "area": 0
+    },
+    {
+      "istat": "093025",
+      "nome": "Maniago",
+      "area": 1
+    },
+    {
+      "istat": "030055",
+      "nome": "Manzano",
+      "area": 0
+    },
+    {
+      "istat": "030056",
+      "nome": "Marano Lagunare",
+      "area": 1
+    },
+    {
+      "istat": "031010",
+      "nome": "Mariano del Friuli",
+      "area": 0
+    },
+    {
+      "istat": "030057",
+      "nome": "Martignacco",
+      "area": 2
+    },
+    {
+      "istat": "031011",
+      "nome": "Medea",
+      "area": 0
+    },
+    {
+      "istat": "093026",
+      "nome": "Meduno",
+      "area": 1
+    },
+    {
+      "istat": "030058",
+      "nome": "Mereto di Tomba",
+      "area": 1
+    },
+    {
+      "istat": "030059",
+      "nome": "Moggio Udinese",
+      "area": 0
+    },
+    {
+      "istat": "030060",
+      "nome": "Moimacco",
+      "area": 0
+    },
+    {
+      "istat": "031012",
+      "nome": "Monfalcone",
+      "area": 0
+    },
+    {
+      "istat": "032002",
+      "nome": "Monrupino",
+      "area": 0
+    },
+    {
+      "istat": "030061",
+      "nome": "Montenars",
+      "area": 1
+    },
+    {
+      "istat": "093027",
+      "nome": "Montereale Valcellina",
+      "area": 1
+    },
+    {
+      "istat": "031013",
+      "nome": "Moraro",
+      "area": 0
+    },
+    {
+      "istat": "093028",
+      "nome": "Morsano al Tagliamento",
+      "area": 2
+    },
+    {
+      "istat": "030062",
+      "nome": "Mortegliano",
+      "area": 1
+    },
+    {
+      "istat": "030063",
+      "nome": "Moruzzo",
+      "area": 2
+    },
+    {
+      "istat": "031014",
+      "nome": "Mossa",
+      "area": 0
+    },
+    {
+      "istat": "032003",
+      "nome": "Muggia",
+      "area": 0
+    },
+    {
+      "istat": "030064",
+      "nome": "Muzzana del Turgnano",
+      "area": 1
+    },
+    {
+      "istat": "030065",
+      "nome": "Nimis",
+      "area": 0
+    },
+    {
+      "istat": "030066",
+      "nome": "Osoppo",
+      "area": 1
+    },
+    {
+      "istat": "030067",
+      "nome": "Ovaro",
+      "area": 0
+    },
+    {
+      "istat": "030068",
+      "nome": "Pagnacco",
+      "area": 2
+    },
+    {
+      "istat": "030069",
+      "nome": "Palazzolo dello Stella",
+      "area": 1
+    },
+    {
+      "istat": "030070",
+      "nome": "Palmanova",
+      "area": 2
+    },
+    {
+      "istat": "030071",
+      "nome": "Paluzza",
+      "area": 0
+    },
+    {
+      "istat": "030072",
+      "nome": "Pasian di Prato",
+      "area": 2
+    },
+    {
+      "istat": "093029",
+      "nome": "Pasiano di Pordenone",
+      "area": 2
+    },
+    {
+      "istat": "030073",
+      "nome": "Paularo",
+      "area": 0
+    },
+    {
+      "istat": "030074",
+      "nome": "Pavia di Udine",
+      "area": 2
+    },
+    {
+      "istat": "093030",
+      "nome": "Pinzano al Tagliamento",
+      "area": 1
+    },
+    {
+      "istat": "030075",
+      "nome": "Pocenia",
+      "area": 1
+    },
+    {
+      "istat": "093031",
+      "nome": "Polcenigo",
+      "area": 1
+    },
+    {
+      "istat": "030076",
+      "nome": "Pontebba",
+      "area": 0
+    },
+    {
+      "istat": "093032",
+      "nome": "Porcia",
+      "area": 2
+    },
+    {
+      "istat": "093033",
+      "nome": "Pordenone",
+      "area": 2
+    },
+    {
+      "istat": "030077",
+      "nome": "Porpetto",
+      "area": 2
+    },
+    {
+      "istat": "030078",
+      "nome": "Povoletto",
+      "area": 0
+    },
+    {
+      "istat": "030079",
+      "nome": "Pozzuolo del Friuli",
+      "area": 1
+    },
+    {
+      "istat": "030080",
+      "nome": "Pradamano",
+      "area": 2
+    },
+    {
+      "istat": "093034",
+      "nome": "Prata di Pordenone",
+      "area": 2
+    },
+    {
+      "istat": "030081",
+      "nome": "Prato Carnico",
+      "area": 0
+    },
+    {
+      "istat": "093035",
+      "nome": "Pravisdomini",
+      "area": 2
+    },
+    {
+      "istat": "030082",
+      "nome": "Precenicco",
+      "area": 1
+    },
+    {
+      "istat": "030083",
+      "nome": "Premariacco",
+      "area": 0
+    },
+    {
+      "istat": "030084",
+      "nome": "Preone",
+      "area": 1
+    },
+    {
+      "istat": "030085",
+      "nome": "Prepotto",
+      "area": 0
+    },
+    {
+      "istat": "030086",
+      "nome": "Pulfero",
+      "area": 0
+    },
+    {
+      "istat": "030087",
+      "nome": "Ragogna",
+      "area": 2
+    },
+    {
+      "istat": "030088",
+      "nome": "Ravascletto",
+      "area": 0
+    },
+    {
+      "istat": "030089",
+      "nome": "Raveo",
+      "area": 1
+    },
+    {
+      "istat": "030090",
+      "nome": "Reana del Rojale",
+      "area": 2,
+      "alias": [
+        "Reana del Roiale"
+      ]
+    },
+    {
+      "istat": "030091",
+      "nome": "Remanzacco",
+      "area": 2
+    },
+    {
+      "istat": "030092",
+      "nome": "Resia",
+      "area": 0
+    },
+    {
+      "istat": "030093",
+      "nome": "Resiutta",
+      "area": 1
+    },
+    {
+      "istat": "030094",
+      "nome": "Rigolato",
+      "area": 0
+    },
+    {
+      "istat": "030095",
+      "nome": "Rive d'Arcano",
+      "area": 1
+    },
+    {
+      "istat": "030096",
+      "nome": "Rivignano",
+      "area": 1
+    },
+    {
+      "istat": "030188",
+      "nome": "Rivignano Teor",
+      "area": 1
+    },
+    {
+      "istat": "031015",
+      "nome": "Romans d'Isonzo",
+      "area": 0
+    },
+    {
+      "istat": "031016",
+      "nome": "Ronchi dei Legionari",
+      "area": 0
+    },
+    {
+      "istat": "030097",
+      "nome": "Ronchis",
+      "area": 1
+    },
+    {
+      "istat": "093036",
+      "nome": "Roveredo in Piano",
+      "area": 2
+    },
+    {
+      "istat": "030098",
+      "nome": "Ruda",
+      "area": 2
+    },
+    {
+      "istat": "093037",
+      "nome": "Sacile",
+      "area": 2
+    },
+    {
+      "istat": "031017",
+      "nome": "Sagrado",
+      "area": 0,
+      "alias": [
+        "Sagrado d'Isonzo"
+      ]
+    },
+    {
+      "istat": "031018",
+      "nome": "San Canzian d'Isonzo",
+      "area": 0
+    },
+    {
+      "istat": "030099",
+      "nome": "San Daniele del Friuli",
+      "area": 2
+    },
+    {
+      "istat": "032004",
+      "nome": "San Dorligo della Valle",
+      "area": 0
+    },
+    {
+      "istat": "031019",
+      "nome": "San Floriano del Collio",
+      "area": 0
+    },
+    {
+      "istat": "093038",
+      "nome": "San Giorgio della Richinvelda",
+      "area": 2
+    },
+    {
+      "istat": "030100",
+      "nome": "San Giorgio di Nogaro",
+      "area": 1
+    },
+    {
+      "istat": "030101",
+      "nome": "San Giovanni al Natisone",
+      "area": 0
+    },
+    {
+      "istat": "030102",
+      "nome": "San Leonardo",
+      "area": 0
+    },
+    {
+      "istat": "031020",
+      "nome": "San Lorenzo Isontino",
+      "area": 0
+    },
+    {
+      "istat": "093039",
+      "nome": "San Martino al Tagliamento",
+      "area": 2
+    },
+    {
+      "istat": "031021",
+      "nome": "San Pier d'Isonzo",
+      "area": 0
+    },
+    {
+      "istat": "030103",
+      "nome": "San Pietro al Natisone",
+      "area": 0
+    },
+    {
+      "istat": "093040",
+      "nome": "San Quirino",
+      "area": 2
+    },
+    {
+      "istat": "093041",
+      "nome": "San Vito al Tagliamento",
+      "area": 2
+    },
+    {
+      "istat": "030105",
+      "nome": "San Vito al Torre",
+      "area": 2
+    },
+    {
+      "istat": "030106",
+      "nome": "San Vito di Fagagna",
+      "area": 1
+    },
+    {
+      "istat": "030104",
+      "nome": "Santa Maria la Longa",
+      "area": 2,
+      "alias": [
+        "San Maria La Longa"
+      ]
+    },
+    {
+      "istat": "030189",
+      "nome": "Sappada",
+      "area": 0
+    },
+    {
+      "istat": "030107",
+      "nome": "Sauris",
+      "area": 1
+    },
+    {
+      "istat": "030108",
+      "nome": "Savogna",
+      "area": 0,
+      "alias": [
+        "Savogna di Cividale"
+      ]
+    },
+    {
+      "istat": "031022",
+      "nome": "Savogna d'Isonzo",
+      "area": 0
+    },
+    {
+      "istat": "030109",
+      "nome": "Sedegliano",
+      "area": 1
+    },
+    {
+      "istat": "093042",
+      "nome": "Sequals",
+      "area": 1
+    },
+    {
+      "istat": "093043",
+      "nome": "Sesto al Reghena",
+      "area": 2
+    },
+    {
+      "istat": "032005",
+      "nome": "Sgonico",
+      "area": 0
+    },
+    {
+      "istat": "030110",
+      "nome": "Socchieve",
+      "area": 1
+    },
+    {
+      "istat": "093044",
+      "nome": "Spilimbergo",
+      "area": 2
+    },
+    {
+      "istat": "031023",
+      "nome": "Staranzano",
+      "area": 0
+    },
+    {
+      "istat": "030111",
+      "nome": "Stregna",
+      "area": 0
+    },
+    {
+      "istat": "030112",
+      "nome": "Sutrio",
+      "area": 0
+    },
+    {
+      "istat": "030113",
+      "nome": "Taipana",
+      "area": 0
+    },
+    {
+      "istat": "030114",
+      "nome": "Talmassons",
+      "area": 1
+    },
+    {
+      "istat": "030115",
+      "nome": "Tapogliano",
+      "area": 2
+    },
+    {
+      "istat": "030116",
+      "nome": "Tarcento",
+      "area": 1
+    },
+    {
+      "istat": "030117",
+      "nome": "Tarvisio",
+      "area": 0
+    },
+    {
+      "istat": "030118",
+      "nome": "Tavagnacco",
+      "area": 2
+    },
+    {
+      "istat": "030119",
+      "nome": "Teor",
+      "area": 1
+    },
+    {
+      "istat": "030120",
+      "nome": "Terzo d'Aquileia",
+      "area": 2
+    },
+    {
+      "istat": "030121",
+      "nome": "Tolmezzo",
+      "area": 1
+    },
+    {
+      "istat": "030122",
+      "nome": "Torreano",
+      "area": 0,
+      "alias": [
+        "Torreano di Cividale"
+      ]
+    },
+    {
+      "istat": "030123",
+      "nome": "Torviscosa",
+      "area": 1
+    },
+    {
+      "istat": "093045",
+      "nome": "Tramonti di Sopra",
+      "area": 1
+    },
+    {
+      "istat": "093046",
+      "nome": "Tramonti di Sotto",
+      "area": 1
+    },
+    {
+      "istat": "030124",
+      "nome": "Trasaghis",
+      "area": 1
+    },
+    {
+      "istat": "093047",
+      "nome": "Travesio",
+      "area": 1
+    },
+    {
+      "istat": "030125",
+      "nome": "Treppo Carnico",
+      "area": 0
+    },
+    {
+      "istat": "030126",
+      "nome": "Treppo Grande",
+      "area": 2
+    },
+    {
+      "istat": "030191",
+      "nome": "Treppo Ligosullo",
+      "area": 0
+    },
+    {
+      "istat": "030127",
+      "nome": "Tricesimo",
+      "area": 2
+    },
+    {
+      "istat": "032006",
+      "nome": "Trieste",
+      "area": 0
+    },
+    {
+      "istat": "030128",
+      "nome": "Trivignano Udinese",
+      "area": 2
+    },
+    {
+      "istat": "031024",
+      "nome": "Turriaco",
+      "area": 0
+    },
+    {
+      "istat": "030129",
+      "nome": "Udine",
+      "area": 2
+    },
+    {
+      "istat": "093052",
+      "nome": "Vajont",
+      "area": 2
+    },
+    {
+      "istat": "093048",
+      "nome": "Valvasone",
+      "area": 2
+    },
+    {
+      "istat": "093053",
+      "nome": "Valvasone Arzene",
+      "area": 2
+    },
+    {
+      "istat": "030130",
+      "nome": "Varmo",
+      "area": 1
+    },
+    {
+      "istat": "030131",
+      "nome": "Venzone",
+      "area": 1
+    },
+    {
+      "istat": "030132",
+      "nome": "Verzegnis",
+      "area": 1
+    },
+    {
+      "istat": "030133",
+      "nome": "Villa Santina",
+      "area": 1
+    },
+    {
+      "istat": "030134",
+      "nome": "Villa Vicentina",
+      "area": 2
+    },
+    {
+      "istat": "031025",
+      "nome": "Villesse",
+      "area": 0
+    },
+    {
+      "istat": "030135",
+      "nome": "Visco",
+      "area": 2
+    },
+    {
+      "istat": "093049",
+      "nome": "Vito d'Asio",
+      "area": 1
+    },
+    {
+      "istat": "093050",
+      "nome": "Vivaro",
+      "area": 1
+    },
+    {
+      "istat": "093051",
+      "nome": "Zoppola",
+      "area": 2
+    },
+    {
+      "istat": "030136",
+      "nome": "Zuglio",
+      "area": 1
+    }
+  ]
+}

@@ -4,11 +4,16 @@ import android.app.Application
 import android.location.Location
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import android.net.Uri
+import it.liberafvg.emergenze.data.CarburantiData
+import it.liberafvg.emergenze.data.ComuneResidenza
 import it.liberafvg.emergenze.data.Farmacia
 import it.liberafvg.emergenze.data.GuardiaMedica
 import it.liberafvg.emergenze.data.Loaded
 import it.liberafvg.emergenze.data.PsData
+import it.liberafvg.emergenze.data.QrStore
 import it.liberafvg.emergenze.data.Repository
+import it.liberafvg.emergenze.data.Sconto
 import it.liberafvg.emergenze.util.LocationHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +30,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val ps = MutableStateFlow(UiState<PsData>())
     val farmacie = MutableStateFlow(UiState<List<Farmacia>>())
     val guardie = MutableStateFlow(UiState<List<GuardiaMedica>>())
+    val carburanti = MutableStateFlow(UiState<CarburantiData>())
+
+    val comuniResidenza: List<ComuneResidenza> by lazy {
+        Sconto.parseComuni(app.assets.open("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) })
+    }
+
+    val qrStore = QrStore(app)
+    private val _qrPresente = MutableStateFlow(qrStore.exists())
+    val qrPresente = _qrPresente
+    val qrErrore = MutableStateFlow<String?>(null)
 
     private val _location = MutableStateFlow<Location?>(null)
     val location: StateFlow<Location?> = _location
@@ -40,6 +55,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun loadPs(force: Boolean = false) = load(ps) { repo.ps(force) }
     fun loadFarmacie(force: Boolean = false) = load(farmacie) { repo.farmacie(force) }
     fun loadGuardie(force: Boolean = false) = load(guardie) { repo.guardie(force) }
+    fun loadCarburanti(force: Boolean = false) = load(carburanti) { repo.carburanti(force) }
+
+    fun comuneResidenza(): ComuneResidenza? =
+        settings.comuneIstat.value?.let { Sconto.trova(comuniResidenza, it) }
+
+    fun importQr(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    qrStore.importFrom(uri)
+                }
+                qrErrore.value = null
+                _qrPresente.value = qrStore.exists()
+            } catch (e: Exception) {
+                qrErrore.value = e.message ?: "Impossibile salvare l'immagine"
+            }
+        }
+    }
+
+    fun eliminaQr() {
+        qrStore.delete()
+        _qrPresente.value = false
+        qrErrore.value = null
+    }
 
     private fun <T> load(flow: MutableStateFlow<UiState<T>>, block: suspend () -> Loaded<T>) {
         if (flow.value.loading) return
@@ -99,7 +138,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun comuni(): List<ComuneCoord> = buildComuni(
         farmacie.value.loaded?.data.orEmpty().map { Triple(it.comune, it.lat, it.lon) } +
             guardie.value.loaded?.data.orEmpty().map { Triple(it.comune, it.lat, it.lon) } +
-            ps.value.loaded?.data?.list.orEmpty().map { Triple(it.comune, it.lat, it.lon) }
+            ps.value.loaded?.data?.list.orEmpty().map { Triple(it.comune, it.lat, it.lon) } +
+            carburanti.value.loaded?.data?.impianti.orEmpty().map { Triple(it.comune, it.lat, it.lon) }
     )
 
     override fun onCleared() { cancelSearch?.cancel(silent = true) }

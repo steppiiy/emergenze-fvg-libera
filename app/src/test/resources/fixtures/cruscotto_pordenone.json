@@ -1,0 +1,1 @@
+{"_etl_version":"0.1.0","_source":"MIMIT - Osservatorio Prezzi Carburanti","_license":"IODL 2.0","_data_last_modified":"2026-11-21","punti":[{"id":45712,"name":"ENI PORDENONE","brand":"ENI","tipo":"Stradale","lat":45.956,"lon":12.661,"indirizzo":"Via Esempio 1","prezzi":{"benzina_self":1.94,"benzina_serv":2.14,"gasolio_self":2.2},"ultimo_aggiornamento":"2026-11-20"}]}

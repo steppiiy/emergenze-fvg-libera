@@ -1,19 +1,25 @@
 # Emergenze FVG Libera
 
-App Android **libera e senza tracker** che mostra, per il Friuli Venezia Giulia:
+App Android **libera e senza tracker** che, al primo schermo, lascia scegliere tra due sezioni per il Friuli Venezia Giulia:
 
-- **Pronto Soccorso** – pazienti presenti, in attesa e in visita per codice colore (rosso, arancione, azzurro, verde, bianco) e attesa media.
-- **Guardia medica** (continuità assistenziale) – sedi (con correzioni da avvisi ufficiali e i nuovi ambulatori diurni), orari, comuni serviti, stima "attiva ora", chiamata al **116117**.
-- **Farmacie** – aperte ora e di turno, orari di oggi e domani.
+- **Sanità**
+  - **Pronto Soccorso** – pazienti presenti, in attesa e in visita per codice colore (rosso, arancione, azzurro, verde, bianco) e attesa media.
+  - **Guardia medica** (continuità assistenziale) – sedi (con correzioni da avvisi ufficiali e i nuovi ambulatori diurni), orari, comuni serviti, stima "attiva ora", chiamata al **116117**.
+  - **Farmacie** – aperte ora e di turno, orari di oggi e domani.
+- **Carburante** – prezzi dei distributori FVG (open data MIMIT), prezzo indicativo con lo sconto regionale e spazio per lo screenshot del QR dell'app ufficiale.
 
 ### Come si usa
 
-Al **primo avvio** l'app mostra la mappa e chiede quali **Pronto Soccorso** aggiungere ai preferiti (tocco sul segnaposto, che diventa giallo; in alternativa un **elenco** cercabile per comune), poi, facoltativamente, guardie mediche e farmacie. Da lì in poi ogni sezione si apre sulla **lista dei preferiti**:
+All'apertura si sceglie **Sanità** o **Carburante**. Il pulsante Home in alto a sinistra riporta sempre a questa scelta.
+
+Nella sezione **Sanità**, al **primo ingresso** l'app mostra la mappa e chiede quali **Pronto Soccorso** aggiungere ai preferiti (tocco sul segnaposto, che diventa giallo; in alternativa un **elenco** cercabile per comune), poi, facoltativamente, guardie mediche e farmacie. Da lì in poi ogni sotto-sezione si apre sulla **lista dei preferiti**:
 
 - scheda Pronto Soccorso: numeri **in attesa** / **in trattamento** e **"Attesa media: circa N minuti"**; toccando la scheda si apre il dettaglio con la tabella completa per codice colore, **Indicazioni stradali** e **Chiama**;
 - guardia medica: stato "aperta adesso" (indicativo), orari, comuni serviti, **Chiama 116117**; farmacie: aperta/di turno ora, Chiama, Indicazioni;
 - **Trova il … più vicino** (Pronto Soccorso; sede di guardia medica attiva ora; farmacia aperta ora) con il pulsante per aggiungerlo ai preferiti;
 - **Aggiungi o togli dalla mappa** riapre la scelta dei preferiti; **Chiama 112** sempre in alto.
+
+Nella sezione **Carburante**, al primo ingresso si sceglie il **comune di residenza** (serve per l'area dello sconto; resta solo sul telefono) e i distributori preferiti dalla mappa. Poi la sezione si apre sulla lista dei preferiti: bandiera, indirizzo, prezzi self e servito con l'orario di aggiornamento, distanza in linea d'aria, e il **prezzo indicativo con sconto** accanto a benzina e gasolio. È visibile un avviso permanente: lo sconto vale solo nei distributori aderenti (chiedere al gestore; l'elenco aggiornato è nell'app ufficiale della Regione). Si può salvare **un solo QR**, scegliendo lo screenshot dell'app ufficiale con il selettore di sistema (nessun permesso di archiviazione): la copia resta nella memoria privata dell'app e, al tocco, si apre a schermo intero con la luminosità al massimo. L'app ufficiale resta il riferimento, perché il codice potrebbe cambiare.
 
 Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel telefono; descrizioni per TalkBack.
 
@@ -34,7 +40,7 @@ Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel 
 - **Nessuna libreria Google**: niente Google Play Services, niente Google Maps, niente chiavi API.
   (Unica dipendenza con prefisso `com.google` è `guava:listenablefuture`, una singola interfaccia Java richiesta da AndroidX, senza codice di rete.)
 - Posizione: chiesta **solo** quando premi "Trova il … più vicino", letta con il `LocationManager` di Android (GPS, fornitore *fused* del sistema su Android 12+, rete se presente), usata **solo sul telefono** per calcolare le distanze, mai salvata né inviata. Funziona anche su GrapheneOS/LineageOS senza Google: primo aggancio GPS fino a 60 s (annullabile); se la posizione non arriva puoi **scegliere il comune** a mano (coordinate medie ricavate dagli open data).
-- Le richieste ai server scaricano sempre le liste complete: non contengono dati personali né posizione.
+- Le richieste ai server scaricano sempre le liste complete: non contengono dati personali né posizione. Il comune di residenza, l'opzione veicolo ibrido, i preferiti e lo screenshot del QR dello sconto restano solo su questo telefono.
 - Mappe OpenStreetMap via [osmdroid](https://github.com/osmdroid/osmdroid): il telefono scarica le tile da `tile.openstreetmap.org` (che vede IP e zona di mappa visualizzata). User-agent identificabile come richiesto dalla [policy OSM](https://operations.osmfoundation.org/policies/tiles/); cache tile nella memoria privata dell'app.
 - `allowBackup=false`, regole di data extraction che escludono tutto, solo HTTPS (`usesCleartextTraffic=false`).
 - Niente blob "dependency metadata" di Google nell'APK (`dependenciesInfo` disattivato, come richiesto da F-Droid).
@@ -46,6 +52,8 @@ Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel 
 | Pronto soccorso | `https://servizionline.sanita.fvg.it/tempiAttesaService/tempiAttesaPs` (servizio pubblico del sito regionale "Tempi di attesa PS") | nessuna licenza dichiarata – uso di consultazione con attribuzione | ≥ 5 minuti, anche premendo "aggiorna" |
 | Farmacie | Open data Regione FVG, dataset `jbxd-m6xe` – `https://www.dati.friuliveneziagiulia.it/resource/jbxd-m6xe.json` | IODL 2.0 | 6 ore (aggiornamento manuale ≥ 1 min) |
 | Guardie mediche | Open data Regione FVG, dataset `my2j-r3t4` – `https://www.dati.friuliveneziagiulia.it/resource/my2j-r3t4.json` | IODL 2.0 | 6 ore (aggiornamento manuale ≥ 1 min) |
+| Distributori e prezzi | Open data MIMIT «Prezzi praticati e anagrafica degli impianti» (`anagrafica_impianti_attivi.csv`, `prezzo_alle_8.csv`) – [scheda del dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti). Eventuale fallback: [cruscotto-italia.dati.gov.it](https://cruscotto-italia.dati.gov.it/) (stessa fonte) | IODL 2.0 | 24 ore (al massimo un download al giorno) |
+| Aree e importi dello sconto regionale | Tabella dei comuni inclusa nell'app, da [carburanti.regione.fvg.it/riduzioni.asp](https://carburanti.regione.fvg.it/riduzioni.asp); importi della DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; extra ibrido L.R. 14/2010, art. 3, comma 7 | dati pubblici regionali | inclusa nell'app (dopo il 31/12/2026 non si applicano più gli importi scaduti) |
 | Mappe | © OpenStreetMap contributors | ODbL | cache tile osmdroid (max 80 MB) |
 
 ### Correzioni locali (`app/src/main/assets/corrections.json`)
@@ -81,10 +89,11 @@ L'APK di debug ha id `it.liberafvg.emergenze.debug` e può stare accanto alla fu
 
 ```
 app/src/main/java/it/liberafvg/emergenze/
-  data/      Modelli, parser JSON (org.json), download con cache, correzione mojibake, correzioni locali, preferiti, impostazioni
+  data/      Modelli, parser JSON e CSV MIMIT, download con cache, correzione mojibake, correzioni locali, sconto regionale, preferiti, impostazioni, QR
   util/      Distanze, stato farmacie (aperta/di turno), orari guardie e festività, posizione
-  ui/        Compose: liste dei preferiti e dettagli (ListScreens.kt), primo avvio e scelta preferiti, Info, mappa OSM
+  ui/        Compose: schermata iniziale, liste dei preferiti e dettagli (ListScreens.kt, CarburantiScreens.kt), primo avvio e scelta preferiti, Info, mappa OSM
 app/src/main/assets/corrections.json   Correzioni locali agli open data, con fonte
+app/src/main/assets/comuni_aree.json   Comuni FVG e area di contribuzione (residenza)
 ```
 
 ## Limiti noti
@@ -94,9 +103,11 @@ app/src/main/assets/corrections.json   Correzioni locali agli open data, con fon
 - Lo stato "attiva ora" delle guardie mediche è una stima dagli orari testuali e dalle festività nazionali (non considera i patroni locali).
 - Le distanze sono in linea d'aria (scelta voluta: nessun servizio di percorsi esterno riceve la tua posizione).
 - Correzioni locali manuali: possono diventare obsolete se le Aziende sanitarie spostano di nuovo le sedi.
-- I 417 segnaposto delle farmacie nella scelta dei preferiti non sono raggruppati (si può usare l'elenco con ricerca).
+- I 417 segnaposto delle farmacie (e i 500 circa dei distributori) nella scelta dei preferiti non sono raggruppati (si può usare l'elenco con ricerca).
+- Non esiste un elenco pubblico aggiornato dei soli distributori aderenti allo sconto regionale: la mappa mostra tutti gli impianti FVG e chiede di verificare dal gestore. L'app ufficiale della Regione resta il riferimento anche per il QR (qui se ne conserva solo uno screenshot, che potrebbe non restare valido).
+- I prezzi MIMIT sono quelli «praticati alle 8» del giorno di estrazione, non in tempo reale. Lo sconto mostrato è indicativo e, dopo il 31/12/2026, gli importi della DGR 1400/2026 non vengono più applicati.
 
 ## Licenza
 
 GNU GPL v3 o successiva – vedi [LICENSE](LICENSE).
-Dati: Regione Autonoma Friuli Venezia Giulia (IODL 2.0); mappe © OpenStreetMap contributors.
+Dati: Regione Autonoma Friuli Venezia Giulia (IODL 2.0); Ministero delle Imprese e del Made in Italy – prezzi carburanti (IODL 2.0); mappe © OpenStreetMap contributors.

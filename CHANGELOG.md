@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+- Schermata iniziale con due sezioni, **Sanità** (invariata) e **Carburante**. Dalla barra in alto si torna sempre alla scelta iniziale.
+- Nuova sezione **Carburante**: mappa OpenStreetMap di tutti i distributori del FVG (open data MIMIT, anagrafica + prezzi «alle 8»), scaricati al massimo una volta al giorno e conservati in cache. Se la rete manca si mostrano gli ultimi dati con la data dell'aggiornamento.
+- Come per il Pronto Soccorso: al primo ingresso si sceglie il comune di residenza e i distributori preferiti dalla mappa; poi la sezione si apre sulla lista dei preferiti, con dettagli al tocco (bandiera, indirizzo, prezzi self/servito e orario di aggiornamento, distanza in linea d'aria calcolata sul telefono).
+- Avviso sempre visibile: lo sconto regionale vale solo nei distributori aderenti (chiedere al gestore; l'elenco aggiornato è nell'app ufficiale della Regione). Non esiste un elenco pubblico aggiornato degli aderenti, quindi la mappa mostra tutti gli impianti FVG.
+- Sconto indicativo: tabella inclusa di tutti i comuni FVG e della relativa Area (portale regionale). Importi DGR 1400/2026 (1/10–31/12/2026): Area 2 benzina 0,22 €/l e gasolio 0,16 €/l, Area 1 0,29/0,20, Area 0 0,39/0,30, più 0,05 €/l opzionale per i veicoli ibridi (L.R. 14/2010). Dopo il 31/12/2026 gli importi non vengono più applicati e compare «importi da verificare». Nessuno sconto su GPL e metano. I prezzi «con sconto» sono etichettati come indicativi.
+- Un solo QR: si sceglie lo screenshot del QR dell'app ufficiale con il selettore di sistema (nessun permesso di storage); la copia resta nella memoria privata dell'app, si mostra a schermo intero con luminosità massima, si può sostituire o eliminare. L'app ufficiale resta il riferimento.
+- Test: parsing CSV MIMIT (filtro FVG, self/servito, data più recente), comune→area e calcolo dello sconto (anche dopo la scadenza), freschezza della cache giornaliera.
+
+
 ## 0.1.3
 - Correzione orari della guardia medica di San Vito al Tagliamento (Casa della Comunità): notte 20–8 dal lunedì al venerdì; dal sabato alle 8 fino al lunedì alle 8 senza interruzioni (sabato e domenica aperta 24 ore); festivi e prefestivi come il fine settimana. Sostituisce il "dalle 10" del sabato presente negli open data della Regione. Fonte: avviso ASFO del 29/04/2026, orari verificati il 20/11/2026.
 - Le altre correzioni (Spilimbergo e ambulatori diurni 8–20) non cambiano.

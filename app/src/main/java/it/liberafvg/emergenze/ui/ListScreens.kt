@@ -379,6 +379,17 @@ fun pickItems(vm: MainViewModel, section: Section): Pair<List<PickItem>, Boolean
             }
             return items to st.loading
         }
+        Section.CARBURANTI -> {
+            val st by vm.carburanti.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.loadCarburanti() }
+            val items = remember(st.loaded) {
+                st.loaded?.data?.impianti.orEmpty().map {
+                    PickItem(it.id, it.titolo, it.indirizzoCompleto, it.lat, it.lon,
+                        "${it.titolo} ${it.bandiera} ${it.nome} ${it.comune} ${it.indirizzo} ${it.provincia}")
+                }.sortedWith(compareBy({ it.subtitle.substringAfterLast(", ") }, { it.title }))
+            }
+            return items to st.loading
+        }
     }
 }
 
@@ -386,6 +397,7 @@ private val sectionNames = mapOf(
     Section.PS to Triple("Pronto Soccorso", "i Pronto Soccorso", "Pronto Soccorso"),
     Section.GUARDIE to Triple("Guardia medica", "le sedi di guardia medica", "sede"),
     Section.FARMACIE to Triple("Farmacie", "le farmacie", "farmacia"),
+    Section.CARBURANTI to Triple("Carburante", "i distributori", "distributore"),
 )
 
 /**

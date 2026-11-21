@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
@@ -46,25 +47,40 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun Root(vm: MainViewModel = viewModel()) {
-    val onboarded by vm.settings.onboardingDone.collectAsStateWithLifecycle()
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light) {
-        if (!onboarded) OnboardingScreen(vm) { vm.settings.setOnboardingDone(true) } else App(vm)
+        var home by rememberSaveable { mutableStateOf(true) }
+        var area by rememberSaveable { mutableStateOf("sanita") }
+        val loc = rememberLocationRequest(vm)
+        when {
+            home -> HomeScreen(
+                onSanita = { area = "sanita"; home = false },
+                onCarburante = { area = "carburante"; home = false },
+            )
+            area == "carburante" -> {
+                LocationPickerHost(vm, loc)
+                CarburantiRoot(vm, loc, onHome = { home = true })
+            }
+            else -> {
+                val onboarded by vm.settings.onboardingDone.collectAsStateWithLifecycle()
+                if (!onboarded) OnboardingScreen(vm) { vm.settings.setOnboardingDone(true) }
+                else App(vm, loc, onHome = { home = true })
+            }
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+class LocationRequestState(
+    val request: ((Location) -> Unit) -> Unit,
+    val lastNearest: () -> ((Location) -> Unit)?,
+    val showPicker: Boolean,
+    val setShowPicker: (Boolean) -> Unit,
+)
+
 @Composable
-fun App(vm: MainViewModel) {
-    val context = LocalContext.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+fun rememberLocationRequest(vm: MainViewModel): LocationRequestState {
     var pending by remember { mutableStateOf<((Location) -> Unit)?>(null) }
     var lastNearest by remember { mutableStateOf<((Location) -> Unit)?>(null) }
     var showPicker by remember { mutableStateOf(false) }
-    val locating by vm.locating.collectAsStateWithLifecycle()
-    val progress by vm.locationProgress.collectAsStateWithLifecycle()
-    val locMsg by vm.locationMsg.collectAsStateWithLifecycle()
-    val manual by vm.manualComune.collectAsStateWithLifecycle()
-    val farmState by vm.farmacie.collectAsStateWithLifecycle()
 
     fun fetchAndDeliver(cb: (Location) -> Unit) {
         lastNearest = cb
@@ -82,24 +98,46 @@ fun App(vm: MainViewModel) {
         }
     }
 
-    // Chiede sempre sia la posizione precisa sia quella approssimativa (Android 12+ lascia scegliere all'utente)
-    val requestLocation: ((Location) -> Unit) -> Unit = { cb ->
+    val request: ((Location) -> Unit) -> Unit = { cb ->
         if (vm.locationHelper.hasPermission()) fetchAndDeliver(cb)
         else {
             pending = cb
             permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
     }
+    return LocationRequestState(request, { lastNearest }, showPicker) { showPicker = it }
+}
 
-    if (showPicker) {
-        LaunchedEffect(Unit) { vm.loadFarmacie(); vm.loadGuardie() }
-        val comuni = remember(farmState.loaded) { vm.comuni() }
-        ComunePickerDialog(comuni, farmState.loading, onPick = { c ->
-            showPicker = false
+@Composable
+fun LocationPickerHost(vm: MainViewModel, loc: LocationRequestState) {
+    if (!loc.showPicker) return
+    val farmState by vm.farmacie.collectAsStateWithLifecycle()
+    val carbState by vm.carburanti.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.loadFarmacie(); vm.loadGuardie(); vm.loadCarburanti() }
+    val comuni = remember(farmState.loaded, carbState.loaded) { vm.comuni() }
+    ComunePickerDialog(
+        comuni,
+        farmState.loading || carbState.loading,
+        onPick = { c ->
+            loc.setShowPicker(false)
             vm.setManualComune(c)
-            vm.location.value?.let { l -> lastNearest?.invoke(l) }
-        }, onDismiss = { showPicker = false })
-    }
+            vm.location.value?.let { l -> loc.lastNearest()?.invoke(l) }
+        },
+        onDismiss = { loc.setShowPicker(false) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun App(vm: MainViewModel, loc: LocationRequestState, onHome: () -> Unit) {
+    val context = LocalContext.current
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val locating by vm.locating.collectAsStateWithLifecycle()
+    val progress by vm.locationProgress.collectAsStateWithLifecycle()
+    val locMsg by vm.locationMsg.collectAsStateWithLifecycle()
+    val manual by vm.manualComune.collectAsStateWithLifecycle()
+
+    LocationPickerHost(vm, loc)
 
     var manage by rememberSaveable { mutableStateOf<Favorites.Section?>(null) }
     val titles = listOf("Pronto Soccorso", "Guardia medica", "Farmacie", "Informazioni")
@@ -107,6 +145,9 @@ fun App(vm: MainViewModel) {
         topBar = {
             TopAppBar(
                 title = { Text(titles[tab], fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onHome) { Icon(Icons.Filled.Home, contentDescription = "Torna alla schermata iniziale") }
+                },
                 actions = {
                     Button(onClick = { dial(context, "112") },
                         modifier = Modifier.padding(end = 8.dp),
@@ -133,12 +174,12 @@ fun App(vm: MainViewModel) {
             }
             if (tab != 3) LocationBar(locating, progress, locMsg, manual,
                 onCancel = { vm.cancelLocation() },
-                onRetry = { requestLocation(lastNearest ?: {}) },
-                onPickComune = { showPicker = true })
+                onRetry = { loc.request(loc.lastNearest() ?: {}) },
+                onPickComune = { loc.setShowPicker(true) })
             Box(Modifier.weight(1f)) { when (tab) {
-                0 -> PsListScreen(vm, requestLocation) { manage = Favorites.Section.PS }
-                1 -> GuardieListScreen(vm, requestLocation) { manage = Favorites.Section.GUARDIE }
-                2 -> FarmacieListScreen(vm, requestLocation) { manage = Favorites.Section.FARMACIE }
+                0 -> PsListScreen(vm, loc.request) { manage = Favorites.Section.PS }
+                1 -> GuardieListScreen(vm, loc.request) { manage = Favorites.Section.GUARDIE }
+                2 -> FarmacieListScreen(vm, loc.request) { manage = Favorites.Section.FARMACIE }
                 else -> InfoScreen(vm)
             } }
         }

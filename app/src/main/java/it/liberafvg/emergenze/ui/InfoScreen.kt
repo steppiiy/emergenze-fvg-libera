@@ -53,7 +53,7 @@ fun InfoScreen(vm: MainViewModel) {
             "• L'app scarica sempre le liste complete: nelle richieste non c'è alcun dato personale.\n" +
             "• Le mappe sono di OpenStreetMap: per disegnarle il telefono scarica le \"tile\" da tile.openstreetmap.org " +
             "(il server vede il tuo indirizzo IP e la zona di mappa visualizzata, come qualsiasi sito web).\n" +
-            "• I preferiti sono salvati solo su questo telefono.\n" +
+            "• I preferiti, il comune di residenza e lo screenshot del QR dello sconto sono salvati solo su questo telefono.\n" +
             "• Le distanze sono calcolate sul telefono, in linea d'aria: nessun servizio di percorsi esterno.\n" +
             "• Backup automatico disattivato.")
         Text("Fonti dei dati", fontWeight = FontWeight.Bold)
@@ -67,6 +67,16 @@ fun InfoScreen(vm: MainViewModel) {
             "presente negli open data, l'app applica una correzione inclusa nell'app (con la fonte indicata nella scheda). " +
             "Attualmente: guardie mediche e nuovi ambulatori diurni di San Vito al Tagliamento e Spilimbergo (avviso ASFO del 29/04/2026).")
         TextButton(onClick = { open("https://asfo.sanita.fvg.it/it/avvisi/2026_04_29-00.html") }) { Text("Avviso ASFO del 29/04/2026") }
+        Text("• Distributori e prezzi carburanti: open data del Ministero delle Imprese e del Made in Italy " +
+            "(dataset «Prezzi praticati e anagrafica degli impianti», file anagrafica_impianti_attivi.csv e prezzo_alle_8.csv), " +
+            "licenza IODL 2.0. Scaricati al massimo una volta al giorno. Eventuale fallback: cruscotto-italia.dati.gov.it (stessa fonte).")
+        TextButton(onClick = { open("https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti") }) {
+            Text("Open data MIMIT carburanti")
+        }
+        Text("• Sconto regionale indicativo: DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; " +
+            "extra ibrido L.R. 14/2010, art. 3, comma 7. Aree per comune di residenza: portale carburanti.regione.fvg.it. " +
+            "Vale solo nei distributori aderenti (elenco aggiornato nell'app ufficiale della Regione).")
+        TextButton(onClick = { open("https://carburanti.regione.fvg.it/riduzioni.asp") }) { Text("Portale regionale delle riduzioni") }
         Text("• Mappe: © OpenStreetMap contributors, dati ODbL.")
         TextButton(onClick = { open("https://www.openstreetmap.org/copyright") }) { Text("openstreetmap.org/copyright") }
         Text("Licenza", fontWeight = FontWeight.Bold)

@@ -1,0 +1,6 @@
+Estrazione del 2026-11-21
+idImpianto|Gestore|Bandiera|Tipo Impianto|Nome Impianto|Indirizzo|Comune|Provincia|Latitudine|Longitudine
+45712|Eni S.p.A.|ENI|Stradale|ENI PORDENONE|Via Esempio 1|PORDENONE|PN|45.956000|12.661000
+47864|Eni S.p.A.|ENI|Stradale|ENI SAN VITO AL TAGLIAMENTO|VIA UDINE 28|SAN VITO AL TAGLIAMENTO|PN|45.924769|12.873787
+99999|Someone S.r.l.|Q8|Stradale|MILANO DUMMY|Via Roma 1|MILANO|MI|45.464200|9.190000
+12345|Bad Co|Q8|Stradale|SENZA COORDINATE|Via X|UDINE|UD||
