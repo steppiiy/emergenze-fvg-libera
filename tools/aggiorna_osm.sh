@@ -1,6 +1,6 @@
 #!/bin/bash
-# Aggiorna l'istantanea OSM inclusa nell'app (colonnine di ricarica e punti idrogeno in FVG).
-# Interroga Overpass sull'intera area del Friuli Venezia Giulia (nessuna posizione utente).
+# Aggiorna l'istantanea OSM inclusa nell'app (colonnine di ricarica e punti idrogeno in FVG e Veneto).
+# Interroga Overpass sull'intera area delle due regioni (confini ISO3166-2), mai la posizione utente.
 # Uso: da qualsiasi directory, ./tools/aggiorna_osm.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,21 +9,34 @@ TMP="$(mktemp)"
 QUERY="$(mktemp)"
 trap 'rm -f "$TMP" "$QUERY"' EXIT
 
-# south, west, north, east (area FVG, con un piccolo margine)
+# IT-36 = Friuli Venezia Giulia, IT-34 = Veneto (niente rettangolo, per evitare traboccamenti in Trentino/Lombardia/Emilia)
 cat > "$QUERY" << 'OQ'
-[out:json][timeout:90];
+[out:json][timeout:180];
+area["ISO3166-2"="IT-36"]->.fvg;
+area["ISO3166-2"="IT-34"]->.veneto;
 (
-  node["amenity"="charging_station"](45.54,12.30,46.68,13.92);
-  way["amenity"="charging_station"](45.54,12.30,46.68,13.92);
-  relation["amenity"="charging_station"](45.54,12.30,46.68,13.92);
-  node["fuel:h2"="yes"](45.54,12.30,46.68,13.92);
-  way["fuel:h2"="yes"](45.54,12.30,46.68,13.92);
-  node["amenity"="fuel"]["hydrogen"="yes"](45.54,12.30,46.68,13.92);
-  way["amenity"="fuel"]["hydrogen"="yes"](45.54,12.30,46.68,13.92);
-  node["amenity"="fuel"]["fuel:hydrogen"="yes"](45.54,12.30,46.68,13.92);
-  way["amenity"="fuel"]["fuel:hydrogen"="yes"](45.54,12.30,46.68,13.92);
-  node["amenity"="hydrogen_station"](45.54,12.30,46.68,13.92);
-  way["amenity"="hydrogen_station"](45.54,12.30,46.68,13.92);
+  node["amenity"="charging_station"](area.fvg);
+  way["amenity"="charging_station"](area.fvg);
+  relation["amenity"="charging_station"](area.fvg);
+  node["fuel:h2"="yes"](area.fvg);
+  way["fuel:h2"="yes"](area.fvg);
+  node["amenity"="fuel"]["hydrogen"="yes"](area.fvg);
+  way["amenity"="fuel"]["hydrogen"="yes"](area.fvg);
+  node["amenity"="fuel"]["fuel:hydrogen"="yes"](area.fvg);
+  way["amenity"="fuel"]["fuel:hydrogen"="yes"](area.fvg);
+  node["amenity"="hydrogen_station"](area.fvg);
+  way["amenity"="hydrogen_station"](area.fvg);
+  node["amenity"="charging_station"](area.veneto);
+  way["amenity"="charging_station"](area.veneto);
+  relation["amenity"="charging_station"](area.veneto);
+  node["fuel:h2"="yes"](area.veneto);
+  way["fuel:h2"="yes"](area.veneto);
+  node["amenity"="fuel"]["hydrogen"="yes"](area.veneto);
+  way["amenity"="fuel"]["hydrogen"="yes"](area.veneto);
+  node["amenity"="fuel"]["fuel:hydrogen"="yes"](area.veneto);
+  way["amenity"="fuel"]["fuel:hydrogen"="yes"](area.veneto);
+  node["amenity"="hydrogen_station"](area.veneto);
+  way["amenity"="hydrogen_station"](area.veneto);
 );
 out center tags;
 OQ
@@ -36,7 +49,7 @@ for URL in \
   "https://overpass-api.de/api/interpreter"
 do
   echo "Provo $URL …"
-  if curl -4 -sS -A "$UA" --fail --max-time 120 -X POST \
+  if curl -4 -sS -A "$UA" --fail --max-time 180 -X POST \
       -H "Content-Type: text/plain; charset=UTF-8" \
       --data-binary @"$QUERY" -o "$TMP" "$URL"; then
     OK=1

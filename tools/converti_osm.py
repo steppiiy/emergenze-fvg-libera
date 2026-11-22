@@ -117,7 +117,7 @@ def converti(raw: dict) -> dict:
         s = ts.split(".")[0].replace("Z", "")
         try:
             dt = datetime.strptime(s, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
-            # FVG è Europe/Rome: CET (UTC+1) o CEST (UTC+2). Usiamo la data locale.
+            # Europe/Rome: CET (UTC+1) o CEST (UTC+2). Usiamo la data locale.
             # dst grezzo: ultima domenica di marzo–ottobre ≈ CEST
             month, day = dt.month, dt.day
             cest = 3 < month < 10 or (month == 3 and day >= 25) or (month == 10 and day < 25)
@@ -166,8 +166,9 @@ def converti(raw: dict) -> dict:
         "licenza": "ODbL 1.0",
         "attribuzione": "© OpenStreetMap contributors",
         "url": "https://www.openstreetmap.org/copyright",
-        "bbox": [45.54, 12.30, 46.68, 13.92],
-        "nota": "Istantanea delle colonnine di ricarica e dei punti idrogeno in FVG, da Overpass. L'app può aggiornarla al primo avvio di ogni giorno (area FVG intera, senza la posizione dell'utente).",
+        "bbox": [44.75, 10.53, 46.70, 13.92],
+        "aree": ["IT-36", "IT-34"],
+        "nota": "Istantanea delle colonnine di ricarica e dei punti idrogeno in Friuli Venezia Giulia e Veneto, da Overpass (confini amministrativi ISO3166-2 IT-36 e IT-34). L'app può aggiornarla al primo avvio di ogni giorno sull'intera area delle due regioni, senza la posizione dell'utente.",
         "punti": punti,
     }
 

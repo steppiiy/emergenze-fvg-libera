@@ -70,10 +70,12 @@ class Repository(private val context: Context) {
             val anag = download(URL_ANAGRAFICA, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
             val prezzi = download(URL_PREZZI, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
             val data = MimitParser.parseCsv(decodeCsv(anag), decodeCsv(prezzi))
-            if (data.impianti.isEmpty()) throw RuntimeException("Nessun distributore FVG nel file MIMIT")
+            if (data.impianti.isEmpty()) throw RuntimeException("Nessun distributore FVG o Veneto nel file MIMIT")
             data
         } catch (e: Exception) {
-            // fallback: cruscotto-italia (stessa fonte MIMIT, IODL 2.0), un file per comune
+            // fallback: cruscotto-italia (stessa fonte MIMIT, IODL 2.0), un file per comune.
+            // Resta limitato ai comuni FVG (tabella inclusa): il Veneto ha troppi comuni
+            // per una richiesta ciascuno. I CSV ufficiali MIMIT coprono già entrambe le regioni.
             try {
                 scaricaCruscotto()
             } catch (e2: Exception) {
@@ -83,6 +85,7 @@ class Repository(private val context: Context) {
     }
 
     private fun scaricaCruscotto(): CarburantiData {
+        // Solo comuni FVG: una richiesta HTTP ciascuno sarebbe troppo lenta per tutto il Veneto.
         val json = context.assets.open("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) }
         val comuni = Sconto.parseComuni(json)
         // un codice ISTAT per comune (saltiamo i pre-fusione duplicati se il corrente è già in lista)
@@ -136,7 +139,7 @@ class Repository(private val context: Context) {
         var ultimo: Exception? = null
         for (url in OsmRicarica.URL_OVERPASS) {
             try {
-                val body = post(url, OsmRicarica.QUERY_OVERPASS, accept = "application/json,text/plain,*/*", readTimeout = 90_000)
+                val body = post(url, OsmRicarica.QUERY_OVERPASS, accept = "application/json,text/plain,*/*", readTimeout = 180_000)
                 val text = body.toString(Charsets.UTF_8)
                 val data = OsmRicarica.parse(text)
                 if (data.punti.isEmpty() && !text.contains("elements")) throw RuntimeException("Risposta Overpass vuota")

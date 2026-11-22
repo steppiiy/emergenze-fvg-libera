@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +24,7 @@ import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
@@ -41,15 +43,19 @@ data class MapPoint(
     val label: String? = null,
 )
 
-private val FVG_CENTER = GeoPoint(46.06, 13.15)
+private val MAP_CENTER = GeoPoint(46.06, 13.15)
 private const val LABEL_MIN_ZOOM = 12.0
+private const val SIMPLE_MAX_ZOOM = 9.0
 
 private class MapHolder {
-    var points: List<MapPoint>? = null
+    var points: List<MapPoint> = emptyList()
     var user: Pair<Double, Double>? = null
     var focus: String? = null
     var selected: String? = null
-    var labels: Boolean? = null
+    var viewKey: String? = null
+    var pending: Runnable? = null
+    var click: (String) -> Unit = {}
+    var tap: () -> Unit = {}
 }
 
 @Composable
@@ -76,12 +82,15 @@ fun OsmMap(
             minZoomLevel = 7.0
             maxZoomLevel = 19.0
             controller.setZoom(8.6)
-            controller.setCenter(FVG_CENTER)
+            controller.setCenter(MAP_CENTER)
             isTilesScaledToDpi = true
             addMapListener(object : MapListener {
-                override fun onScroll(event: ScrollEvent?) = false
+                override fun onScroll(event: ScrollEvent?): Boolean {
+                    scheduleOverlaySync(this@apply, holder)
+                    return false
+                }
                 override fun onZoom(event: ZoomEvent?): Boolean {
-                    post { invalidate() }
+                    scheduleOverlaySync(this@apply, holder)
                     return false
                 }
             })
@@ -98,6 +107,7 @@ fun OsmMap(
         lifecycle.addObserver(obs)
         mapView.onResume()
         onDispose {
+            holder.pending?.let { mapView.removeCallbacks(it) }
             lifecycle.removeObserver(obs)
             mapView.onPause()
             mapView.onDetach()
@@ -105,53 +115,106 @@ fun OsmMap(
     }
     val focusKey = "$focusId#$focusSerial"
     AndroidView(factory = { mapView }, modifier = modifier.clipToBounds()) { map ->
-        val user = if (userLat != null && userLon != null) userLat to userLon else null
-        val showLabels = map.zoomLevelDouble >= LABEL_MIN_ZOOM
-        if (holder.points != points || holder.user != user || holder.selected != focusId || holder.labels != showLabels) {
-            holder.points = points
-            holder.user = user
-            holder.selected = focusId
-            holder.labels = showLabels
-            map.overlays.clear()
-            map.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
-                override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean { tapCb(); return true }
-                override fun longPressHelper(p: GeoPoint?): Boolean = false
-            }))
-            val base = ContextCompat.getDrawable(context, org.osmdroid.library.R.drawable.marker_default)
-            val density = context.resources.displayMetrics.density
-            for (p in points.sortedBy { it.id == focusId }) {
-                val m = Marker(map)
-                m.position = GeoPoint(p.lat, p.lon)
-                m.title = p.title
-                m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                val label = if (showLabels) p.label else null
-                m.icon = buildMarkerIcon(context, base, p.color, label, p.id == focusId, density)
-                m.setOnMarkerClickListener { _, _ -> clickCb(p.id); true }
-                map.overlays.add(m)
-            }
-            if (user != null) {
-                val me = Marker(map)
-                me.position = GeoPoint(user.first, user.second)
-                me.title = "Tu sei qui"
-                me.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                me.icon = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(Color.rgb(25, 118, 210))
-                    setStroke((2 * density).toInt(), Color.WHITE)
-                    setSize((16 * density).toInt(), (16 * density).toInt())
-                }
-                me.setOnMarkerClickListener { _, _ -> true }
-                map.overlays.add(me)
-            }
-            map.overlays.add(CopyrightOverlay(context).apply { setTextSize(11) })
-            map.invalidate()
-        }
+        holder.points = points
+        holder.user = if (userLat != null && userLon != null) userLat to userLon else null
+        holder.selected = focusId
+        holder.click = clickCb
+        holder.tap = tapCb
+        syncOverlays(map, holder, context)
         if (holder.focus != focusKey) {
             holder.focus = focusKey
             points.firstOrNull { it.id == focusId }?.let { p ->
                 map.controller.animateTo(GeoPoint(p.lat, p.lon), maxOf(map.zoomLevelDouble, 12.5), 500L)
             }
         }
+    }
+}
+
+private fun scheduleOverlaySync(map: MapView, holder: MapHolder) {
+    holder.pending?.let { map.removeCallbacks(it) }
+    val r = Runnable { syncOverlays(map, holder, map.context) }
+    holder.pending = r
+    map.postDelayed(r, 60)
+}
+
+private fun syncOverlays(map: MapView, holder: MapHolder, context: android.content.Context) {
+    val points = holder.points
+    val user = holder.user
+    val selected = holder.selected
+    val zoom = map.zoomLevelDouble
+    val showLabels = zoom >= LABEL_MIN_ZOOM
+    val simple = zoom < SIMPLE_MAX_ZOOM
+    val bbox = map.boundingBox ?: return
+    val padLat = (bbox.latNorth - bbox.latSouth).coerceAtLeast(0.01) * 0.15
+    val padLon = (bbox.lonEast - bbox.lonWest).coerceAtLeast(0.01) * 0.15
+    val visible = points.filter { p ->
+        p.id == selected || inPadded(p.lat, p.lon, bbox, padLat, padLon)
+    }
+    // Chiave arrotondata: non ricostruire i marker a ogni pixel di scorrimento.
+    val slat = ((bbox.latNorth - bbox.latSouth) * 0.2).coerceAtLeast(0.02)
+    val slon = ((bbox.lonEast - bbox.lonWest) * 0.2).coerceAtLeast(0.02)
+    fun bucket(v: Double, s: Double) = (Math.round(v / s) * 1000).toLong()
+    val content = points.sumOf { (it.id + (it.label ?: "") + it.color).hashCode() }
+    val key = listOf(
+        points.size, content, selected, user, showLabels, simple,
+        bucket(bbox.latSouth, slat), bucket(bbox.latNorth, slat),
+        bucket(bbox.lonWest, slon), bucket(bbox.lonEast, slon),
+        visible.size,
+    ).joinToString("|")
+    if (holder.viewKey == key) return
+    holder.viewKey = key
+
+    map.overlays.clear()
+    map.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
+        override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean { holder.tap(); return true }
+        override fun longPressHelper(p: GeoPoint?): Boolean = false
+    }))
+    val base = ContextCompat.getDrawable(context, org.osmdroid.library.R.drawable.marker_default)
+    val density = context.resources.displayMetrics.density
+    for (p in visible.sortedBy { it.id == selected }) {
+        val m = Marker(map)
+        m.position = GeoPoint(p.lat, p.lon)
+        m.title = p.title
+        val label = if (showLabels) p.label else null
+        if (simple && p.id != selected) {
+            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            m.icon = dotIcon(p.color, density, selected = false)
+        } else {
+            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            m.icon = buildMarkerIcon(context, base, p.color, label, p.id == selected, density)
+        }
+        m.setOnMarkerClickListener { _, _ -> holder.click(p.id); true }
+        map.overlays.add(m)
+    }
+    if (user != null) {
+        val me = Marker(map)
+        me.position = GeoPoint(user.first, user.second)
+        me.title = "Tu sei qui"
+        me.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        me.icon = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.rgb(25, 118, 210))
+            setStroke((2 * density).toInt(), Color.WHITE)
+            setSize((16 * density).toInt(), (16 * density).toInt())
+        }
+        me.setOnMarkerClickListener { _, _ -> true }
+        map.overlays.add(me)
+    }
+    map.overlays.add(CopyrightOverlay(context).apply { setTextSize(11) })
+    map.invalidate()
+}
+
+private fun inPadded(lat: Double, lon: Double, bbox: BoundingBox, padLat: Double, padLon: Double): Boolean =
+    lat >= bbox.latSouth - padLat && lat <= bbox.latNorth + padLat &&
+        lon >= bbox.lonWest - padLon && lon <= bbox.lonEast + padLon
+
+private fun dotIcon(color: Int, density: Float, selected: Boolean): GradientDrawable {
+    val s = ((if (selected) 16 else 10) * density).toInt().coerceAtLeast(8)
+    return GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(color)
+        setStroke((1.5f * density).toInt(), Color.WHITE)
+        setSize(s, s)
     }
 }
 
@@ -191,7 +254,6 @@ private fun buildMarkerIcon(
     val h = ph + lh + (2 * density).toInt()
     val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(bmp)
-    // etichetta sopra il segnaposto
     val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.argb(220, 20, 20, 20) }
     val rx = 4f * density
     val left = (w - lw) / 2f
@@ -201,6 +263,5 @@ private fun buildMarkerIcon(
     val px = (w - pw) / 2
     pin.setBounds(px, lh + (2 * density).toInt(), px + pw, lh + (2 * density).toInt() + ph)
     pin.draw(c)
-    val d = android.graphics.drawable.BitmapDrawable(context.resources, bmp)
-    return d
+    return android.graphics.drawable.BitmapDrawable(context.resources, bmp)
 }

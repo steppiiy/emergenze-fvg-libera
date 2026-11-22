@@ -101,7 +101,8 @@ class OsmECarburanteTest {
         val json = java.io.File("src/main/assets/osm_ricarica_fvg.json").takeIf { it.exists() }?.readText()
             ?: fixture("osm_ricarica_fvg.json")
         val data = OsmRicarica.parse(json)
-        assertEquals("2026-11-21", data.aggiornato)
+        assertEquals("2026-11-22", data.aggiornato)
+        assertEquals(1476, data.punti.size)
         assertTrue(data.punti.isNotEmpty())
         assertTrue(data.punti.all { it.tipo in setOf("elettrica", "idrogeno", "entrambi") })
         assertTrue(data.attribuzione.contains("OpenStreetMap"))
@@ -122,5 +123,15 @@ class OsmECarburanteTest {
         assertFalse(OsmRicarica.deveAggiornare(d3, d3))
         // il giorno dopo
         assertTrue(OsmRicarica.deveAggiornare(d1, d2))
+    }
+
+    @Test fun queryOverpassCopreFvgEVenetoSenzaPosizione() {
+        val q = OsmRicarica.QUERY_OVERPASS
+        assertTrue(q.contains("IT-36"))
+        assertTrue(q.contains("IT-34"))
+        assertTrue(q.contains("area.fvg"))
+        assertTrue(q.contains("area.veneto"))
+        assertFalse(q.contains("user"))
+        assertFalse(q.contains("around:"))
     }
 }

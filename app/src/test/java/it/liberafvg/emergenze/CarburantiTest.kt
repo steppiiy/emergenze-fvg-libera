@@ -1,8 +1,11 @@
 package it.liberafvg.emergenze
 
 import it.liberafvg.emergenze.data.CachePolicy
+import it.liberafvg.emergenze.data.CarburanteVeicolo
+import it.liberafvg.emergenze.data.FiltriCarburante
 import it.liberafvg.emergenze.data.MimitParser
 import it.liberafvg.emergenze.data.Sconto
+import it.liberafvg.emergenze.data.Settings
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
@@ -11,13 +14,33 @@ class CarburantiTest {
     private fun fixture(name: String) =
         javaClass.classLoader!!.getResource("fixtures/$name")!!.readText(Charsets.UTF_8)
 
-    @Test fun parseCsvFiltraSoloFvg() {
+    @Test fun parseCsvFiltraFvgEVeneto() {
         val data = MimitParser.parseCsv(fixture("mimit_anagrafica.csv"), fixture("mimit_prezzi.csv"))
         assertEquals("2026-11-21", data.estrazione)
         assertEquals("mimit", data.fonte)
-        assertEquals(listOf("45712", "47864"), data.impianti.map { it.id })
+        assertEquals(listOf("45712", "47864", "88888", "77777", "66666"), data.impianti.map { it.id })
         assertTrue(data.impianti.none { it.provincia == "MI" || it.comune.contains("MILANO", true) })
-        assertEquals(2, data.impianti.size)
+        assertEquals(5, data.impianti.size)
+        val esempio = data.impianti.first { it.id == "45712" }
+        val porto = data.impianti.first { it.id == "88888" }
+        val verona = data.impianti.first { it.id == "77777" }
+        val tolle = data.impianti.first { it.id == "66666" }
+        assertTrue(esempio.inFvg)
+        assertFalse(esempio.inVeneto)
+        assertTrue(porto.inVeneto)
+        assertFalse(porto.inFvg)
+        assertEquals("VE", porto.provincia)
+        assertEquals("VR", verona.provincia)
+        assertEquals("RO", tolle.provincia)
+        assertTrue(tolle.lat < 45.0) // sarebbe stato scartato dal vecchio filtro FVG
+        assertTrue(verona.lon < 12.0)
+        assertEquals("Provincia VE (Veneto)", porto.etichettaProvincia)
+        assertEquals("Provincia PN (Friuli Venezia Giulia)", esempio.etichettaProvincia)
+        assertTrue(MimitParser.isProvinciaCarburanti("TV"))
+        assertTrue(MimitParser.isProvinciaVeneto("Venezia"))
+        assertFalse(MimitParser.isProvinciaFvg("VE"))
+        assertEquals("VE", MimitParser.siglaDaIstat("027042"))
+        assertEquals("VR", MimitParser.siglaDaIstat("023091"))
     }
 
     @Test fun parseCsvPrezziSelfServitoEDataPiuRecente() {
@@ -124,5 +147,43 @@ class CarburantiTest {
         assertFalse(CachePolicy.isFresh(0, now))
         assertFalse(CachePolicy.isFresh(now + 10_000, now)) // nel futuro
         assertFalse(CachePolicy.isFresh(now - 1000, now, ttlMs = 500))
+    }
+
+    @Test fun nienteScontoSuImpiantiVeneti() {
+        val data = MimitParser.parseCsv(fixture("mimit_anagrafica.csv"), fixture("mimit_prezzi.csv"))
+        val d = LocalDate.of(2026, 11, 21)
+        val esempio = data.impianti.first { it.id == "45712" }
+        val porto = data.impianti.first { it.id == "88888" }
+        val visEsempio = FiltriCarburante.prezzoDelVeicolo(esempio, CarburanteVeicolo.BENZINA)!!
+        val visPorto = FiltriCarburante.prezzoDelVeicolo(porto, CarburanteVeicolo.BENZINA)!!
+        assertNotNull(
+            FiltriCarburante.prezzoIndicativoVeicolo(visEsempio, CarburanteVeicolo.BENZINA, d, 2, false, stazioneInFvg = true, residenteFvg = true),
+        )
+        assertNull(
+            FiltriCarburante.prezzoIndicativoVeicolo(visPorto, CarburanteVeicolo.BENZINA, d, 2, false, stazioneInFvg = porto.inFvg, residenteFvg = true),
+        )
+        val rifVeneto = FiltriCarburante.prezzoRiferimento(porto, CarburanteVeicolo.BENZINA, d, 2, false, residenteFvg = true)!!
+        assertEquals(1.899, rifVeneto.principale, 0.0001)
+        assertNull(rifVeneto.senzaSconto)
+        assertFalse(rifVeneto.indicativo)
+    }
+
+    @Test fun nienteScontoSeNonRisiedeInFvg() {
+        assertEquals("NON_FVG", Settings.ISTAT_NON_FVG)
+        val data = MimitParser.parseCsv(fixture("mimit_anagrafica.csv"), fixture("mimit_prezzi.csv"))
+        val d = LocalDate.of(2026, 11, 21)
+        val esempio = data.impianti.first { it.id == "45712" }
+        val vis = FiltriCarburante.prezzoDelVeicolo(esempio, CarburanteVeicolo.BENZINA)!!
+        assertNull(
+            FiltriCarburante.prezzoIndicativoVeicolo(vis, CarburanteVeicolo.BENZINA, d, 2, false, stazioneInFvg = true, residenteFvg = false),
+        )
+        val rif = FiltriCarburante.prezzoRiferimento(esempio, CarburanteVeicolo.BENZINA, d, 2, false, residenteFvg = false)!!
+        assertEquals(1.940, rif.principale, 0.0001)
+        assertNull(rif.senzaSconto)
+        assertFalse(rif.indicativo)
+        val rifFvg = FiltriCarburante.prezzoRiferimento(esempio, CarburanteVeicolo.BENZINA, d, 2, false, residenteFvg = true)!!
+        assertEquals(1.720, rifFvg.principale, 0.0001)
+        assertEquals(1.940, rifFvg.senzaSconto!!, 0.0001)
+        assertTrue(rifFvg.indicativo)
     }
 }

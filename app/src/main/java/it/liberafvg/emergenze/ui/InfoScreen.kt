@@ -62,15 +62,15 @@ fun InfoScreen(vm: MainViewModel) {
         TextButton(onClick = { open("https://asfo.sanita.fvg.it/it/avvisi/2026_04_29-00.html") }) { Text("Avviso ASFO del 29/04/2026") }
         Text("• Distributori e prezzi carburanti: open data del Ministero delle Imprese e del Made in Italy " +
             "(dataset «Prezzi praticati e anagrafica degli impianti», file anagrafica_impianti_attivi.csv e prezzo_alle_8.csv), " +
-            "licenza IODL 2.0. Scaricati al massimo una volta al giorno. Eventuale fallback: cruscotto-italia.dati.gov.it (stessa fonte).")
+            "licenza IODL 2.0. Impianti di Friuli Venezia Giulia e Veneto. Scaricati al massimo una volta al giorno. Eventuale fallback: cruscotto-italia.dati.gov.it (stessa fonte, solo comuni FVG: il Veneto ha troppi comuni per una richiesta ciascuno).")
         TextButton(onClick = { open("https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti") }) {
             Text("Open data MIMIT carburanti")
         }
         Text("• Sconto regionale indicativo: DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; " +
             "extra ibrido L.R. 14/2010, art. 3, comma 7. Aree per comune di residenza: portale carburanti.regione.fvg.it. " +
-            "Vale solo nei distributori aderenti (elenco aggiornato nell'app ufficiale della Regione).")
+            "Vale solo nei distributori del FVG che aderiscono (elenco aggiornato nell'app ufficiale della Regione); nei distributori del Veneto non si applica.")
         TextButton(onClick = { open("https://carburanti.regione.fvg.it/riduzioni.asp") }) { Text("Portale regionale delle riduzioni") }
-        Text("• Colonnine di ricarica e punti idrogeno: OpenStreetMap (licenza ODbL). Un'istantanea è inclusa nell'app; al primo avvio di ogni giorno l'elenco dell'intero FVG può essere aggiornato, senza inviare la posizione. Se l'aggiornamento non riesce, restano i dati già presenti.")
+        Text("• Colonnine di ricarica e punti idrogeno: OpenStreetMap (licenza ODbL). Un'istantanea è inclusa nell'app; al primo avvio di ogni giorno l'elenco di FVG e Veneto può essere aggiornato (intera area delle due regioni, senza inviare la posizione). Se l'aggiornamento non riesce, restano i dati già presenti.")
         Text("• Mappe: © OpenStreetMap contributors, dati ODbL.")
         TextButton(onClick = { open("https://www.openstreetmap.org/copyright") }) { Text("openstreetmap.org/copyright") }
         Text("Licenza", fontWeight = FontWeight.Bold)

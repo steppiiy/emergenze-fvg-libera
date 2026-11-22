@@ -39,6 +39,25 @@ data class Impianto(
 
     val indirizzoCompleto: String
         get() = listOf(indirizzo, comune, provincia).filter { it.isNotBlank() }.joinToString(", ")
+
+    val inFvg: Boolean get() = MimitParser.isProvinciaFvg(provincia)
+    val inVeneto: Boolean get() = MimitParser.isProvinciaVeneto(provincia)
+    val etichettaRegione: String get() = when {
+        inFvg -> "Friuli Venezia Giulia"
+        inVeneto -> "Veneto"
+        else -> ""
+    }
+    val etichettaProvincia: String
+        get() {
+            val sigla = provincia.trim()
+            val reg = etichettaRegione
+            return when {
+                sigla.isNotBlank() && reg.isNotBlank() -> "Provincia $sigla ($reg)"
+                sigla.isNotBlank() -> "Provincia $sigla"
+                reg.isNotBlank() -> reg
+                else -> ""
+            }
+        }
 }
 
 data class CarburantiData(
@@ -50,14 +69,29 @@ data class CarburantiData(
 
 object MimitParser {
     val PROVINCE_FVG = setOf("GO", "PN", "TS", "UD", "GORIZIA", "PORDENONE", "TRIESTE", "UDINE")
+    val PROVINCE_VENETO = setOf(
+        "BL", "PD", "RO", "TV", "VE", "VI", "VR",
+        "BELLUNO", "PADOVA", "ROVIGO", "TREVISO", "VENEZIA", "VICENZA", "VERONA",
+    )
+    val PROVINCE_CARBURANTI = PROVINCE_FVG + PROVINCE_VENETO
 
     private val SIGLA = mapOf(
         "GORIZIA" to "GO", "PORDENONE" to "PN", "TRIESTE" to "TS", "UDINE" to "UD",
         "GO" to "GO", "PN" to "PN", "TS" to "TS", "UD" to "UD",
+        "BELLUNO" to "BL", "PADOVA" to "PD", "ROVIGO" to "RO", "TREVISO" to "TV",
+        "VENEZIA" to "VE", "VICENZA" to "VI", "VERONA" to "VR",
+        "BL" to "BL", "PD" to "PD", "RO" to "RO", "TV" to "TV",
+        "VE" to "VE", "VI" to "VI", "VR" to "VR",
     )
 
     fun isProvinciaFvg(provincia: String): Boolean =
         PROVINCE_FVG.contains(provincia.trim().uppercase(Locale.ITALIAN))
+
+    fun isProvinciaVeneto(provincia: String): Boolean =
+        PROVINCE_VENETO.contains(provincia.trim().uppercase(Locale.ITALIAN))
+
+    fun isProvinciaCarburanti(provincia: String): Boolean =
+        isProvinciaFvg(provincia) || isProvinciaVeneto(provincia)
 
     fun siglaProvincia(provincia: String): String =
         SIGLA[provincia.trim().uppercase(Locale.ITALIAN)] ?: provincia.trim().uppercase(Locale.ITALIAN)
@@ -67,11 +101,20 @@ object MimitParser {
         "031" -> "GO"
         "032" -> "TS"
         "093" -> "PN"
+        // Veneto (usato solo se servisse; il fallback cruscotto resta sui comuni FVG)
+        "023" -> "VR"
+        "024" -> "VI"
+        "025" -> "BL"
+        "026" -> "TV"
+        "027" -> "VE"
+        "028" -> "PD"
+        "029" -> "RO"
         else -> ""
     }
 
     /**
-     * Analizza i due CSV ufficiali MIMIT (separatore `|` dal 10/02/2026) e tiene solo le province FVG.
+     * Analizza i due CSV ufficiali MIMIT (separatore `|` dal 10/02/2026)
+     * e tiene le province del FVG e del Veneto.
      */
     fun parseCsv(anagrafica: String, prezzi: String): CarburantiData {
         val (estrA, rowsA) = parseAnagrafica(anagrafica)
@@ -146,11 +189,11 @@ object MimitParser {
         val out = mutableListOf<Impianto>()
         for (r in t.rows) {
             if (r.size <= maxOf(id, provincia, lat, lon)) continue
-            if (!isProvinciaFvg(r[provincia])) continue
+            if (!isProvinciaCarburanti(r[provincia])) continue
             val la = parseDouble(r[lat]) ?: continue
             val lo = parseDouble(r[lon]) ?: continue
-            // scarta coordinate palesemente fuori dal Nord-Est
-            if (la !in 45.0..47.2 || lo !in 12.0..14.2) continue
+            // scarta coordinate palesemente fuori da FVG+Veneto
+            if (la !in 44.7..47.2 || lo !in 10.5..14.2) continue
             val pid = r[id].trim()
             if (pid.isEmpty()) continue
             out += Impianto(

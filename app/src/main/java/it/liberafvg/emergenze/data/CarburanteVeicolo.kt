@@ -67,8 +67,43 @@ object FiltriCarburante {
         data: LocalDate,
         area: Int?,
         ibrido: Boolean,
+        stazioneInFvg: Boolean = true,
+        residenteFvg: Boolean = true,
     ): Double? {
+        if (!stazioneInFvg || !residenteFvg) return null
         if (!veicolo.haScontoRegionale || area == null) return null
         return Sconto.prezzoIndicativo(visibile.valore, visibile.descrizione, data, area, ibrido)
     }
+
+    /**
+     * Prezzo da mostrare come riferimento: se lo sconto regionale si applica
+     * (residente in FVG, impianto in FVG, benzina/diesel, importi in vigore)
+     * è quello scontato; altrimenti il prezzo MIMIT.
+     */
+    fun prezzoRiferimento(
+        impianto: Impianto,
+        veicolo: CarburanteVeicolo,
+        data: LocalDate,
+        area: Int?,
+        ibrido: Boolean,
+        residenteFvg: Boolean,
+    ): PrezzoRiferimento? {
+        val vis = prezzoDelVeicolo(impianto, veicolo) ?: return null
+        val scontato = prezzoIndicativoVeicolo(
+            vis, veicolo, data, area, ibrido,
+            stazioneInFvg = impianto.inFvg,
+            residenteFvg = residenteFvg,
+        )
+        return if (scontato != null) PrezzoRiferimento(scontato, vis.valore, vis.modo, true)
+        else PrezzoRiferimento(vis.valore, null, vis.modo, false)
+    }
 }
+
+/** Prezzo da mettere in evidenza (lista, mappa, dettaglio). */
+data class PrezzoRiferimento(
+    val principale: Double,
+    /** Prezzo MIMIT senza sconto, presente solo se [principale] è quello scontato. */
+    val senzaSconto: Double?,
+    val modo: String?,
+    val indicativo: Boolean,
+)

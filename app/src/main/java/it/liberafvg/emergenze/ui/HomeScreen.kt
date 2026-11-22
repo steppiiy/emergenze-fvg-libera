@@ -2,10 +2,8 @@ package it.liberafvg.emergenze.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -30,7 +28,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import it.liberafvg.emergenze.BuildConfig
 
 @Composable
 fun HomeScreen(onSanita: () -> Unit, onCarburante: () -> Unit, onSettings: () -> Unit) {
@@ -56,19 +53,11 @@ fun HomeScreen(onSanita: () -> Unit, onCarburante: () -> Unit, onSettings: () ->
             )
             SezioneCard(
                 titolo = "Carburante",
-                descrizione = "Prezzi dei distributori in FVG, sconto regionale indicativo e il tuo QR.",
+                descrizione = "Prezzi dei distributori in FVG e in Veneto, sconto regionale indicativo e il tuo QR.",
                 onClick = onCarburante,
                 container = Color(0xFF0D47A1),
                 content = Color.White,
             )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "App non ufficiale, senza tracker. I dati sono indicativi. In caso di emergenza chiama il 112.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text("Versione ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

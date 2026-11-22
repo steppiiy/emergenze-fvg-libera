@@ -6,7 +6,7 @@ App Android **libera e senza tracker** che, al primo schermo, lascia scegliere t
   - **Pronto Soccorso** – pazienti presenti, in attesa e in visita per codice colore (rosso, arancione, azzurro, verde, bianco) e attesa media.
   - **Guardia medica** (continuità assistenziale) – sedi (con correzioni da avvisi ufficiali e i nuovi ambulatori diurni), orari, comuni serviti, stima "attiva ora", chiamata al **116117**.
   - **Farmacie** – aperte ora e di turno, orari di oggi e domani.
-- **Carburante** – prezzi dei distributori FVG (open data MIMIT), prezzo indicativo con lo sconto regionale e spazio per lo screenshot del QR dell'app ufficiale.
+- **Carburante** – prezzi dei distributori in FVG e in Veneto (open data MIMIT), prezzo indicativo con lo sconto regionale (solo FVG) e spazio per lo screenshot del QR dell'app ufficiale.
 
 ### Come si usa
 
@@ -19,14 +19,14 @@ Nella sezione **Sanità**, al **primo ingresso** l'app mostra la mappa e chiede 
 - **Trova il … più vicino** (Pronto Soccorso; sede di guardia medica attiva ora; farmacia aperta ora) con il pulsante per aggiungerlo ai preferiti;
 - **Aggiungi o togli dalla mappa** riapre la scelta dei preferiti; **Chiama 112** sempre in alto.
 
-Nella sezione **Carburante**, al primo ingresso si scelgono il **comune di residenza** e il **carburante del veicolo** (una volta sola; poi si cambiano dalle **Impostazioni**, l'ingranaggio in alto). La sezione ha tre pulsanti in basso: **Lista**, **Mappa** e **Mostra QR**.
+Nella sezione **Carburante**, al primo ingresso si scelgono il **comune di residenza** in FVG (oppure «Non risiedo in Friuli Venezia Giulia») e il **carburante del veicolo** (una volta sola; poi si cambiano dalle **Impostazioni**, l'ingranaggio in alto). La sezione ha tre pulsanti in basso: **Lista**, **Mappa** e **Mostra QR**.
 
-- nella lista ogni preferito mostra nome, distanza in linea d'aria e il **prezzo del tuo carburante** in grande (self, oppure servito); se lo sconto si applica, sotto compare «con sconto circa …». Al tocco si vedono solo i prezzi realmente presenti;
-- la mappa mostra solo i punti che vendono il tuo carburante, con il prezzo sul segnaposto (le etichette spariscono se sei molto allontanato);
+- nella lista ogni preferito mostra nome, distanza in linea d'aria e il **prezzo del tuo carburante** in grande (self, oppure servito). Se lo sconto si applica (residenza in FVG e distributore in FVG), il prezzo scontato è quello in evidenza, con sotto «senza sconto …» e la dicitura «indicativo». Nei distributori del Veneto, o se non si vive in FVG, resta il prezzo normale. Al tocco si vedono solo i prezzi realmente presenti e la provincia;
+- la mappa mostra solo i punti che vendono il tuo carburante, con il prezzo sul segnaposto (quello scontato, se si applica; le etichette spariscono se sei molto allontanato, e i segnaposto fuori dalla zona visibile non vengono disegnati);
 - l'avviso sullo sconto è una riga breve, con **Perché?** per i dettagli;
 - **Mostra QR** apre a schermo intero il QR salvato, oppure chiede di sceglierne uno se ancora non c'è. Lo screenshot dell'app ufficiale si sceglie con il selettore di sistema (nessun permesso di archiviazione) e resta solo sul telefono. L'app ufficiale resta il riferimento.
 
-Per **elettrica** e **idrogeno** le posizioni arrivano da OpenStreetMap (nessun prezzo): un'istantanea è inclusa nell'app e, al primo avvio di ogni giorno, può essere aggiornata per tutto il FVG senza inviare la posizione.
+Per **elettrica** e **idrogeno** le posizioni arrivano da OpenStreetMap (nessun prezzo): un'istantanea è inclusa nell'app e, al primo avvio di ogni giorno, può essere aggiornata per tutto il FVG e il Veneto senza inviare la posizione.
 
 Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel telefono; descrizioni per TalkBack.
 
@@ -59,9 +59,9 @@ Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel 
 | Pronto soccorso | `https://servizionline.sanita.fvg.it/tempiAttesaService/tempiAttesaPs` (servizio pubblico del sito regionale "Tempi di attesa PS") | nessuna licenza dichiarata – uso di consultazione con attribuzione | ≥ 5 minuti, anche premendo "aggiorna" |
 | Farmacie | Open data Regione FVG, dataset `jbxd-m6xe` – `https://www.dati.friuliveneziagiulia.it/resource/jbxd-m6xe.json` | IODL 2.0 | 6 ore (aggiornamento manuale ≥ 1 min) |
 | Guardie mediche | Open data Regione FVG, dataset `my2j-r3t4` – `https://www.dati.friuliveneziagiulia.it/resource/my2j-r3t4.json` | IODL 2.0 | 6 ore (aggiornamento manuale ≥ 1 min) |
-| Distributori e prezzi | Open data MIMIT «Prezzi praticati e anagrafica degli impianti» (`anagrafica_impianti_attivi.csv`, `prezzo_alle_8.csv`) – [scheda del dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti). Eventuale fallback: [cruscotto-italia.dati.gov.it](https://cruscotto-italia.dati.gov.it/) (stessa fonte) | IODL 2.0 | 24 ore (al massimo un download al giorno) |
+| Distributori e prezzi | Open data MIMIT «Prezzi praticati e anagrafica degli impianti» (`anagrafica_impianti_attivi.csv`, `prezzo_alle_8.csv`) – [scheda del dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti). Copre FVG e Veneto. Eventuale fallback: [cruscotto-italia.dati.gov.it](https://cruscotto-italia.dati.gov.it/) (stessa fonte, **solo comuni FVG**: una richiesta per comune sarebbe troppo lenta per tutto il Veneto) | IODL 2.0 | 24 ore (al massimo un download al giorno) |
 | Aree e importi dello sconto regionale | Tabella dei comuni inclusa nell'app, da [carburanti.regione.fvg.it/riduzioni.asp](https://carburanti.regione.fvg.it/riduzioni.asp); importi della DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; extra ibrido L.R. 14/2010, art. 3, comma 7 | dati pubblici regionali | inclusa nell'app (dopo il 31/12/2026 non si applicano più gli importi scaduti) |
-| Colonnine elettriche e punti idrogeno | OpenStreetMap, interrogazione Overpass sull'area FVG (istantanea inclusa nell'app, aggiornamento al primo avvio del giorno) | ODbL | istantanea in `assets/osm_ricarica_fvg.json`; cache locale dopo un aggiornamento riuscito (al massimo una richiesta al giorno, calendario Europe/Rome) |
+| Colonnine elettriche e punti idrogeno | OpenStreetMap, interrogazione Overpass sull'intera area di FVG e Veneto (confini ISO3166-2, mai la posizione; istantanea inclusa nell'app, aggiornamento al primo avvio del giorno) | ODbL | istantanea in `assets/osm_ricarica_fvg.json`; cache locale dopo un aggiornamento riuscito (al massimo una richiesta al giorno, calendario Europe/Rome) |
 | Mappe | © OpenStreetMap contributors | ODbL | cache tile osmdroid (max 80 MB) |
 
 ### Correzioni locali (`app/src/main/assets/corrections.json`)
@@ -103,7 +103,7 @@ app/src/main/java/it/liberafvg/emergenze/
   ui/        Compose: schermata iniziale, liste dei preferiti e dettagli (ListScreens.kt, CarburantiScreens.kt), primo avvio e scelta preferiti, Info, mappa OSM
 app/src/main/assets/corrections.json   Correzioni locali agli open data, con fonte
 app/src/main/assets/comuni_aree.json   Comuni FVG e area di contribuzione (residenza)
-app/src/main/assets/osm_ricarica_fvg.json  Istantanea OSM colonnine/idrogeno (ODbL)
+app/src/main/assets/osm_ricarica_fvg.json  Istantanea OSM colonnine/idrogeno FVG+Veneto (ODbL)
 tools/aggiorna_osm.sh                  Rigenera l'istantanea OSM
 ```
 
@@ -114,10 +114,11 @@ tools/aggiorna_osm.sh                  Rigenera l'istantanea OSM
 - Lo stato "attiva ora" delle guardie mediche è una stima dagli orari testuali e dalle festività nazionali (non considera i patroni locali).
 - Le distanze sono in linea d'aria (scelta voluta: nessun servizio di percorsi esterno riceve la tua posizione).
 - Correzioni locali manuali: possono diventare obsolete se le Aziende sanitarie spostano di nuovo le sedi.
-- I 417 segnaposto delle farmacie (e i 500 circa dei distributori) nella scelta dei preferiti non sono raggruppati (si può usare l'elenco con ricerca).
-- Non esiste un elenco pubblico aggiornato dei soli distributori aderenti allo sconto regionale: la mappa mostra tutti gli impianti FVG e chiede di verificare dal gestore. L'app ufficiale della Regione resta il riferimento anche per il QR (qui se ne conserva solo uno screenshot, che potrebbe non restare valido).
+- I molti segnaposto delle farmacie e dei distributori (FVG e Veneto) nella scelta dei preferiti non sono raggruppati (si può usare l'elenco con ricerca; sulla mappa si disegnano solo quelli nella zona visibile).
+- Non esiste un elenco pubblico aggiornato dei soli distributori aderenti allo sconto regionale: la mappa mostra tutti gli impianti FVG e Veneto e chiede di verificare dal gestore. Lo sconto indicativo vale solo in FVG. L'app ufficiale della Regione resta il riferimento anche per il QR (qui se ne conserva solo uno screenshot, che potrebbe non restare valido).
 - I prezzi MIMIT sono quelli «praticati alle 8» del giorno di estrazione, non in tempo reale. Lo sconto mostrato è indicativo e, dopo il 31/12/2026, gli importi della DGR 1400/2026 non vengono più applicati.
-- Le colonnine e i punti idrogeno dipendono da OpenStreetMap: l'app parte da un'istantanea e, se aperta, può aggiornarla una volta al giorno (area FVG intera). Se un giorno l'app non viene aperta, non succede nulla; se lo scaricamento fallisce restano i dati già presenti. Una colonnina nuova può comparire il giorno in cui si apre l'app dopo la modifica su OSM.
+- Le colonnine e i punti idrogeno dipendono da OpenStreetMap: l'app parte da un'istantanea e, se aperta, può aggiornarla una volta al giorno (intera area FVG e Veneto, mai la posizione). Se un giorno l'app non viene aperta, non succede nulla; se lo scaricamento fallisce restano i dati già presenti. Una colonnina nuova può comparire il giorno in cui si apre l'app dopo la modifica su OSM.
+- Se i CSV ufficiali MIMIT non rispondono, il fallback cruscotto-italia copre solo i comuni FVG: i distributori del Veneto potrebbero mancare fino al prossimo scaricamento ufficiale.
 
 ## Licenza
 

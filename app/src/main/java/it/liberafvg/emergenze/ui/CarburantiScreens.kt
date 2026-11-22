@@ -75,9 +75,10 @@ import java.util.Locale
 
 const val AVVISO_ADERENTI_BREVE = "Sconto solo nei distributori aderenti."
 const val AVVISO_ADERENTI_LUNGO =
-    "Lo sconto regionale vale solo nei distributori che aderiscono: chiedi al gestore prima di fare rifornimento. " +
+    "Lo sconto regionale del Friuli Venezia Giulia vale solo nei distributori del FVG che aderiscono: chiedi al gestore prima di fare rifornimento. " +
+        "Nei distributori del Veneto lo sconto regionale non si applica. " +
         "L'elenco aggiornato degli aderenti è nell'app ufficiale della Regione. " +
-        "I prezzi «con sconto» sono indicativi e dipendono dal comune di residenza, dal tipo di veicolo e dalle regole in vigore. " +
+        "Il prezzo in evidenza, se scontato, è indicativo e dipende dal comune di residenza, dal tipo di veicolo e dalle regole in vigore. " +
         "Fonte importi: DGR 1400/2026 (BUR n. 40 del 7/10/2026), fino al 31/12/2026. Extra ibrido: L.R. 14/2010, art. 3, comma 7."
 
 @Composable
@@ -213,7 +214,7 @@ fun CarburantiMain(
         },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
-            if (fuel.haScontoRegionale) {
+            if (fuel.haScontoRegionale && comune != null) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(AVVISO_ADERENTI_BREVE, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     TextButton(onClick = { mostraPerche = true }) { Text("Perché?") }
@@ -237,9 +238,9 @@ fun CarburantiMain(
                         item {
                             Text(
                                 if (fuel == CarburanteVeicolo.IDROGENO)
-                                    "Al momento non risultano distributori a idrogeno in Friuli Venezia Giulia."
+                                    "Al momento non risultano distributori a idrogeno in Friuli Venezia Giulia e in Veneto."
                                 else
-                                    "Al momento non risultano colonnine di ricarica in Friuli Venezia Giulia.",
+                                    "Al momento non risultano colonnine di ricarica in Friuli Venezia Giulia e in Veneto.",
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                         }
@@ -310,9 +311,9 @@ fun CarburantiMain(
                     if (fuel.daOsm && osmPunti.isEmpty() && !osmState.loading) {
                         Text(
                             if (fuel == CarburanteVeicolo.IDROGENO)
-                                "Al momento non risultano distributori a idrogeno in Friuli Venezia Giulia."
+                                "Al momento non risultano distributori a idrogeno in Friuli Venezia Giulia e in Veneto."
                             else
-                                "Al momento non risultano colonnine di ricarica in Friuli Venezia Giulia.",
+                                "Al momento non risultano colonnine di ricarica in Friuli Venezia Giulia e in Veneto.",
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.align(Alignment.Center).padding(24.dp),
                         )
@@ -325,8 +326,11 @@ fun CarburantiMain(
                             }
                         } else {
                             impianti.map {
-                                val pv = FiltriCarburante.prezzoDelVeicolo(it, fuel)
-                                val label = pv?.let { p -> formatEuroLitro(p.valore).replace(" €/l", "") }
+                                val rif = FiltriCarburante.prezzoRiferimento(it, fuel, oggi, comune?.area, ibrido, comune != null)
+                                val label = rif?.let { r ->
+                                    val n = formatEuroLitro(r.principale).replace(" €/l", "")
+                                    if (r.indicativo) "$n ind." else n
+                                }
                                 MapPoint(it.id, it.lat, it.lon, it.titolo,
                                     if (it.id in favIds) 0xFFFFC107.toInt() else 0xFF0D47A1.toInt(),
                                     it.id in favIds, label = label)
@@ -417,8 +421,8 @@ private fun PuntoCard(
         loc != null && os != null -> distanceKm(loc.latitude, loc.longitude, os.lat, os.lon)
         else -> null
     }
-    val pv = imp?.let { FiltriCarburante.prezzoDelVeicolo(it, fuel) }
-    val scontato = pv?.let { FiltriCarburante.prezzoIndicativoVeicolo(it, fuel, oggi, area, ibrido) }
+    val residenteFvg = area != null
+    val rif = imp?.let { FiltriCarburante.prezzoRiferimento(it, fuel, oggi, area, ibrido, residenteFvg) }
 
     androidx.compose.material3.OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
@@ -433,11 +437,17 @@ private fun PuntoCard(
                 }
                 if (onChiudi != null) IconButton(onClick = onChiudi) { Icon(Icons.Filled.Close, "Chiudi") }
             }
-            if (pv != null) {
-                val modo = if (pv.modo == "servito") " servito" else ""
-                Text(formatEuroLitro(pv.valore) + modo, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp), fontWeight = FontWeight.Bold)
-                if (scontato != null) {
-                    Text("con sconto circa ${formatEuroLitro(scontato)}", style = MaterialTheme.typography.titleMedium, color = Color(0xFF1B5E20))
+            if (rif != null) {
+                val modo = if (rif.modo == "servito") " servito" else ""
+                Text(
+                    formatEuroLitro(rif.principale) + modo,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = if (rif.indicativo) Color(0xFF1B5E20) else Color.Unspecified,
+                )
+                if (rif.indicativo && rif.senzaSconto != null) {
+                    Text("indicativo", style = MaterialTheme.typography.labelMedium, color = Color(0xFF1B5E20))
+                    Text("senza sconto ${formatEuroLitro(rif.senzaSconto)}", style = MaterialTheme.typography.bodyMedium)
                 }
             } else if (os != null) {
                 os.potenza?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
@@ -448,21 +458,36 @@ private fun PuntoCard(
                 ActionButton(if (fav) "Togli dai preferiti" else "Aggiungi ai preferiti", onFav, icon = Icons.Filled.Star, outlined = true)
             } else {
                 if (imp != null) {
+                    if (imp.etichettaProvincia.isNotBlank()) {
+                        Text(imp.etichettaProvincia, style = MaterialTheme.typography.bodyMedium)
+                    }
                     val presenti = FiltriCarburante.prezziPresenti(imp.prezzi)
                     for (p in presenti) {
                         Column(Modifier.padding(vertical = 4.dp)) {
                             Text(p.descrizione, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             if (p.self != null) {
-                                Text("Self-service: ${formatEuroLitro(p.self)}", style = MaterialTheme.typography.bodyLarge)
-                                val ind = FiltriCarburante.prezzoIndicativoVeicolo(PrezzoVisibile(p.descrizione, p.self, "self"), fuel, oggi, area, ibrido)
-                                if (ind != null && FiltriCarburante.tipoDi(p.descrizione)?.haScontoRegionale == true)
-                                    Text("con sconto circa ${formatEuroLitro(ind)}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF1B5E20))
+                                val ind = FiltriCarburante.prezzoIndicativoVeicolo(
+                                    PrezzoVisibile(p.descrizione, p.self, "self"), fuel, oggi, area, ibrido,
+                                    stazioneInFvg = imp.inFvg, residenteFvg = residenteFvg,
+                                )
+                                if (ind != null && FiltriCarburante.tipoDi(p.descrizione)?.haScontoRegionale == true) {
+                                    Text("Self-service: ${formatEuroLitro(ind)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Color(0xFF1B5E20))
+                                    Text("indicativo · senza sconto ${formatEuroLitro(p.self)}", style = MaterialTheme.typography.bodyMedium)
+                                } else {
+                                    Text("Self-service: ${formatEuroLitro(p.self)}", style = MaterialTheme.typography.bodyLarge)
+                                }
                             }
                             if (p.servito != null) {
-                                Text("Servito: ${formatEuroLitro(p.servito)}", style = MaterialTheme.typography.bodyLarge)
-                                val ind = FiltriCarburante.prezzoIndicativoVeicolo(PrezzoVisibile(p.descrizione, p.servito, "servito"), fuel, oggi, area, ibrido)
-                                if (ind != null && FiltriCarburante.tipoDi(p.descrizione)?.haScontoRegionale == true)
-                                    Text("con sconto circa ${formatEuroLitro(ind)}", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF1B5E20))
+                                val ind = FiltriCarburante.prezzoIndicativoVeicolo(
+                                    PrezzoVisibile(p.descrizione, p.servito, "servito"), fuel, oggi, area, ibrido,
+                                    stazioneInFvg = imp.inFvg, residenteFvg = residenteFvg,
+                                )
+                                if (ind != null && FiltriCarburante.tipoDi(p.descrizione)?.haScontoRegionale == true) {
+                                    Text("Servito: ${formatEuroLitro(ind)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Color(0xFF1B5E20))
+                                    Text("indicativo · senza sconto ${formatEuroLitro(p.servito)}", style = MaterialTheme.typography.bodyMedium)
+                                } else {
+                                    Text("Servito: ${formatEuroLitro(p.servito)}", style = MaterialTheme.typography.bodyLarge)
+                                }
                             }
                             p.aggiornato?.let { Text("Aggiornato: $it", style = MaterialTheme.typography.bodySmall) }
                         }

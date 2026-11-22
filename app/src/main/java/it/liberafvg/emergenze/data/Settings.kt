@@ -7,6 +7,11 @@ import java.time.LocalDate
 
 /** Impostazioni salvate solo sul telefono. */
 class Settings(context: Context) {
+    companion object {
+        /** Valore sentinella: l'utente non risiede in FVG, nessuno sconto regionale. */
+        const val ISTAT_NON_FVG = "NON_FVG"
+    }
+
     private val prefs = context.getSharedPreferences("impostazioni", Context.MODE_PRIVATE)
     private val _onboardingDone = MutableStateFlow(prefs.getBoolean("onboarding_fatto", false))
     val onboardingDone: StateFlow<Boolean> = _onboardingDone
@@ -50,4 +55,11 @@ class Settings(context: Context) {
         _veicolo.value = v
         if (v != null && !v.haScontoRegionale) setIbrido(false)
     }
+
+    fun residenteInFvg(): Boolean {
+        val v = _comuneIstat.value
+        return !v.isNullOrBlank() && v != ISTAT_NON_FVG
+    }
+
+    fun nonRisiedeInFvg(): Boolean = _comuneIstat.value == ISTAT_NON_FVG
 }

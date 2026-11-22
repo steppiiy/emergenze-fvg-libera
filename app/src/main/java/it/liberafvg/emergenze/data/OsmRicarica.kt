@@ -40,26 +40,42 @@ data class OsmRicaricaData(
 
 object OsmRicarica {
     val ZONA_FVG: ZoneId = ZoneId.of("Europe/Rome")
-    const val BBOX_SUD = 45.54
-    const val BBOX_OVEST = 12.30
-    const val BBOX_NORD = 46.68
+    // Rettangolo che copre FVG + Veneto (documentazione / eventuali filtri).
+    // L'interrogazione Overpass usa i confini amministrativi ISO3166-2, non questo rettangolo,
+    // per non includere Trentino, Lombardia od Emilia.
+    const val BBOX_SUD = 44.75
+    const val BBOX_OVEST = 10.53
+    const val BBOX_NORD = 46.70
     const val BBOX_EST = 13.92
 
-    /** Area FVG intera: mai la posizione o la zona visibile dell'utente. */
+    /** Intera area FVG (IT-36) e Veneto (IT-34): mai la posizione o la zona visibile dell'utente. */
     val QUERY_OVERPASS = """
-        [out:json][timeout:90];
+        [out:json][timeout:180];
+        area["ISO3166-2"="IT-36"]->.fvg;
+        area["ISO3166-2"="IT-34"]->.veneto;
         (
-          node["amenity"="charging_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          way["amenity"="charging_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          relation["amenity"="charging_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          node["fuel:h2"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          way["fuel:h2"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          node["amenity"="fuel"]["hydrogen"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          way["amenity"="fuel"]["hydrogen"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          node["amenity"="fuel"]["fuel:hydrogen"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          way["amenity"="fuel"]["fuel:hydrogen"="yes"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          node["amenity"="hydrogen_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
-          way["amenity"="hydrogen_station"]($BBOX_SUD,$BBOX_OVEST,$BBOX_NORD,$BBOX_EST);
+          node["amenity"="charging_station"](area.fvg);
+          way["amenity"="charging_station"](area.fvg);
+          relation["amenity"="charging_station"](area.fvg);
+          node["fuel:h2"="yes"](area.fvg);
+          way["fuel:h2"="yes"](area.fvg);
+          node["amenity"="fuel"]["hydrogen"="yes"](area.fvg);
+          way["amenity"="fuel"]["hydrogen"="yes"](area.fvg);
+          node["amenity"="fuel"]["fuel:hydrogen"="yes"](area.fvg);
+          way["amenity"="fuel"]["fuel:hydrogen"="yes"](area.fvg);
+          node["amenity"="hydrogen_station"](area.fvg);
+          way["amenity"="hydrogen_station"](area.fvg);
+          node["amenity"="charging_station"](area.veneto);
+          way["amenity"="charging_station"](area.veneto);
+          relation["amenity"="charging_station"](area.veneto);
+          node["fuel:h2"="yes"](area.veneto);
+          way["fuel:h2"="yes"](area.veneto);
+          node["amenity"="fuel"]["hydrogen"="yes"](area.veneto);
+          way["amenity"="fuel"]["hydrogen"="yes"](area.veneto);
+          node["amenity"="fuel"]["fuel:hydrogen"="yes"](area.veneto);
+          way["amenity"="fuel"]["fuel:hydrogen"="yes"](area.veneto);
+          node["amenity"="hydrogen_station"](area.veneto);
+          way["amenity"="hydrogen_station"](area.veneto);
         );
         out center tags;
     """.trimIndent()

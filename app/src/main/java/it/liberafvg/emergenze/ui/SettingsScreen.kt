@@ -41,7 +41,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import it.liberafvg.emergenze.BuildConfig
 import it.liberafvg.emergenze.data.CarburanteVeicolo
+import it.liberafvg.emergenze.data.Settings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,11 +103,21 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                if (comune != null) "${comune.nome} (Area ${comune.area})" else "Non ancora scelto",
+                when {
+                    comuneIstat == Settings.ISTAT_NON_FVG -> "Non risiedo in Friuli Venezia Giulia"
+                    comune != null -> "${comune.nome} (Area ${comune.area})"
+                    else -> "Non ancora scelto"
+                },
                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
             )
             OutlinedButton(onClick = { scegliComune = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (comune != null) "Cambia comune" else "Scegli il comune")
+                Text(
+                    when {
+                        comuneIstat == Settings.ISTAT_NON_FVG -> "Cambia residenza"
+                        comune != null -> "Cambia comune"
+                        else -> "Scegli il comune"
+                    }
+                )
             }
 
             Text("Carburante del veicolo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -119,7 +131,7 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                     Text(v.etichetta, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 8.dp))
                 }
             }
-            if (veicolo?.haScontoRegionale == true) {
+            if (veicolo?.haScontoRegionale == true && comuneIstat != Settings.ISTAT_NON_FVG) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Checkbox(checked = ibrido, onCheckedChange = { vm.settings.setIbrido(it) })
                     Text("Veicolo ibrido (+0,05 €/l)", style = MaterialTheme.typography.bodyMedium)
@@ -145,6 +157,13 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                 onClick = { vm.settings.setOnboardingDone(false); onClose() },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Rifai la scelta iniziale dei preferiti") }
+
+            Text("Informazioni", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "App non ufficiale, senza tracker. I dati sono indicativi. In caso di emergenza chiama il 112.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text("Versione ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -181,11 +200,15 @@ fun ScegliComuneResidenzaScreen(
         Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp)) {
             Text(
                 if (obbligatorio)
-                    "Scegli il comune in cui vivi. Serve solo per calcolare lo sconto regionale e resta su questo telefono."
+                    "Scegli il comune in cui vivi in Friuli Venezia Giulia. Serve solo per calcolare lo sconto regionale e resta su questo telefono. Se non vivi in FVG, lo sconto non si applica."
                 else
-                    "Scegli il comune in cui vivi. Lo sconto dipende dalla residenza, non da dove fai il pieno.",
+                    "Scegli il comune in cui vivi in Friuli Venezia Giulia. Lo sconto dipende dalla residenza, non da dove fai il pieno.",
                 style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 8.dp),
             )
+            OutlinedButton(
+                onClick = { vm.settings.setComuneResidenza(Settings.ISTAT_NON_FVG); onScelto() },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            ) { Text("Non risiedo in Friuli Venezia Giulia") }
             OutlinedTextField(
                 q, { q = it }, singleLine = true,
                 placeholder = { Text("Cerca, es. Udine") },

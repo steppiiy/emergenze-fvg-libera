@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.2
+- La sezione **Carburante** include anche il **Veneto** (province BL, PD, RO, TV, VE, VI, VR): stessi prezzi MIMIT, stessa cache giornaliera. La **Sanità** resta solo FVG.
+- Lo sconto regionale si applica solo agli impianti del FVG. Nei distributori del Veneto compare soltanto il prezzo, senza la riga dello sconto. L'elenco dei comuni di residenza resta quello FVG; è possibile scegliere «Non risiedo in Friuli Venezia Giulia», che nasconde tutti i riferimenti allo sconto.
+- Se lo sconto si applica, il **prezzo scontato diventa quello in evidenza** (lista, mappa e dettaglio), con sotto il prezzo «senza sconto» e la dicitura «indicativo».
+- Colonnine OSM: l'istantanea e l'aggiornamento una volta al giorno coprono FVG e Veneto (confini amministrativi interi, senza la posizione dell'utente).
+- Mappa: i segnaposto si disegnano solo nella zona visibile; a zoom basso restano dei puntini senza etichetta, per restare fluida anche con migliaia di impianti.
+- Dalla schermata iniziale spariscono l'avviso «App non ufficiale…» e la riga della versione: si trovano in fondo alle **Impostazioni**, nel blocco Informazioni.
+- Nei dettagli del distributore compare la provincia (e la regione).
+- Fallback cruscotto-italia (se i CSV MIMIT non rispondono): resta limitato ai comuni FVG, perché una richiesta per ogni comune del Veneto sarebbe troppo lenta. In quel caso i distributori veneti potrebbero mancare finché non torna il file ufficiale.
+- Test: filtro province FVG+Veneto (e scarto di altre regioni), nessun sconto sugli impianti veneti, opzione «non residente», prezzo di riferimento scontato, interrogazione Overpass su IT-36 e IT-34.
+
 ## 0.2.1
 - Interfaccia della sezione Carburante semplificata: in basso solo tre pulsanti grandi (Lista, Mappa, Mostra QR). Se non c'è un QR, «Mostra QR» invita a sceglierne uno; altrimenti si apre a schermo intero.
 - Impostazioni uniche per tutta l'app (ingranaggio in alto e dalla schermata iniziale): comune di residenza, carburante del veicolo (Benzina, Diesel, GPL, Elettrica, Metano, Idrogeno), opzione ibrido (solo per benzina e diesel), QR e scelta iniziale dei preferiti della Sanità. Il pulsante «Cambia comune» è uscito dalla scheda Carburante.
