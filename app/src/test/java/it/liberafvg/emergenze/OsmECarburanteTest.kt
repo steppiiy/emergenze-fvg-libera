@@ -108,6 +108,7 @@ class OsmECarburanteTest {
         assertTrue(data.attribuzione.contains("OpenStreetMap"))
         // in questa istantanea non ci sono punti idrogeno, e va bene così
         assertEquals(0, data.punti.count { it.serve(CarburanteVeicolo.IDROGENO) })
+        assertTrue(OsmRicarica.copreAreaAttuale(data))
     }
 
     @Test fun aggiornamentoUnaVoltaAlGiorno() {
@@ -123,6 +124,9 @@ class OsmECarburanteTest {
         assertFalse(OsmRicarica.deveAggiornare(d3, d3))
         // il giorno dopo
         assertTrue(OsmRicarica.deveAggiornare(d1, d2))
+        // cache vecchia solo FVG: si ritenta anche nello stesso giorno
+        assertTrue(OsmRicarica.deveAggiornare(d1, d1, cacheCopreArea = false))
+        assertFalse(OsmRicarica.deveAggiornare(d1, d1, cacheCopreArea = true))
     }
 
     @Test fun queryOverpassCopreFvgEVenetoSenzaPosizione() {

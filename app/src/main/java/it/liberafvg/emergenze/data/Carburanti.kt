@@ -65,6 +65,12 @@ data class CarburantiData(
     val estrazione: String?,
     val fonte: String,
     val impianti: List<Impianto>,
+    /** Versione dello schema della cache. I file vecchi (senza campo) valgono 0. */
+    val cacheSchema: Int = 0,
+    /** Area coperta, es. "FVG_VENETO". Assente nelle cache antecedenti alla 0.2.2. */
+    val copertura: String? = null,
+    /** true se i dati sono incompleti (es. fallback cruscotto, solo FVG). */
+    val parziale: Boolean = false,
 )
 
 object MimitParser {
@@ -123,7 +129,7 @@ object MimitParser {
         val impianti = rowsA.map { a ->
             a.copy(prezzi = raggruppaPrezzi(byId[a.id].orEmpty()))
         }
-        return CarburantiData(estrA ?: estrP, "mimit", impianti)
+        return CarburantiData(estrA ?: estrP, "mimit", impianti, CachePolicy.CARBURANTI_SCHEMA, CachePolicy.CARBURANTI_COPERTURA, false)
     }
 
     private data class PrezzoGrezzo(
@@ -340,7 +346,7 @@ object MimitParser {
         for ((_, list) in parti) {
             for (imp in list) byId.putIfAbsent(imp.id, imp)
         }
-        return CarburantiData(estr, "cruscotto", byId.values.toList())
+        return CarburantiData(estr, "cruscotto", byId.values.toList(), CachePolicy.CARBURANTI_SCHEMA, "FVG", true)
     }
 
     internal fun decodeChiavePrezzo(k: String): Pair<String, Boolean> {
@@ -363,6 +369,9 @@ object MimitParser {
         val root = JSONObject()
         root.put("estrazione", data.estrazione ?: JSONObject.NULL)
         root.put("fonte", data.fonte)
+        root.put("cacheSchema", data.cacheSchema)
+        if (data.copertura != null) root.put("copertura", data.copertura)
+        root.put("parziale", data.parziale)
         val arr = JSONArray()
         for (imp in data.impianti) {
             val o = JSONObject()
@@ -422,6 +431,15 @@ object MimitParser {
                 prezzi = prezzi,
             )
         }
-        return CarburantiData(root.optString("estrazione").ifBlank { null }, root.optString("fonte", "mimit"), list)
+        val fonte = root.optString("fonte", "mimit")
+        val parziale = if (root.has("parziale")) root.optBoolean("parziale") else fonte.equals("cruscotto", true)
+        return CarburantiData(
+            root.optString("estrazione").ifBlank { null },
+            fonte,
+            list,
+            root.optInt("cacheSchema", 0),
+            root.optString("copertura").ifBlank { null },
+            parziale,
+        )
     }
 }

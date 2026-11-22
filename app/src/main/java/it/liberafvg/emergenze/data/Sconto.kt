@@ -108,7 +108,27 @@ object Sconto {
 /** Freshness della cache giornaliera MIMIT: al massimo un download ogni 24 ore. */
 object CachePolicy {
     const val GIORNO_MS = 24 * 60 * 60 * 1000L
+    /** Schema della cache carburanti: va alzato se cambia l'area coperta o il formato. */
+    const val CARBURANTI_SCHEMA = 2
+    const val CARBURANTI_COPERTURA = "FVG_VENETO"
 
     fun isFresh(fetchedAt: Long, now: Long, ttlMs: Long = GIORNO_MS): Boolean =
         fetchedAt in 1..now && now - fetchedAt < ttlMs
+
+    /**
+     * Una cache è utilizzabile per 24 ore solo se è completa e copre l'area attuale
+     * (FVG e Veneto, da CSV ufficiale). Le cache vecchie (FVG-only, senza schema)
+     * e quelle parziali (fallback cruscotto) non sono valide: al prossimo avvio
+     * si ritenta il file ufficiale, senza aspettare la scadenza delle 24 ore.
+     */
+    fun carburantiCacheCompleta(data: CarburantiData): Boolean {
+        if (data.parziale) return false
+        if (data.fonte.equals("cruscotto", ignoreCase = true)) return false
+        if (data.cacheSchema < CARBURANTI_SCHEMA) return false
+        if (data.copertura != CARBURANTI_COPERTURA) return false
+        return data.impianti.any { it.inFvg } && data.impianti.any { it.inVeneto }
+    }
+
+    fun carburantiUsaCacheFresca(data: CarburantiData, fetchedAt: Long, now: Long): Boolean =
+        carburantiCacheCompleta(data) && isFresh(fetchedAt, now)
 }

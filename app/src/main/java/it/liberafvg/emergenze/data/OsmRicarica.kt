@@ -36,6 +36,9 @@ data class OsmRicaricaData(
     val fonte: String,
     val attribuzione: String,
     val punti: List<OsmPunto>,
+    val aree: List<String> = emptyList(),
+    val copertura: String? = null,
+    val cacheSchema: Int = 0,
 )
 
 object OsmRicarica {
@@ -86,12 +89,25 @@ object OsmRicarica {
         "https://overpass-api.de/api/interpreter",
     )
 
+    const val COPERTURA = "FVG_VENETO"
+    const val CACHE_SCHEMA = 2
+
+    /** True se l'istantanea copre già FVG e Veneto (non una cache vecchia solo FVG). */
+    fun copreAreaAttuale(data: OsmRicaricaData): Boolean {
+        if (data.copertura == COPERTURA && data.cacheSchema >= CACHE_SCHEMA) return true
+        val a = data.aree.map { it.uppercase() }
+        return "IT-36" in a && "IT-34" in a
+    }
+
     /**
      * Si interroga Overpass solo al primo avvio dell'app in un giorno (calendario Europe/Rome).
      * Se un giorno viene saltato, al prossimo avvio si fa una sola richiesta.
+     * Se la cache non copre ancora FVG e Veneto, si ritenta anche nello stesso giorno.
      */
-    fun deveAggiornare(ultimoTentativo: LocalDate?, oggi: LocalDate): Boolean =
-        ultimoTentativo == null || ultimoTentativo.isBefore(oggi)
+    fun deveAggiornare(ultimoTentativo: LocalDate?, oggi: LocalDate, cacheCopreArea: Boolean = true): Boolean {
+        if (!cacheCopreArea) return true
+        return ultimoTentativo == null || ultimoTentativo.isBefore(oggi)
+    }
 
     fun oggiRoma(clock: java.time.Clock = java.time.Clock.system(ZONA_FVG)): LocalDate =
         LocalDate.now(clock)
@@ -122,11 +138,18 @@ object OsmRicarica {
                 accesso = o.optString("accesso").ifBlank { null },
             )
         }
+        val aree = mutableListOf<String>()
+        root.optJSONArray("aree")?.let { arrA ->
+            for (i in 0 until arrA.length()) aree += arrA.optString(i)
+        }
         return OsmRicaricaData(
             aggiornato = root.optString("aggiornato").ifBlank { "" },
             fonte = root.optString("fonte", "OpenStreetMap"),
             attribuzione = root.optString("attribuzione", "© OpenStreetMap contributors"),
             punti = punti,
+            aree = aree,
+            copertura = root.optString("copertura").ifBlank { null },
+            cacheSchema = root.optInt("cacheSchema", 0),
         )
     }
 
@@ -168,7 +191,12 @@ object OsmRicarica {
                 accesso = tags.optString("access").ifBlank { null },
             )
         }
-        return OsmRicaricaData(data, "OpenStreetMap", "© OpenStreetMap contributors", punti)
+        return OsmRicaricaData(
+            data, "OpenStreetMap", "© OpenStreetMap contributors", punti,
+            aree = listOf("IT-36", "IT-34"),
+            copertura = COPERTURA,
+            cacheSchema = CACHE_SCHEMA,
+        )
     }
 
     fun toJson(data: OsmRicaricaData): String {
@@ -178,6 +206,12 @@ object OsmRicarica {
         root.put("licenza", "ODbL 1.0")
         root.put("attribuzione", data.attribuzione)
         root.put("url", "https://www.openstreetmap.org/copyright")
+        root.put("cacheSchema", if (data.cacheSchema > 0) data.cacheSchema else CACHE_SCHEMA)
+        root.put("copertura", data.copertura ?: COPERTURA)
+        val aree = if (data.aree.isNotEmpty()) data.aree else listOf("IT-36", "IT-34")
+        val areeArr = JSONArray()
+        for (a in aree) areeArr.put(a)
+        root.put("aree", areeArr)
         val arr = JSONArray()
         for (p in data.punti) {
             val o = JSONObject()

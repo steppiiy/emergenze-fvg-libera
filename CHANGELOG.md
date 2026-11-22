@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+- Correzione: installando sopra la 0.2.1, la cache dei prezzi di oggi (solo FVG) veniva considerata ancora valida e i distributori del Veneto non comparivano. Ora la cache ha una versione di schema e l'area coperta («FVG_VENETO»): se non corrispondono, al prossimo avvio si riscaricano i file ufficiali, senza aspettare 24 ore.
+- Se i dati arrivano dal fallback cruscotto (solo FVG) vengono segnati come parziali e al prossimo avvio si ritenta il CSV ufficiale.
+- Stesso criterio per le colonnine OSM: una cache vecchia solo FVG non blocca l'elenco FVG+Veneto già incluso nell'app, e si può riprovare Overpass anche nello stesso giorno.
+- Test: invalidazione della cache al cambio di schema o di area; cache parziale cruscotto; aggiornamento OSM se l'area non è coperta.
+
 ## 0.2.2
 - La sezione **Carburante** include anche il **Veneto** (province BL, PD, RO, TV, VE, VI, VR): stessi prezzi MIMIT, stessa cache giornaliera. La **Sanità** resta solo FVG.
 - Lo sconto regionale si applica solo agli impianti del FVG. Nei distributori del Veneto compare soltanto il prezzo, senza la riga dello sconto. L'elenco dei comuni di residenza resta quello FVG; è possibile scegliere «Non risiedo in Friuli Venezia Giulia», che nasconde tutti i riferimenti allo sconto.

@@ -118,7 +118,7 @@ tools/aggiorna_osm.sh                  Rigenera l'istantanea OSM
 - Non esiste un elenco pubblico aggiornato dei soli distributori aderenti allo sconto regionale: la mappa mostra tutti gli impianti FVG e Veneto e chiede di verificare dal gestore. Lo sconto indicativo vale solo in FVG. L'app ufficiale della Regione resta il riferimento anche per il QR (qui se ne conserva solo uno screenshot, che potrebbe non restare valido).
 - I prezzi MIMIT sono quelli «praticati alle 8» del giorno di estrazione, non in tempo reale. Lo sconto mostrato è indicativo e, dopo il 31/12/2026, gli importi della DGR 1400/2026 non vengono più applicati.
 - Le colonnine e i punti idrogeno dipendono da OpenStreetMap: l'app parte da un'istantanea e, se aperta, può aggiornarla una volta al giorno (intera area FVG e Veneto, mai la posizione). Se un giorno l'app non viene aperta, non succede nulla; se lo scaricamento fallisce restano i dati già presenti. Una colonnina nuova può comparire il giorno in cui si apre l'app dopo la modifica su OSM.
-- Se i CSV ufficiali MIMIT non rispondono, il fallback cruscotto-italia copre solo i comuni FVG: i distributori del Veneto potrebbero mancare fino al prossimo scaricamento ufficiale.
+- Se i CSV ufficiali MIMIT non rispondono, il fallback cruscotto-italia copre solo i comuni FVG: i distributori del Veneto potrebbero mancare, e al prossimo avvio si ritenta il file ufficiale (la cache parziale non resta bloccata per 24 ore).
 
 ## Licenza
 

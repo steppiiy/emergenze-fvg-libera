@@ -46,42 +46,51 @@ class Repository(private val context: Context) {
     suspend fun carburanti(force: Boolean): Loaded<CarburantiData> = withContext(Dispatchers.IO) {
         val f = File(dir, "carburanti.json")
         val now = System.currentTimeMillis()
-        val cached = f.takeIf { it.exists() }
-        if (cached != null && CachePolicy.isFresh(cached.lastModified(), now, if (force) TTL_CARB else TTL_CARB)) {
-            runCatching { return@withContext Loaded(MimitParser.fromJson(cached.readText()), cached.lastModified(), false, null) }
+        val cachedFile = f.takeIf { it.exists() && it.length() > 0L }
+        val cached = cachedFile?.let { runCatching { MimitParser.fromJson(it.readText()) to it.lastModified() }.getOrNull() }
+        if (!force && cached != null && CachePolicy.carburantiUsaCacheFresca(cached.first, cached.second, now)) {
+            return@withContext Loaded(cached.first, cached.second, false, null)
         }
         try {
-            val data = scaricaCarburanti()
-            val tmp = File(dir, "carburanti.json.tmp")
-            tmp.writeText(MimitParser.toJson(data))
-            tmp.renameTo(f)
+            val data = scaricaCsvMimit()
+            scriviCacheCarburanti(f, data)
             Loaded(data, System.currentTimeMillis(), false, null)
         } catch (e: Exception) {
             val msg = "Impossibile aggiornare (${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""})"
-            if (cached != null && cached.exists()) {
-                runCatching { Loaded(MimitParser.fromJson(cached.readText()), cached.lastModified(), true, msg) }
-                    .getOrElse { throw RuntimeException(msg, e) }
-            } else throw RuntimeException(msg, e)
-        }
-    }
-
-    private fun scaricaCarburanti(): CarburantiData {
-        return try {
-            val anag = download(URL_ANAGRAFICA, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
-            val prezzi = download(URL_PREZZI, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
-            val data = MimitParser.parseCsv(decodeCsv(anag), decodeCsv(prezzi))
-            if (data.impianti.isEmpty()) throw RuntimeException("Nessun distributore FVG o Veneto nel file MIMIT")
-            data
-        } catch (e: Exception) {
-            // fallback: cruscotto-italia (stessa fonte MIMIT, IODL 2.0), un file per comune.
-            // Resta limitato ai comuni FVG (tabella inclusa): il Veneto ha troppi comuni
-            // per una richiesta ciascuno. I CSV ufficiali MIMIT coprono già entrambe le regioni.
+            // Se abbiamo già una cache (anche solo FVG), la mostriamo come non aggiornata
+            // e al prossimo avvio ritentiamo il CSV ufficiale. Non la sovrascriviamo
+            // con il fallback parziale, che coprirebbe solo il FVG.
+            if (cached != null) {
+                return@withContext Loaded(cached.first, cached.second, true, msg)
+            }
             try {
-                scaricaCruscotto()
+                val parziale = scaricaCruscotto()
+                scriviCacheCarburanti(f, parziale)
+                Loaded(parziale, System.currentTimeMillis(), true,
+                    "Dati parziali (solo FVG, fonte alternativa). Al prossimo avvio si ritenta il file ufficiale. $msg")
             } catch (e2: Exception) {
                 throw RuntimeException(e.message ?: e2.message, e)
             }
         }
+    }
+
+    private fun scriviCacheCarburanti(f: File, data: CarburantiData) {
+        val tmp = File(f.parentFile, "carburanti.json.tmp")
+        tmp.writeText(MimitParser.toJson(data))
+        if (f.exists()) f.delete()
+        tmp.renameTo(f)
+    }
+
+    /** Solo i due CSV ufficiali MIMIT (FVG e Veneto). Il fallback cruscotto è gestito dal chiamante. */
+    private fun scaricaCsvMimit(): CarburantiData {
+        val anag = download(URL_ANAGRAFICA, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
+        val prezzi = download(URL_PREZZI, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
+        val data = MimitParser.parseCsv(decodeCsv(anag), decodeCsv(prezzi))
+        if (data.impianti.isEmpty()) throw RuntimeException("Nessun distributore FVG o Veneto nel file MIMIT")
+        if (!CachePolicy.carburantiCacheCompleta(data)) {
+            throw RuntimeException("Il file MIMIT non copre ancora FVG e Veneto")
+        }
+        return data
     }
 
     private fun scaricaCruscotto(): CarburantiData {
@@ -109,19 +118,29 @@ class Repository(private val context: Context) {
     fun osmDaAssetOCache(): OsmRicaricaData {
         val f = File(dir, "osm_ricarica.json")
         if (f.exists() && f.length() > 0L) {
-            runCatching { return OsmRicarica.parse(f.readText()) }
+            runCatching {
+                val data = OsmRicarica.parse(f.readText())
+                if (OsmRicarica.copreAreaAttuale(data)) return data
+            }
         }
         return OsmRicarica.parse(context.assets.open("osm_ricarica_fvg.json").use { it.readBytes().toString(Charsets.UTF_8) })
     }
 
     /**
-     * Al primo avvio del giorno (calendario Europe/Rome) prova a scaricare l'elenco OSM dell'intero FVG.
-     * Se fallisce, resta l'istantanea in cache o quella inclusa nell'app. Un solo tentativo al giorno.
+     * Al primo avvio del giorno (calendario Europe/Rome) prova a scaricare l'elenco OSM di FVG e Veneto.
+     * Se la cache in memoria non copre ancora le due regioni (es. restata dalla 0.2.1), si ritenta
+     * anche nello stesso giorno e, se lo scaricamento fallisce, si usa l'istantanea inclusa nell'app.
+     * Un solo tentativo al giorno quando la cache è già completa.
      */
     suspend fun osmPerAvvio(oggi: java.time.LocalDate, ultimoTentativo: java.time.LocalDate?): Pair<OsmRicaricaData, java.time.LocalDate?> =
         withContext(Dispatchers.IO) {
-            val locale = osmDaAssetOCache()
-            if (!OsmRicarica.deveAggiornare(ultimoTentativo, oggi)) return@withContext locale to ultimoTentativo
+            val fileCache = File(dir, "osm_ricarica.json").takeIf { it.exists() && it.length() > 0L }
+                ?.let { runCatching { OsmRicarica.parse(it.readText()) }.getOrNull() }
+            val fileCompleta = fileCache != null && OsmRicarica.copreAreaAttuale(fileCache)
+            val locale = if (fileCompleta) fileCache!! else osmDaAssetOCache()
+            if (!OsmRicarica.deveAggiornare(ultimoTentativo, oggi, cacheCopreArea = fileCompleta)) {
+                return@withContext locale to ultimoTentativo
+            }
             try {
                 val nuovo = scaricaOverpass()
                 val tmp = File(dir, "osm_ricarica.json.tmp")

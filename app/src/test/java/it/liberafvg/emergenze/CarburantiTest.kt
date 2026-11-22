@@ -68,6 +68,10 @@ class CarburantiTest {
         assertEquals(data.impianti.size, back.impianti.size)
         assertEquals(data.impianti[0].id, back.impianti[0].id)
         assertEquals(data.impianti[0].prezzi, back.impianti[0].prezzi)
+        assertEquals(CachePolicy.CARBURANTI_SCHEMA, back.cacheSchema)
+        assertEquals(CachePolicy.CARBURANTI_COPERTURA, back.copertura)
+        assertFalse(back.parziale)
+        assertTrue(CachePolicy.carburantiCacheCompleta(back))
     }
 
     @Test fun parseCruscotto() {
@@ -147,6 +151,61 @@ class CarburantiTest {
         assertFalse(CachePolicy.isFresh(0, now))
         assertFalse(CachePolicy.isFresh(now + 10_000, now)) // nel futuro
         assertFalse(CachePolicy.isFresh(now - 1000, now, ttlMs = 500))
+    }
+
+    @Test fun cacheInvalidaSeSchemaOCoperturaNonCorrispondono() {
+        val now = 1_700_000_000_000L
+        val data = MimitParser.parseCsv(fixture("mimit_anagrafica.csv"), fixture("mimit_prezzi.csv"))
+        assertTrue(data.impianti.any { it.inFvg } && data.impianti.any { it.inVeneto })
+        assertTrue(CachePolicy.carburantiCacheCompleta(data))
+        assertTrue(CachePolicy.carburantiUsaCacheFresca(data, now - 3_600_000L, now))
+
+        // cache 0.2.1: JSON senza schema, solo FVG, scaricata da poche ore
+        val soloFvg = data.copy(
+            impianti = data.impianti.filter { it.inFvg },
+            cacheSchema = 0,
+            copertura = null,
+            parziale = false,
+        )
+        val jsonVecchio = org.json.JSONObject(MimitParser.toJson(soloFvg)).apply {
+            remove("cacheSchema")
+            remove("copertura")
+            remove("parziale")
+        }.toString()
+        val letto = MimitParser.fromJson(jsonVecchio)
+        assertEquals(0, letto.cacheSchema)
+        assertNull(letto.copertura)
+        assertFalse(letto.parziale)
+        assertTrue(letto.impianti.all { it.inFvg })
+        assertFalse(CachePolicy.carburantiCacheCompleta(letto))
+        assertFalse(CachePolicy.carburantiUsaCacheFresca(letto, now - 3_600_000L, now))
+
+        // schema o copertura precedenti
+        assertFalse(CachePolicy.carburantiCacheCompleta(data.copy(cacheSchema = 1)))
+        assertFalse(CachePolicy.carburantiCacheCompleta(data.copy(copertura = "FVG")))
+        assertFalse(CachePolicy.carburantiUsaCacheFresca(data.copy(cacheSchema = 1), now - 1000, now))
+    }
+
+    @Test fun cacheParzialeCruscottoSiRitentaSenzaAspettare24Ore() {
+        val now = 1_700_000_000_000L
+        val data = MimitParser.parseCsv(fixture("mimit_anagrafica.csv"), fixture("mimit_prezzi.csv"))
+        val parziale = data.copy(
+            fonte = "cruscotto",
+            impianti = data.impianti.filter { it.inFvg },
+            copertura = "FVG",
+            parziale = true,
+        )
+        assertTrue(parziale.parziale)
+        assertFalse(CachePolicy.carburantiCacheCompleta(parziale))
+        assertFalse(CachePolicy.carburantiUsaCacheFresca(parziale, now - 1000, now))
+        // anche se il JSON vecchio aveva solo fonte=cruscotto, senza flag parziale
+        val json = org.json.JSONObject(MimitParser.toJson(data)).apply {
+            put("fonte", "cruscotto")
+            remove("parziale")
+        }.toString()
+        val letto = MimitParser.fromJson(json)
+        assertTrue(letto.parziale)
+        assertFalse(CachePolicy.carburantiCacheCompleta(letto))
     }
 
     @Test fun nienteScontoSuImpiantiVeneti() {
