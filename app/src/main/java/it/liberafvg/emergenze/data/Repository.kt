@@ -7,6 +7,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.LocalDate
+import java.time.ZoneId
 
 data class Loaded<T>(val data: T, val fetchedAt: Long, val stale: Boolean, val error: String?)
 
@@ -37,11 +39,42 @@ class Repository(private val context: Context) {
         const val URL_CRUSCOTTO = "https://cruscotto-italia.dati.gov.it/data/carburanti/"
         /** Prezzi MIMIT: al massimo un download al giorno. */
         const val TTL_CARB = CachePolicy.GIORNO_MS
+
+        const val URL_PS_VENETO = VenetoPs.PORTAL
+        const val URL_CATALOGO_FARMACIE = VenetoFarmacie.CATALOGO
+        const val URL_TURNI_VE = VenetoFarmacie.PAGINA_TURNI
     }
 
-    suspend fun ps(force: Boolean) = load("ps.json", URL_PS, TTL_PS, TTL_PS, Parsers::parsePs) // "force" non scavalca il limite di 5 min
-    suspend fun farmacie(force: Boolean) = load("farmacie.json", URL_FARMACIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, Parsers::parseFarmacie)
-    suspend fun guardie(force: Boolean) = load("guardie.json", URL_GUARDIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, { Corrections.applyGuardie(Parsers.parseGuardie(it), corrections) })
+    private val farmacieVenetoAsset: String? by lazy {
+        runCatching { context.assets.open("farmacie_veneto.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+    }
+    private val guardieVenetoAsset: String? by lazy {
+        runCatching { context.assets.open("guardie_veneto.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+    }
+
+    suspend fun ps(force: Boolean): Loaded<PsData> = withContext(Dispatchers.IO) {
+        val fvg = runCatching { load("ps.json", URL_PS, TTL_PS, TTL_PS, Parsers::parsePs) }
+        val veneto = runCatching { caricaPsVeneto(force) }
+        fondePs(fvg, veneto)
+    }
+
+    suspend fun farmacie(force: Boolean): Loaded<List<Farmacia>> = withContext(Dispatchers.IO) {
+        val fvg = runCatching {
+            load("farmacie.json", URL_FARMACIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, Parsers::parseFarmacie)
+        }
+        val veneto = runCatching { caricaFarmacieVeneto(force) }
+        fondeListe(fvg, veneto)
+    }
+
+    suspend fun guardie(force: Boolean): Loaded<List<GuardiaMedica>> = withContext(Dispatchers.IO) {
+        val fvg = runCatching {
+            load("guardie.json", URL_GUARDIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, {
+                Corrections.applyGuardie(Parsers.parseGuardie(it), corrections)
+            })
+        }
+        val veneto = runCatching { Loaded(parseGuardieVenetoAsset(), System.currentTimeMillis(), false, null) }
+        fondeListe(fvg, veneto)
+    }
 
     suspend fun carburanti(force: Boolean): Loaded<CarburantiData> = withContext(Dispatchers.IO) {
         val f = File(dir, "carburanti.json")
@@ -189,6 +222,284 @@ class Repository(private val context: Context) {
             c.disconnect()
         }
     }
+
+
+    private fun parseGuardieVenetoAsset(): List<GuardiaMedica> {
+        val json = guardieVenetoAsset ?: return emptyList()
+        return VenetoGuardie.parse(json)
+    }
+
+    private fun caricaPsVeneto(force: Boolean): Loaded<PsData> {
+        val f = File(dir, "ps_veneto.json")
+        val now = System.currentTimeMillis()
+        val cached = f.takeIf { it.exists() && it.length() > 0L }
+        if (!force && cached != null && now - cached.lastModified() < VenetoPs.TTL_MS) {
+            runCatching {
+                return Loaded(psDaCacheVeneto(cached.readText()), cached.lastModified(), false, null)
+            }
+        }
+        val (list, aggiornato) = scaricaPsVeneto()
+        if (list.isEmpty()) throw RuntimeException("Nessun Pronto Soccorso nel portale del Veneto")
+        val payload = psACacheVeneto(list, aggiornato)
+        val tmp = File(dir, "ps_veneto.json.tmp")
+        tmp.writeText(payload)
+        if (f.exists()) f.delete()
+        tmp.renameTo(f)
+        return Loaded(PsData(null, list, aggiornato), System.currentTimeMillis(), false, null)
+    }
+
+    private fun scaricaPsVeneto(): Pair<List<ProntoSoccorso>, Long?> {
+        val tutti = ArrayList<ProntoSoccorso>()
+        var maxAgg: Long? = null
+        var primo = true
+        for (ulss in VenetoPs.ULSS) {
+            var page = 1
+            var pagine = 1
+            while (page <= pagine) {
+                if (!primo) Thread.sleep(VenetoPs.PAUSA_MS)
+                primo = false
+                val html = download(VenetoPs.urlPagina(ulss, page), accept = "text/html,application/xhtml+xml,*/*", readTimeout = 30_000)
+                    .toString(Charsets.UTF_8)
+                val parsed = VenetoPs.parsePagina(html, ulss)
+                tutti += parsed.elenco
+                if (parsed.aggiornatoMs != null && (maxAgg == null || parsed.aggiornatoMs > maxAgg!!)) {
+                    maxAgg = parsed.aggiornatoMs
+                }
+                pagine = VenetoPs.pagineNecessarie(parsed)
+                page++
+            }
+        }
+        val visti = HashSet<String>()
+        val unici = tutti.filter { visti.add(it.id) }
+        return unici to maxAgg
+    }
+
+    private fun psACacheVeneto(list: List<ProntoSoccorso>, aggiornato: Long?): String {
+        // Cache minimale: si rigenera dal portale; qui basta per rileggere in attesa del prossimo giro.
+        val arr = org.json.JSONArray()
+        for (ps in list) {
+            val codes = org.json.JSONArray()
+            for (c in ps.codes) {
+                codes.put(org.json.JSONObject()
+                    .put("name", c.name).put("rgb", c.rgb).put("priority", c.priority)
+                    .put("waiting", c.waiting).put("inVisit", c.inVisit))
+            }
+            arr.put(org.json.JSONObject()
+                .put("id", ps.id).put("name", ps.name).put("azienda", ps.azienda)
+                .put("struttura", ps.struttura).put("address", ps.address).put("comune", ps.comune)
+                .put("info", ps.info).put("lat", ps.lat ?: org.json.JSONObject.NULL)
+                .put("lon", ps.lon ?: org.json.JSONObject.NULL)
+                .put("stagionale", ps.stagionale).put("ppi", ps.ppi)
+                .put("codes", codes))
+        }
+        return org.json.JSONObject().put("aggiornato", aggiornato ?: org.json.JSONObject.NULL).put("elenco", arr).toString()
+    }
+
+    private fun psDaCacheVeneto(json: String): PsData {
+        val root = org.json.JSONObject(json)
+        val aggiornato = if (root.isNull("aggiornato")) null else root.optLong("aggiornato").takeIf { it > 0 }
+        val arr = root.optJSONArray("elenco") ?: org.json.JSONArray()
+        val list = (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            fun s(k: String) = if (!o.has(k) || o.isNull(k)) null else clean(o.opt(k)?.toString())
+            val codesArr = o.optJSONArray("codes") ?: org.json.JSONArray()
+            val codes = (0 until codesArr.length()).map { c ->
+                val cc = codesArr.getJSONObject(c)
+                val w = cc.optInt("waiting"); val v = cc.optInt("inVisit")
+                ColorCode(cc.optString("name"), cc.optString("rgb"), cc.optInt("priority"), w + v, v, w, "")
+            }
+            val lat = if (o.has("lat") && !o.isNull("lat")) o.optDouble("lat") else Double.NaN
+            val lon = if (o.has("lon") && !o.isNull("lon")) o.optDouble("lon") else Double.NaN
+            ProntoSoccorso(
+                id = s("id") ?: "ve:ps:$i",
+                name = s("name") ?: "Pronto Soccorso",
+                azienda = s("azienda") ?: "",
+                struttura = s("struttura") ?: "",
+                address = s("address"),
+                comune = s("comune"),
+                phone = null,
+                info = s("info"),
+                lat = lat.takeIf { !it.isNaN() },
+                lon = lon.takeIf { !it.isNaN() },
+                totalPatients = codes.sumOf { it.total },
+                codes = codes,
+                regione = "VENETO",
+                stagionale = o.optBoolean("stagionale"),
+                ppi = o.optBoolean("ppi"),
+                pubblicaMinuti = false,
+            )
+        }
+        return PsData(null, list, aggiornato)
+    }
+
+    private fun caricaFarmacieVeneto(force: Boolean): Loaded<List<Farmacia>> {
+        val anag = anagrafeVeneto(force)
+        val turni = runCatching { turniVenezia(force) }.getOrNull()
+        val list = if (turni != null) VenetoFarmacie.applicaTurni(anag.data, turni) else anag.data
+        val err = listOfNotNull(anag.error, if (turni == null && anag.error == null) null else null)
+        return Loaded(list, anag.fetchedAt, anag.stale, anag.error)
+    }
+
+    private fun anagrafeVeneto(force: Boolean): Loaded<List<Farmacia>> {
+        val f = File(dir, "farmacie_veneto.json")
+        val now = System.currentTimeMillis()
+        val cached = f.takeIf { it.exists() && it.length() > 0L }
+        if (!force && cached != null && now - cached.lastModified() < VenetoFarmacie.TTL_ANAGRAFE_MS) {
+            runCatching { return Loaded(VenetoFarmacie.fromCacheJson(cached.readText()), cached.lastModified(), false, null) }
+        }
+        try {
+            val cat = download(VenetoFarmacie.CATALOGO, accept = "text/html,application/xhtml+xml,*/*", readTimeout = 30_000)
+                .toString(Charsets.UTF_8)
+            val url = VenetoFarmacie.scopriUrlCsv(cat) ?: throw RuntimeException("Catalogo Ministero senza file FRM_FARMA_5")
+            val csvBytes = download(url, accept = "text/csv,text/plain,*/*", readTimeout = 90_000)
+            val csv = decodeCsv(csvBytes)
+            val list = VenetoFarmacie.parseCsv(csv, LocalDate.now(ZoneId.of("Europe/Rome")))
+            if (list.isEmpty()) throw RuntimeException("Nessuna farmacia veneta nel file del Ministero")
+            val fileName = url.substringAfterLast('/')
+            val payload = VenetoFarmacie.toCacheJson(list, fileName)
+            val tmp = File(dir, "farmacie_veneto.json.tmp")
+            tmp.writeText(payload)
+            if (f.exists()) f.delete()
+            tmp.renameTo(f)
+            return Loaded(list, System.currentTimeMillis(), false, null)
+        } catch (e: Exception) {
+            val msg = "Anagrafe farmacie Veneto: ${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""}"
+            if (cached != null) {
+                runCatching {
+                    return Loaded(VenetoFarmacie.fromCacheJson(cached.readText()), cached.lastModified(), true, msg)
+                }
+            }
+            val asset = farmacieVenetoAsset
+            if (asset != null) {
+                return Loaded(VenetoFarmacie.fromCacheJson(asset), 0L, true, msg)
+            }
+            throw RuntimeException(msg, e)
+        }
+    }
+
+    private fun turniVenezia(force: Boolean): VenetoFarmacie.TurniSettimana? {
+        val f = File(dir, "turni_venezia.json")
+        val now = System.currentTimeMillis()
+        val cached = f.takeIf { it.exists() && it.length() > 0L }
+        if (!force && cached != null && now - cached.lastModified() < VenetoFarmacie.TTL_TURNI_MS) {
+            val parsed = runCatching { VenetoFarmacie.parseTurni(cached.readText()) }.getOrNull()
+            if (parsed != null && (parsed.to == null || !LocalDate.now(ZoneId.of("Europe/Rome")).isAfter(parsed.to))) {
+                return parsed
+            }
+        }
+        val sess = sessioneGet(VenetoFarmacie.PAGINA_TURNI, "text/html,application/xhtml+xml,*/*")
+        val href = VenetoFarmacie.hrefExportJson(sess.body) ?: throw RuntimeException("Pagina turni Venezia senza export JSON")
+        val exp = sessioneGet(href, "application/json,text/plain,*/*", sess.cookies)
+        val parsed = VenetoFarmacie.parseTurni(exp.body)
+        val tmp = File(dir, "turni_venezia.json.tmp")
+        tmp.writeText(exp.body)
+        if (f.exists()) f.delete()
+        tmp.renameTo(f)
+        return parsed
+    }
+
+    private data class Sessione(val body: String, val cookies: List<String>)
+
+    /** GET con cookie di sessione solo in memoria (non persistiti). Gestisce i redirect a mano. */
+    private fun sessioneGet(url0: String, accept: String, cookiesIn: List<String> = emptyList()): Sessione {
+        var url = url0
+        val cookies = cookiesIn.toMutableList()
+        repeat(6) {
+            val c = URL(url).openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = 15_000
+                c.readTimeout = 30_000
+                c.instanceFollowRedirects = false
+                c.setRequestProperty("User-Agent", USER_AGENT)
+                c.setRequestProperty("Accept", accept)
+                if (cookies.isNotEmpty()) c.setRequestProperty("Cookie", cookies.joinToString("; "))
+                c.useCaches = false
+                val code = c.responseCode
+                raccogliCookie(c, cookies)
+                if (code in 300..399) {
+                    val loc = c.getHeaderField("Location") ?: throw RuntimeException("HTTP $code senza Location")
+                    url = assolutizza(url, loc)
+                    return@repeat
+                }
+                if (code !in 200..299) throw RuntimeException("HTTP $code")
+                val body = c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
+                return Sessione(body, cookies)
+            } finally {
+                c.disconnect()
+            }
+        }
+        throw RuntimeException("Troppi redirect")
+    }
+
+    private fun raccogliCookie(c: HttpURLConnection, jar: MutableList<String>) {
+        var i = 0
+        while (i < 64) {
+            val value = c.getHeaderField(i) ?: break
+            val key = c.getHeaderFieldKey(i)
+            if (key != null && key.equals("Set-Cookie", true)) {
+                val nv = value.substringBefore(';').trim()
+                if ('=' in nv) {
+                    val name = nv.substringBefore('=')
+                    jar.removeAll { it.substringBefore('=') == name }
+                    jar += nv
+                }
+            }
+            i++
+        }
+    }
+
+    private fun assolutizza(base: String, loc: String): String {
+        return when {
+            loc.startsWith("http") -> loc
+            loc.startsWith("/") -> {
+                val u = URL(base)
+                "${u.protocol}://${u.host}${if (u.port > 0 && u.port != u.defaultPort) ":${u.port}" else ""}$loc"
+            }
+            else -> URL(URL(base), loc).toString()
+        }
+    }
+
+    private fun fondePs(
+        fvg: Result<Loaded<PsData>>,
+        veneto: Result<Loaded<PsData>>,
+    ): Loaded<PsData> {
+        val a = fvg.getOrNull()
+        val b = veneto.getOrNull()
+        if (a == null && b == null) {
+            throw RuntimeException(fvg.exceptionOrNull()?.message ?: veneto.exceptionOrNull()?.message ?: "Impossibile aggiornare")
+        }
+        val list = (a?.data?.list.orEmpty()) + (b?.data?.list.orEmpty())
+        val err = listOfNotNull(
+            a?.error,
+            b?.error,
+            fvg.exceptionOrNull()?.let { "Pronto Soccorso FVG: ${it.message ?: it.javaClass.simpleName}" },
+            veneto.exceptionOrNull()?.let { "Pronto Soccorso Veneto: ${it.message ?: it.javaClass.simpleName}" },
+        ).joinToString(" · ").ifBlank { null }
+        val fetched = listOfNotNull(a?.fetchedAt, b?.fetchedAt).maxOrNull() ?: System.currentTimeMillis()
+        val stale = (a?.stale == true) || (b?.stale == true) || a == null || b == null
+        return Loaded(PsData(a?.data?.updatedEpochMs, list, b?.data?.venetoUpdatedEpochMs ?: b?.fetchedAt), fetched, stale, err)
+    }
+
+    private fun <T> fondeListe(
+        aR: Result<Loaded<List<T>>>,
+        bR: Result<Loaded<List<T>>>,
+    ): Loaded<List<T>> {
+        val a = aR.getOrNull()
+        val b = bR.getOrNull()
+        if (a == null && b == null) {
+            throw RuntimeException(aR.exceptionOrNull()?.message ?: bR.exceptionOrNull()?.message ?: "Impossibile aggiornare")
+        }
+        val err = listOfNotNull(
+            a?.error,
+            b?.error,
+            aR.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName },
+            bR.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName },
+        ).joinToString(" · ").ifBlank { null }
+        val fetched = listOfNotNull(a?.fetchedAt, b?.fetchedAt).maxOrNull() ?: System.currentTimeMillis()
+        val stale = (a?.stale == true) || (b?.stale == true) || a == null || b == null
+        return Loaded((a?.data.orEmpty()) + (b?.data.orEmpty()), fetched, stale, err)
+    }
+
 
     /** Decodifica i CSV MIMIT: UTF-8 se valido, altrimenti ISO-8859-1. */
     private fun decodeCsv(bytes: ByteArray): String {

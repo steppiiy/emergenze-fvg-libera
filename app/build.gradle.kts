@@ -12,8 +12,8 @@ android {
         applicationId = "it.liberafvg.emergenze"
         minSdk = 24
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.2.3"
+        versionCode = 9
+        versionName = "0.3.0"
         resourceConfigurations += listOf("it")
     }
 

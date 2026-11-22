@@ -44,7 +44,7 @@ object Parsers {
                         )
                     }.sortedBy { it.priority }
                     out += ProntoSoccorso(
-                        id = d.optLong("id"),
+                        id = d.optLong("id").toString(),
                         name = d.str("descrizione") ?: strutt,
                         azienda = azName,
                         struttura = strutt,

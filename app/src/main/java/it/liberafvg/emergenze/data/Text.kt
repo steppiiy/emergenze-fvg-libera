@@ -49,3 +49,51 @@ fun clean(s: String?): String? {
     val t = fixMojibake(s)?.replace(Regex("\\s+"), " ")?.trim()
     return if (t.isNullOrEmpty() || t.equals("null", true)) null else t
 }
+
+private val HTML_ENTS = mapOf(
+    "nbsp" to " ", "amp" to "&", "quot" to "\"", "lt" to "<", "gt" to ">", "apos" to "'",
+    "agrave" to "à", "aacute" to "á", "acirc" to "â", "auml" to "ä",
+    "egrave" to "è", "eacute" to "é", "ecirc" to "ê", "euml" to "ë",
+    "igrave" to "ì", "iacute" to "í", "iuml" to "ï",
+    "ograve" to "ò", "oacute" to "ó", "ocirc" to "ô", "ouml" to "ö",
+    "ugrave" to "ù", "uacute" to "ú", "uuml" to "ü",
+    "Agrave" to "À", "Egrave" to "È", "Eacute" to "É", "Igrave" to "Ì",
+    "Ograve" to "Ò", "Ugrave" to "Ù", "ccedil" to "ç", "Ccedil" to "Ç",
+    "rsquo" to "’", "lsquo" to "‘", "rdquo" to "”", "ldquo" to "“", "ndash" to "–", "mdash" to "—",
+)
+
+/** Decodifica entità HTML di uso comune (anche numeriche). */
+fun unescapeHtml(s: String): String {
+    if (s.indexOf('&') < 0) return s
+    return Regex("""&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);""").replace(s) { m ->
+        val e = m.groupValues[1]
+        when {
+            e.startsWith("#x") || e.startsWith("#X") ->
+                e.substring(2).toIntOrNull(16)?.toChar()?.toString() ?: m.value
+            e.startsWith("#") ->
+                e.substring(1).toIntOrNull()?.toChar()?.toString() ?: m.value
+            else -> HTML_ENTS[e] ?: m.value
+        }
+    }
+}
+
+/** Minuscolo, senza accenti né punteggiatura, per confronti e id stabili. */
+fun normalizza(s: String): String {
+    val plain = java.text.Normalizer.normalize(unescapeHtml(s), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+        .lowercase(java.util.Locale.ITALIAN)
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .trim()
+        .replace(Regex("\\s+"), " ")
+    var t = plain
+    var changed = true
+    while (changed) {
+        val n = t.replace(Regex("^(farmacia|farmacie|dottore|dottoressa|dottssa|dott|dr|sas|srl|snc|spa)\\s+"), "")
+        changed = n != t
+        t = n
+    }
+    return t
+}
+
+fun slug(s: String): String =
+    normalizza(s).replace(' ', '-').trim('-').ifEmpty { "sede" }

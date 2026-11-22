@@ -1,18 +1,22 @@
 package it.liberafvg.emergenze.util
 
 import it.liberafvg.emergenze.data.Farmacia
+import it.liberafvg.emergenze.data.OrariFarmacia
 import it.liberafvg.emergenze.data.GuardiaMedica
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-data class FarmaciaStatus(val open: Boolean, val turno: Boolean, val label: String)
+data class FarmaciaStatus(val open: Boolean, val turno: Boolean, val label: String, val conosciuti: Boolean = true)
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 private val DHM = DateTimeFormatter.ofPattern("EEE d/M HH:mm", java.util.Locale.ITALIAN)
 
 fun farmaciaStatus(f: Farmacia, now: LocalDateTime): FarmaciaStatus {
+    if (f.orari == OrariFarmacia.NESSUNO) {
+        return FarmaciaStatus(false, false, "", conosciuti = false)
+    }
     val cur = f.fasce.filter { !now.isBefore(it.from) && now.isBefore(it.to) }
     if (cur.isNotEmpty()) {
         val turno = cur.any { it.turno }
@@ -40,6 +44,11 @@ fun farmaciaStatus(f: Farmacia, now: LocalDateTime): FarmaciaStatus {
         return FarmaciaStatus(true, turno, label)
     }
     val next = f.fasce.filter { it.from.isAfter(now) }.minByOrNull { it.from }
+    if (f.orari == OrariFarmacia.SOLO_TURNI) {
+        if (next == null) return FarmaciaStatus(false, false, "", conosciuti = false)
+        val whenTxt = if (next.from.toLocalDate() == now.toLocalDate()) "alle ${next.from.format(HM)}" else next.from.format(DHM)
+        return FarmaciaStatus(false, false, "Prossimo turno $whenTxt")
+    }
     val label = when {
         next == null -> "Chiusa (orari successivi non disponibili)"
         next.from.toLocalDate() == now.toLocalDate() -> "Chiusa · apre alle ${next.from.format(HM)}"

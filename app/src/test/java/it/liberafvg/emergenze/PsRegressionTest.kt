@@ -22,7 +22,7 @@ class PsRegressionTest {
                     val deps = pss.getJSONObject(j).getJSONArray("dipartimenti")
                     for (k in 0 until deps.length()) {
                         val d = deps.getJSONObject(k)
-                        val p = parsed.getValue(d.getLong("id"))
+                        val p = parsed.getValue(d.getLong("id").toString())
                         assertEquals(d.getString("descrizione"), p.name)
                         assertEquals("$f ${p.name}", d.getInt("numeroPazienti"), p.totalPatients)
                         val cc = d.getJSONArray("codiciColore")
@@ -44,7 +44,7 @@ class PsRegressionTest {
     }
 
     @Test fun sanVito() {
-        val sv = Parsers.parsePs(fixture("tempiAttesaPs_20261118_0110.json")).list.first { it.id == 68693L }
+        val sv = Parsers.parsePs(fixture("tempiAttesaPs_20261118_0110.json")).list.first { it.id == "68693" }
         assertEquals("Pronto Soccorso San Vito al Tagliamento", sv.name)
         assertEquals(7, sv.totalPatients)
         assertEquals(listOf(1, 1, 5, 0, 0), sv.codes.map { it.total })

@@ -155,7 +155,7 @@ fun PsListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Uni
     LaunchedEffect(Unit) { vm.loadPs() }
     // aggiorna da solo ogni 5 minuti mentre la schermata è aperta (la cache impedisce richieste più frequenti)
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(5 * 60_000L); vm.loadPs() } }
-    var nearestId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var nearestId by rememberSaveable { mutableStateOf<String?>(null) }
     val favIds = favs[Section.PS].orEmpty()
     val all = state.loaded?.data?.list.orEmpty()
     val favList = all.filter { it.id.toString() in favIds }
@@ -171,7 +171,13 @@ fun PsListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Uni
             }
         },
         locating = locating, onManage = onManage, emptyWhat = "i Pronto Soccorso",
-        status = l?.let { "Dati della Regione FVG delle ${formatTime(it.data.updatedEpochMs)}" + (if (it.stale) " (NON aggiornati)" else "") + ". Si aggiornano da soli ogni 5 minuti." },
+        status = l?.let {
+            val fvg = it.data.updatedEpochMs?.let { ms -> "Regione FVG (con minuti) delle ${formatTime(ms)}" }
+            val ve = it.data.venetoUpdatedEpochMs?.let { ms -> "Regione del Veneto (solo numero di persone) delle ${formatTime(ms)}" }
+            val fonti = listOfNotNull(fvg, ve).joinToString("; ").ifBlank { "dati scaricati ${formatTime(it.fetchedAt)}" }
+            fonti + (if (it.stale) " (NON aggiornati)" else "") +
+                ". Il Veneto non pubblica i minuti di attesa. Si aggiornano da soli (FVG ogni 5 minuti, Veneto ogni 15)."
+        },
         error = state.error ?: l?.error, loading = state.loading,
     ) { ps ->
         PsCard(ps, ps.dist(loc), ps.id.toString() in favIds, { vm.favorites.toggle(Section.PS, ps.id.toString()) }, context)
@@ -194,22 +200,34 @@ fun PsCard(ps: ProntoSoccorso, dist: Double?, fav: Boolean, onFav: () -> Unit, c
     InfoCard(onClick = { expanded = !expanded }) {
         Text(ps.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
             modifier = Modifier.semantics { if (fav) stateDescription = "Nei preferiti" })
-        ps.comune?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        val sotto = listOfNotNull(
+            ps.comune,
+            "stagionale".takeIf { ps.stagionale },
+            "Punto di primo intervento".takeIf { ps.ppi && !ps.name.contains("primo intervento", true) },
+        ).joinToString(" · ")
+        if (sotto.isNotBlank()) Text(sotto, style = MaterialTheme.typography.bodyMedium)
         DistanceText(dist)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CountBox("in attesa", ps.waiting, Modifier.weight(1f))
             CountBox("in trattamento", ps.inVisit, Modifier.weight(1f))
         }
-        Text(
-            if (attesa != null) "Attesa media: ${formatAttesa(attesa)}" else "Attesa media: non disponibile",
-            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-        )
+        if (ps.pubblicaMinuti) {
+            Text(
+                if (attesa != null) "Attesa media: ${formatAttesa(attesa)}" else "Attesa media: non disponibile",
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+            )
+        }
         TapHint(expanded)
         if (expanded) {
             Text("Dettaglio per codice colore", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             PsColorTable(ps, MaterialTheme.typography.bodyMedium, MaterialTheme.typography.bodyMedium)
-            Text("L'attesa media qui sopra è la media dei tempi dei vari codici colore, pesata per il numero di pazienti. " +
-                "Il codice colore lo decide il personale al triage in base alla gravità.", style = MaterialTheme.typography.bodyMedium)
+            if (ps.pubblicaMinuti) {
+                Text("L'attesa media qui sopra è la media dei tempi dei vari codici colore, pesata per il numero di pazienti. " +
+                    "Il codice colore lo decide il personale al triage in base alla gravità.", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text("Il Veneto pubblica solo quante persone sono in attesa e in trattamento, senza i minuti. " +
+                    "Il codice colore lo decide il personale al triage in base alla gravità.", style = MaterialTheme.typography.bodyMedium)
+            }
             ps.info?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary) }
             Text(listOfNotNull(ps.address, ps.comune).joinToString(", "), style = MaterialTheme.typography.bodyMedium)
             if (ps.lat != null && ps.lon != null) ActionButton("Indicazioni stradali", { navigate(context, ps.lat, ps.lon, ps.name) }, icon = Icons.Filled.Place)
@@ -247,7 +265,7 @@ fun GuardieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -
             }
         },
         locating = locating, onManage = onManage, emptyWhat = "le sedi di guardia medica",
-        status = state.loaded?.let { "Open data Regione FVG, scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") },
+        status = state.loaded?.let { "FVG: open data regionali, scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") + ". Veneto: elenco curato delle sedi ULSS 2 e ULSS 4 (verifica 22/11/2026); non c'è un elenco regionale completo." },
         error = state.error ?: state.loaded?.error, loading = state.loading,
         top = {
             InfoCard(null) {
@@ -279,12 +297,21 @@ fun GuardiaCard(g: GuardiaMedica, dist: Double?, fav: Boolean, attiva: Boolean?,
         TapHint(expanded)
         if (expanded) {
             ActionButton("Chiama 116117", { dial(context, "116117") }, icon = Icons.Filled.Call, container = Purple)
+            val altroTel = g.phone?.takeIf { it.isNotBlank() && it.filter { ch -> ch.isDigit() } != "116117" }
+            altroTel?.let { ph -> ActionButton("Chiama $ph", { dial(context, ph) }, icon = Icons.Filled.Call, outlined = true) }
             Text("Orari", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             g.feriale?.let { Text("Giorni feriali: $it", style = MaterialTheme.typography.bodyMedium) }
             g.prefestivo?.let { Text("Prefestivi (es. sabato): $it", style = MaterialTheme.typography.bodyMedium) }
             g.festivo?.let { Text("Domeniche e festivi: $it", style = MaterialTheme.typography.bodyMedium) }
             if (g.comuniCompresi.isNotEmpty()) Text("Comuni serviti: " + g.comuniCompresi.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
-            if (g.lat != null && g.lon != null) ActionButton("Indicazioni stradali", { navigate(context, g.lat, g.lon, g.titolo) }, icon = Icons.Filled.Place, outlined = true)
+            if (g.lat != null && g.lon != null) {
+                if (g.posizionePrecisa) ActionButton("Indicazioni stradali", { navigate(context, g.lat, g.lon, g.titolo) }, icon = Icons.Filled.Place, outlined = true)
+                else Text("Punto sulla mappa: comune (l'indirizzo civico non è indicato dalle fonti ufficiali).", style = MaterialTheme.typography.bodyMedium)
+            }
+            g.fonte?.let { f ->
+                Text("Fonte: ${f.etichetta} (verifica ${f.data})", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { openUrl(context, f.url) }) { Text("Apri la fonte ufficiale") }
+            }
             g.correzione?.let { CorrectionNote(it, context) }
             FavToggleButton(fav, onFav)
         }
@@ -315,12 +342,15 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
             requestLocation { p ->
                 val t = java.time.LocalDateTime.now()
                 val withPos = all.filter { it.lat != null }
-                val open = withPos.filter { farmaciaStatus(it, t).open }
-                nearestId = (open.ifEmpty { withPos }).minByOrNull { it.dist(p)!! }?.id
+                val candidati = withPos.filter { s ->
+                    val st = farmaciaStatus(s, t)
+                    st.open || !st.conosciuti
+                }
+                nearestId = (candidati.ifEmpty { withPos }).minByOrNull { it.dist(p)!! }?.id
             }
         },
         locating = locating, onManage = onManage, emptyWhat = "le farmacie",
-        status = state.loaded?.let { "Open data Regione FVG, scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") },
+        status = state.loaded?.let { "FVG: open data regionali (orari e turni), scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") + ". Veneto: anagrafe del Ministero della Salute; i turni solo per la provincia di Venezia (Ordine dei Farmacisti di Venezia)." },
         error = state.error ?: state.loaded?.error, loading = state.loading,
     ) { f -> FarmaciaCard(f, farmaciaStatus(f, now), f.dist(loc), f.id in favIds, { vm.favorites.toggle(Section.FARMACIE, f.id) }, context) }
 }
@@ -332,8 +362,18 @@ fun FarmaciaCard(f: Farmacia, s: FarmaciaStatus, dist: Double?, fav: Boolean, on
         Text(f.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(listOfNotNull(f.address, f.comune).joinToString(", "), style = MaterialTheme.typography.bodyMedium)
         DistanceText(dist)
-        Text((if (s.open) "● " else "○ ") + s.label, style = MaterialTheme.typography.titleSmall,
-            color = if (s.open) Green else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        if (s.conosciuti || s.label.isNotBlank()) {
+            val prefix = when {
+                s.open -> "● "
+                s.label.startsWith("Prossimo turno") -> ""
+                s.conosciuti -> "○ "
+                else -> ""
+            }
+            if ((prefix + s.label).isNotBlank()) {
+                Text(prefix + s.label, style = MaterialTheme.typography.titleSmall,
+                    color = if (s.open) Green else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            }
+        }
         TapHint(expanded)
         if (expanded) {
             f.phone?.let { ph -> ActionButton("Chiama la farmacia", { dial(context, ph) }, icon = Icons.Filled.Call, container = Green) }

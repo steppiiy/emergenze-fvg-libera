@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+- La sezione **Sanità** include anche il **Veneto**, accanto al Friuli Venezia Giulia, nelle stesse liste, mappe e preferiti.
+- **Pronto Soccorso Veneto:** dati del portale regionale «Situazione nei Pronto Soccorso» (senza login). Per ogni sede si vedono le persone in attesa e in trattamento, divise in cinque colori (rosso, arancione, giallo, verde, bianco). Il Veneto **non pubblica i minuti di attesa**: l'app non li inventa e non mostra «attesa media». Fonte citata, con l'avvertenza già presente. I punti di primo intervento stagionali (Caorle, Bibione, Cavallino e, se comparissero, anche Malcesine, Auronzo, Lonigo) sono indicati come «stagionale»; si mostrano solo se il portale li elenca. Alcuni ospedali possono mancare se assenti dal portale ufficiale (es. Legnago, Montagnana, Schiavonia al momento della ricerca). Aggiornamento al massimo ogni 15 minuti.
+- **Farmacie Veneto:** anagrafe del Ministero della Salute (solo quelle attive, licenza IODL 2.0). Un'istantanea è inclusa nell'app e può essere aggiornata una volta al giorno. I **turni** arrivano solo per la **provincia di Venezia**, dall'elenco settimanale dell'Ordine dei Farmacisti di Venezia (ODC-BY 1.0). Nelle altre province le farmacie compaiono in mappa senza orari e senza scritte come «chiusa» o «non di turno».
+- **Guardie mediche Veneto:** non c'è un elenco regionale aperto. È inclusa una lista curata delle sedi **ULSS 2 Marca Trevigiana** e **ULSS 4 Veneto Orientale** (verifica 22/11/2026), con il **116117** in evidenza. Per l'ULSS 4 il Comune di Jesolo indica anche il 0421 484500; gli indirizzi civici ufficiali non risultano pubblicati, quindi in mappa compare il comune, non l'ingresso.
+- Test sul parser HTML dei Pronto Soccorso veneti, sull'anagrafe e sui turni di Venezia, e sull'elenco curato delle guardie.
+
+
 ## 0.2.3
 - Correzione: installando sopra la 0.2.1, la cache dei prezzi di oggi (solo FVG) veniva considerata ancora valida e i distributori del Veneto non comparivano. Ora la cache ha una versione di schema e l'area coperta («FVG_VENETO»): se non corrispondono, al prossimo avvio si riscaricano i file ufficiali, senza aspettare 24 ore.
 - Se i dati arrivano dal fallback cruscotto (solo FVG) vengono segnati come parziali e al prossimo avvio si ritenta il CSV ufficiale.

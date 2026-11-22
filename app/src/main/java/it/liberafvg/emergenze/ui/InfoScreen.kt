@@ -50,12 +50,32 @@ fun InfoScreen(vm: MainViewModel) {
             "• Le distanze sono calcolate sul telefono, in linea d'aria: nessun servizio di percorsi esterno.\n" +
             "• Backup automatico disattivato.")
         Text("Fonti dei dati", fontWeight = FontWeight.Bold)
-        Text("• Pronto soccorso: servizio pubblico \"Tempi di attesa nei Pronto Soccorso\" della Regione FVG " +
+        Text("• Pronto soccorso FVG: servizio pubblico \"Tempi di attesa nei Pronto Soccorso\" della Regione FVG " +
             "(servizionline.sanita.fvg.it). Richiesto al massimo ogni 5 minuti.")
         TextButton(onClick = { open("https://servizionline.sanita.fvg.it/psonline/") }) { Text("servizionline.sanita.fvg.it/psonline") }
-        Text("• Farmacie e Guardie mediche: open data Regione Autonoma Friuli Venezia Giulia " +
+        Text("• Pronto soccorso Veneto: portale pubblico \"Situazione nei Pronto Soccorso\" della Regione del Veneto. " +
+            "Mostra quante persone sono in attesa e in trattamento per cinque colori (incluso il giallo), senza i minuti di attesa. " +
+            "Consultazione con attribuzione; non è un'API ufficiale. Aggiornato al massimo ogni 15 minuti. " +
+            "I punti di primo intervento stagionali (Caorle, Bibione, Cavallino e altri, se presenti nel portale) sono indicati come \"stagionale\". " +
+            "Alcuni ospedali possono mancare se il portale non li elenca.")
+        TextButton(onClick = { open("https://salute.regione.veneto.it/servizi/situazione-nei-pronto-soccorso") }) { Text("salute.regione.veneto.it — Situazione nei Pronto Soccorso") }
+        Text("• Farmacie e Guardie mediche FVG: open data Regione Autonoma Friuli Venezia Giulia " +
             "(dati.friuliveneziagiulia.it), licenza IODL 2.0 – Italian Open Data License v2.0.")
         TextButton(onClick = { open("https://www.dati.friuliveneziagiulia.it/") }) { Text("dati.friuliveneziagiulia.it") }
+        Text("• Farmacie Veneto: open data del Ministero della Salute (dataset Farmacie, solo quelle attive), licenza IODL 2.0. " +
+            "Un'istantanea è inclusa nell'app e può essere aggiornata al massimo una volta al giorno. " +
+            "Le coordinate, quando presenti, sono indicate dal Ministero come provenienti da OpenStreetMap (ODbL). " +
+            "I turni (farmacie di turno) sono disponibili solo per la provincia di Venezia, dall'elenco settimanale " +
+            "dell'Ordine dei Farmacisti della provincia di Venezia (licenza ODC-BY 1.0, attribuzione obbligatoria). " +
+            "Nelle altre province del Veneto le farmacie compaiono in mappa senza orari né turni: l'app non indica \"chiusa\" o \"non di turno\".")
+        TextButton(onClick = { open("https://www.dati.salute.gov.it/it/dataset/farmacie/") }) { Text("Open data Ministero — Farmacie") }
+        TextButton(onClick = { open("https://www.ordinefarmacistivenezia.it/farmacie-di-turno.html") }) { Text("Ordine dei Farmacisti di Venezia — turni") }
+        Text("• Guardie mediche Veneto: non esiste un elenco regionale aperto. L'app include un elenco curato " +
+            "delle sedi di ULSS 2 Marca Trevigiana e ULSS 4 Veneto Orientale (verifica 22/11/2026), con il 116117 in evidenza. " +
+            "Per l'ULSS 4 il Comune di Jesolo indica anche il 0421 484500 (pagina aggiornata il 30/10/2024); " +
+            "gli indirizzi civici delle sedi ULSS 4 non sono pubblicati dalle fonti ufficiali consultate, quindi in mappa compare il comune.")
+        TextButton(onClick = { open("https://www.aulss2.veneto.it/Continuit-assistenziale") }) { Text("AULSS 2 — Continuità assistenziale") }
+        TextButton(onClick = { open("https://www.comune.jesolo.ve.it/articolo_tematico/sociale/servizio-di-continuita-assistenziale-ex-guardia-medica/") }) { Text("Comune di Jesolo — continuità assistenziale") }
         Text("• Correzioni locali: quando un avviso ufficiale delle Aziende sanitarie indica un trasferimento non ancora " +
             "presente negli open data, l'app applica una correzione inclusa nell'app (con la fonte indicata nella scheda). " +
             "Attualmente: guardie mediche e nuovi ambulatori diurni di San Vito al Tagliamento e Spilimbergo (avviso ASFO del 29/04/2026).")

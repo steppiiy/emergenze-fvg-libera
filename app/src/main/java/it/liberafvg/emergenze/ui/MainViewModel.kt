@@ -173,7 +173,7 @@ data class ComuneCoord(val name: String, val lat: Double, val lon: Double)
 
 /** Raggruppa per nome di comune (senza distinzione di maiuscole) e fa la media delle coordinate. */
 fun buildComuni(points: List<Triple<String?, Double?, Double?>>): List<ComuneCoord> =
-    points.filter { it.first != null && it.second != null && it.third != null && it.second!! in 45.0..47.5 && it.third!! in 12.0..14.5 }
+    points.filter { it.first != null && it.second != null && it.third != null && it.second!! in 44.7..47.5 && it.third!! in 10.5..14.5 }
         .groupBy { it.first!!.trim().lowercase(java.util.Locale.ITALIAN) }
         .map { (_, list) ->
             val name = list.groupingBy { it.first!!.trim() }.eachCount().maxBy { it.value }.key

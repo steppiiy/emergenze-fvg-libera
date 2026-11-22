@@ -93,7 +93,7 @@ class CorrectionsTest {
 
     @Test fun attesaMediaPs() {
         fun cc(w: Int, v: Int, avg: String) = ColorCode("x", "fff", 1, w + v, v, w, avg)
-        fun ps(vararg c: ColorCode) = ProntoSoccorso(1, "PS", "", "", null, null, null, null, null, null, c.sumOf { it.total }, c.toList())
+        fun ps(vararg c: ColorCode) = ProntoSoccorso("1", "PS", "", "", null, null, null, null, null, null, c.sumOf { it.total }, c.toList())
         assertNull(psAttesaMediaMinuti(ps(cc(0, 0, "00:00"), cc(0, 0, "01:00"))))
         // (3*40 + 1*60) / 4 = 45; il codice senza pazienti è ignorato
         assertEquals(45, psAttesaMediaMinuti(ps(cc(2, 1, "00:40"), cc(1, 0, "01:00"), cc(0, 0, "05:00"))))
@@ -102,7 +102,7 @@ class CorrectionsTest {
         assertEquals("circa 2 ore", formatAttesa(119))
         assertEquals("circa 5 minuti", formatAttesa(1))
         // dati reali: San Vito 18/11 01:10
-        val sv = Parsers.parsePs(fixture("tempiAttesaPs_20261118_0110.json")).list.single { it.id == 68693L }
+        val sv = Parsers.parsePs(fixture("tempiAttesaPs_20261118_0110.json")).list.single { it.id == "68693" }
         assertNotNull(psAttesaMediaMinuti(sv))
     }
 }

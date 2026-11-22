@@ -1,11 +1,11 @@
 # Emergenze FVG Libera
 
-App Android **libera e senza tracker** che, al primo schermo, lascia scegliere tra due sezioni per il Friuli Venezia Giulia:
+App Android **libera e senza tracker** che, al primo schermo, lascia scegliere tra due sezioni per il Friuli Venezia Giulia e il Veneto:
 
-- **Sanità**
-  - **Pronto Soccorso** – pazienti presenti, in attesa e in visita per codice colore (rosso, arancione, azzurro, verde, bianco) e attesa media.
-  - **Guardia medica** (continuità assistenziale) – sedi (con correzioni da avvisi ufficiali e i nuovi ambulatori diurni), orari, comuni serviti, stima "attiva ora", chiamata al **116117**.
-  - **Farmacie** – aperte ora e di turno, orari di oggi e domani.
+- **Sanità** (Friuli Venezia Giulia e Veneto)
+  - **Pronto Soccorso** – pazienti in attesa e in trattamento per codice colore. In FVG i colori sono rosso, arancione, azzurro, verde, bianco, con attesa media in minuti. In Veneto i colori sono rosso, arancione, giallo, verde, bianco e **non ci sono i minuti di attesa** (il portale regionale non li pubblica). I punti di primo intervento stagionali, se presenti nel portale, sono indicati come «stagionale».
+  - **Guardia medica** (continuità assistenziale) – in FVG le sedi open data (con correzioni da avvisi ufficiali e i nuovi ambulatori diurni); in Veneto un elenco curato delle sedi ULSS 2 e ULSS 4. Orari, comuni serviti, stima "attiva ora", chiamata al **116117**.
+  - **Farmacie** – in FVG orari e turni; in Veneto l'elenco ministeriale, con i turni solo per la provincia di Venezia.
 - **Carburante** – prezzi dei distributori in FVG e in Veneto (open data MIMIT), prezzo indicativo con lo sconto regionale (solo FVG) e spazio per lo screenshot del QR dell'app ufficiale.
 
 ### Come si usa
@@ -14,9 +14,9 @@ All'apertura si sceglie **Sanità** o **Carburante**. Il pulsante Home in alto a
 
 Nella sezione **Sanità**, al **primo ingresso** l'app mostra la mappa e chiede quali **Pronto Soccorso** aggiungere ai preferiti (tocco sul segnaposto, che diventa giallo; in alternativa un **elenco** cercabile per comune), poi, facoltativamente, guardie mediche e farmacie. Da lì in poi ogni sotto-sezione si apre sulla **lista dei preferiti**:
 
-- scheda Pronto Soccorso: numeri **in attesa** / **in trattamento** e **"Attesa media: circa N minuti"**; toccando la scheda si apre il dettaglio con la tabella completa per codice colore, **Indicazioni stradali** e **Chiama**;
-- guardia medica: stato "aperta adesso" (indicativo), orari, comuni serviti, **Chiama 116117**; farmacie: aperta/di turno ora, Chiama, Indicazioni;
-- **Trova il … più vicino** (Pronto Soccorso; sede di guardia medica attiva ora; farmacia aperta ora) con il pulsante per aggiungerlo ai preferiti;
+- scheda Pronto Soccorso: numeri **in attesa** / **in trattamento**; in FVG anche **"Attesa media: circa N minuti"** (in Veneto questa riga non c'è). Toccando la scheda si apre il dettaglio con la tabella per codice colore, **Indicazioni stradali** e **Chiama**;
+- guardia medica: stato "aperta adesso" (indicativo), orari, comuni serviti, **Chiama 116117**; farmacie: in FVG aperta/di turno ora, in Veneto il turno solo se è in provincia di Venezia, altrimenti senza dire «chiusa»;
+- **Trova il … più vicino** (Pronto Soccorso; sede di guardia medica attiva ora; farmacia aperta ora, oppure la più vicina se gli orari non sono noti) con il pulsante per aggiungerlo ai preferiti;
 - **Aggiungi o togli dalla mappa** riapre la scelta dei preferiti; **Chiama 112** sempre in alto.
 
 Nella sezione **Carburante**, al primo ingresso si scelgono il **comune di residenza** in FVG (oppure «Non risiedo in Friuli Venezia Giulia») e il **carburante del veicolo** (una volta sola; poi si cambiano dalle **Impostazioni**, l'ingranaggio in alto). La sezione ha tre pulsanti in basso: **Lista**, **Mappa** e **Mostra QR**.
@@ -56,9 +56,13 @@ Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel 
 
 | Sezione | Fonte | Licenza | Cache nell'app |
 |---|---|---|---|
-| Pronto soccorso | `https://servizionline.sanita.fvg.it/tempiAttesaService/tempiAttesaPs` (servizio pubblico del sito regionale "Tempi di attesa PS") | nessuna licenza dichiarata – uso di consultazione con attribuzione | ≥ 5 minuti, anche premendo "aggiorna" |
-| Farmacie | Open data Regione FVG, dataset `jbxd-m6xe` – `https://www.dati.friuliveneziagiulia.it/resource/jbxd-m6xe.json` | IODL 2.0 | 6 ore (aggiornamento manuale ≥ 1 min) |
-| Guardie mediche | Open data Regione FVG, dataset `my2j-r3t4` – `https://www.dati.friuliveneziagiulia.it/resource/my2j-r3t4.json` | IODL 2.0 | 6 ore (aggiornamento manuale ≥ 1 min) |
+| Pronto soccorso FVG | `https://servizionline.sanita.fvg.it/tempiAttesaService/tempiAttesaPs` (servizio pubblico del sito regionale "Tempi di attesa PS") | nessuna licenza dichiarata – uso di consultazione con attribuzione | ≥ 5 minuti, anche premendo "aggiorna" |
+| Pronto soccorso Veneto | portale `https://salute.regione.veneto.it/servizi/situazione-nei-pronto-soccorso` (HTML; `p_p_lifecycle=1`, una pagina per ULSS) | consultazione con attribuzione «Regione del Veneto — Situazione nei Pronto Soccorso»; non è un'API ufficiale | ≥ 15 minuti |
+| Farmacie FVG | Open data Regione FVG, dataset `jbxd-m6xe` – `https://www.dati.friuliveneziagiulia.it/resource/jbxd-m6xe.json` | IODL 2.0 | 6 ore (aggiornamento manuale ≥ 1 min) |
+| Farmacie Veneto | open data Ministero della Salute, dataset Farmacie (`FRM_FARMA_5_YYYYMMDD.csv`, scoperto dal catalogo); solo attive. Istantanea inclusa nell'app | IODL 2.0; coordinate indicate come provenienti da OSM (ODbL) | 24 ore |
+| Turni farmacie (solo provincia di Venezia) | elenco settimanale dell'[Ordine dei Farmacisti di Venezia](https://www.ordinefarmacistivenezia.it/farmacie-di-turno.html) (export JSON con sessione, cookie non conservati) | ODC-BY 1.0, attribuzione obbligatoria | 12 ore, o prima se la settimana è scaduta |
+| Guardie mediche FVG | Open data Regione FVG, dataset `my2j-r3t4` – `https://www.dati.friuliveneziagiulia.it/resource/my2j-r3t4.json` | IODL 2.0 | 6 ore (aggiornamento manuale ≥ 1 min) |
+| Guardie mediche Veneto | elenco curato in `app/src/main/assets/guardie_veneto.json` (ULSS 2 e ULSS 4, verifica 22/11/2026) | fonti citate (AULSS 2, Comune di Jesolo 30/10/2024); non è un open data regionale | incluso nell'app (aggiornamento manuale) |
 | Distributori e prezzi | Open data MIMIT «Prezzi praticati e anagrafica degli impianti» (`anagrafica_impianti_attivi.csv`, `prezzo_alle_8.csv`) – [scheda del dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti). Copre FVG e Veneto. Eventuale fallback: [cruscotto-italia.dati.gov.it](https://cruscotto-italia.dati.gov.it/) (stessa fonte, **solo comuni FVG**: una richiesta per comune sarebbe troppo lenta per tutto il Veneto) | IODL 2.0 | 24 ore (al massimo un download al giorno) |
 | Aree e importi dello sconto regionale | Tabella dei comuni inclusa nell'app, da [carburanti.regione.fvg.it/riduzioni.asp](https://carburanti.regione.fvg.it/riduzioni.asp); importi della DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; extra ibrido L.R. 14/2010, art. 3, comma 7 | dati pubblici regionali | inclusa nell'app (dopo il 31/12/2026 non si applicano più gli importi scaduti) |
 | Colonnine elettriche e punti idrogeno | OpenStreetMap, interrogazione Overpass sull'intera area di FVG e Veneto (confini ISO3166-2, mai la posizione; istantanea inclusa nell'app, aggiornamento al primo avvio del giorno) | ODbL | istantanea in `assets/osm_ricarica_fvg.json`; cache locale dopo un aggiornamento riuscito (al massimo una richiesta al giorno, calendario Europe/Rome) |
@@ -108,9 +112,12 @@ tools/aggiorna_osm.sh                  Rigenera l'istantanea OSM
 ```
 
 ## Limiti noti
+- Il portale dei Pronto Soccorso del Veneto non pubblica i minuti di attesa: si vedono solo i conteggi per colore. Alcuni ospedali possono non comparire se assenti dal portale (non vengono inventati). I punti di primo intervento stagionali si vedono solo se il portale li elenca, con l'etichetta «stagionale».
+- I turni delle farmacie venete sono disponibili solo per la provincia di Venezia. Nelle altre province l'app mostra le farmacie ma non dice se sono aperte, chiuse o di turno.
+- Le guardie mediche del Veneto non hanno un open data regionale: l'elenco è curato a mano e copre solo ULSS 2 e ULSS 4 (verifica 22/11/2026). Per l'ULSS 4 il punto in mappa è il comune, perché l'indirizzo civico non risulta dalle fonti ufficiali consultate.
 
-- L'endpoint del Pronto Soccorso non è un'API documentata: può cambiare senza preavviso.
-- Il dataset farmacie copre solo oggi e domani (aggiornato ogni notte alle 01:00).
+- Gli endpoint dei Pronto Soccorso (FVG e il portale HTML del Veneto) non sono API documentate: possono cambiare senza preavviso.
+- Il dataset farmacie del FVG copre solo oggi e domani (aggiornato ogni notte alle 01:00). Per il Veneto l'anagrafe ministeriale non include gli orari; i turni, solo in provincia di Venezia, arrivano dall'elenco settimanale dell'Ordine.
 - Lo stato "attiva ora" delle guardie mediche è una stima dagli orari testuali e dalle festività nazionali (non considera i patroni locali).
 - Le distanze sono in linea d'aria (scelta voluta: nessun servizio di percorsi esterno riceve la tua posizione).
 - Correzioni locali manuali: possono diventare obsolete se le Aziende sanitarie spostano di nuovo le sedi.
@@ -123,4 +130,4 @@ tools/aggiorna_osm.sh                  Rigenera l'istantanea OSM
 ## Licenza
 
 GNU GPL v3 o successiva – vedi [LICENSE](LICENSE).
-Dati: Regione Autonoma Friuli Venezia Giulia (IODL 2.0); Ministero delle Imprese e del Made in Italy – prezzi carburanti (IODL 2.0); mappe © OpenStreetMap contributors.
+Dati: Regione Autonoma Friuli Venezia Giulia (IODL 2.0); Regione del Veneto — Situazione nei Pronto Soccorso (consultazione); Ministero della Salute — Farmacie (IODL 2.0); Ordine dei Farmacisti della provincia di Venezia — turni (ODC-BY 1.0); Ministero delle Imprese e del Made in Italy – prezzi carburanti (IODL 2.0); mappe e coordinate © OpenStreetMap contributors (ODbL).

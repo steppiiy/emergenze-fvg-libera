@@ -56,12 +56,13 @@ fun DisclaimerSmall() {
 @Composable
 fun PsColorTable(ps: ProntoSoccorso, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodySmall,
                  headerStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelSmall) {
+    val minuti = ps.pubblicaMinuti
     Column {
         Row(Modifier.fillMaxWidth()) {
             Text("Codice", Modifier.weight(1.3f), style = headerStyle)
             Text("In attesa", Modifier.weight(0.9f), style = headerStyle)
             Text("In trattamento", Modifier.weight(1.2f), style = headerStyle)
-            Text("Tempo medio attesa", Modifier.weight(1.2f), style = headerStyle)
+            if (minuti) Text("Tempo medio attesa", Modifier.weight(1.2f), style = headerStyle)
         }
         for (c in ps.codes) {
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -73,7 +74,7 @@ fun PsColorTable(ps: ProntoSoccorso, style: androidx.compose.ui.text.TextStyle =
                 Text("${c.waiting}", Modifier.weight(0.9f), style = style,
                     fontWeight = if (c.waiting > 0) FontWeight.Bold else FontWeight.Normal)
                 Text("${c.inVisit}", Modifier.weight(1.2f), style = style)
-                Text(c.avgWait, Modifier.weight(1.2f), style = style)
+                if (minuti) Text(c.avgWait, Modifier.weight(1.2f), style = style)
             }
         }
     }

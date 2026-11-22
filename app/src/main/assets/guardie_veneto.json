@@ -1,0 +1,524 @@
+{
+  "verifica": "22/11/2026",
+  "note": "Elenco curato a mano: in Veneto non esiste un open data regionale delle guardie mediche. ULSS 2: indirizzi e comuni dalle pagine ufficiali AULSS 2 (verifica 22/11/2026). ULSS 4: comuni serviti e orari dalla pagina del Comune di Jesolo (aggiornata 30/10/2024); i civici puntuali non sono pubblicati da fonti ufficiali, quindi il punto in mappa è il comune. Coordinate: OpenStreetMap/Nominatim, calcolate una tantum in preparazione (mai dal telefono). Numero principale: 116117.",
+  "sedi": [
+    {
+      "id": "ve:gm:ulss2:castelfranco-veneto",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Castelfranco Veneto",
+      "via": "Via dei Carpani, 16/Z (accesso da Via Ospedale)",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.677079,
+      "lon": 11.931424,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Altivole",
+        "Castelfranco Veneto",
+        "Castello di Godego",
+        "Loria",
+        "Resana",
+        "Riese Pio X",
+        "Vedelago"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-castelfranco-veneto",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:codogne",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Codognè",
+      "via": "Via Giannino Ancillotto, 20",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.8822175,
+      "lon": 12.433856,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Codognè",
+        "Gaiarine",
+        "Godega di Sant'Urbano",
+        "Mareno di Piave",
+        "Orsago",
+        "San Fior",
+        "San Vendemiano",
+        "Vazzola"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio. Il punto sulla mappa è sulla via (il civico non è in OpenStreetMap).",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-codogne",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:conegliano",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Conegliano",
+      "via": "Via Manin, 110",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.878638,
+      "lon": 12.292616,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Conegliano",
+        "San Pietro di Feletto",
+        "Santa Lucia di Piave",
+        "Susegana"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-conegliano",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:farra-di-soligo",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Farra di Soligo",
+      "via": "Via dei Bert, 43",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.91258,
+      "lon": 12.14918,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Cison di Valmarino",
+        "Farra di Soligo",
+        "Follina",
+        "Miane",
+        "Moriago della Battaglia",
+        "Pieve di Soligo",
+        "Refrontolo",
+        "Sernaglia della Battaglia"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-farra-di-soligo",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:mogliano-veneto",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Mogliano Veneto",
+      "via": "Via XXIV Maggio, 33",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.559809,
+      "lon": 12.237618,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Mogliano Veneto",
+        "Zero Branco"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-mogliano-veneto",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:montebelluna",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Montebelluna",
+      "via": "Via Ospedale, 54",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.77263,
+      "lon": 12.034507,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Giavera del Montello",
+        "Montebelluna",
+        "Nervesa della Battaglia",
+        "Trevignano",
+        "Volpago del Montello"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-montebelluna",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:oderzo",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Oderzo",
+      "via": "Via Daniele Manin, 46",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.783018,
+      "lon": 12.498078,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Cimadolmo",
+        "Fontanelle",
+        "Mansuè",
+        "Oderzo",
+        "Ormelle",
+        "Ponte di Piave",
+        "Portobuffolè",
+        "Salgareda",
+        "San Polo di Piave"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-oderzo",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:pieve-del-grappa",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Pieve del Grappa",
+      "via": "Via IV Novembre, 30",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.83595,
+      "lon": 11.85556,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Borso del Grappa",
+        "Castelcucco",
+        "Cavaso del Tomba",
+        "Monfumo",
+        "Pieve del Grappa",
+        "Possagno",
+        "San Zenone degli Ezzelini"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-pieve-del-grappa",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:roncade",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Roncade",
+      "via": "Via Vecellio, 1",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.62997,
+      "lon": 12.375782,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 10 alle 8 del giorno dopo",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Roncade",
+        "Casale sul Sile",
+        "Monastier di Treviso",
+        "Zenson di Piave"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio. Orari della sede: sabato e prefestivi dalle 10 alle 20, domenica e festivi dalle 8 alle 20, notturno dalle 20 alle 8.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-roncade",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:treviso",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Treviso",
+      "via": "Via Sant'Ambrogio di Fiera, 30",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.660768,
+      "lon": 12.267556,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Treviso",
+        "San Biagio di Callalta",
+        "Silea"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-treviso",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:valdobbiadene",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Valdobbiadene",
+      "via": "Via Roma, 38",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.90272,
+      "lon": 11.997269,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Cornuda",
+        "Crocetta del Montello",
+        "Pederobba",
+        "Segusino",
+        "Valdobbiadene",
+        "Vidor"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-valdobbiadene",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:villorba",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Villorba",
+      "via": "Via Silvio Pellico, 16",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.7332272,
+      "lon": 12.2538492,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Arcade",
+        "Breda di Piave",
+        "Carbonera",
+        "Maserada sul Piave",
+        "Povegliano",
+        "Spresiano",
+        "Villorba"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-villorba",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss2:vittorio-veneto",
+      "azienda": "ULSS 2 Marca Trevigiana",
+      "comune": "Vittorio Veneto",
+      "via": "Piazza Foro Boario, 9",
+      "presso": null,
+      "phone": "116117",
+      "lat": 45.997101,
+      "lon": 12.291598,
+      "posizionePrecisa": true,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 8 alle 8 del giorno dopo (il sabato; negli altri prefestivi l'ambulatorio è indicato dalle 12 alle 20, poi notturno dalle 20 alle 8)",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Cappella Maggiore",
+        "Colle Umberto",
+        "Cordignano",
+        "Fregona",
+        "Revine Lago",
+        "Sarmede",
+        "Tarzo",
+        "Vittorio Veneto"
+      ],
+      "nota": "Per accedere chiama il 116117. Sulla pagina AULSS 2 si raccomanda di telefonare anche per le visite in ambulatorio.",
+      "fonte": {
+        "etichetta": "AULSS 2 Marca Trevigiana, pagina della sede",
+        "url": "https://www.aulss2.veneto.it/continuit-assistenziale-vittorio-veneto",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss4:portogruaro",
+      "azienda": "ULSS 4 Veneto Orientale",
+      "comune": "Portogruaro",
+      "via": null,
+      "presso": null,
+      "phone": "0421 484500",
+      "lat": 45.757739,
+      "lon": 12.769117,
+      "posizionePrecisa": false,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 10 alle 8 del giorno dopo",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Annone Veneto",
+        "Cinto Caomaggiore",
+        "Concordia Sagittaria",
+        "Fossalta di Portogruaro",
+        "Gruaro",
+        "Portogruaro",
+        "Pramaggiore",
+        "Santo Stino di Livenza (esclusa La Salute di Livenza)",
+        "Teglio Veneto"
+      ],
+      "nota": "L'indirizzo civico della sede non è indicato nelle fonti ufficiali consultate; il punto sulla mappa è il comune, non l'ingresso. In ULSS 4 il Comune di Jesolo indica anche il 0421 484500 (aggiornato 30/10/2024). Per accedere chiama il 116117.",
+      "fonte": {
+        "etichetta": "Comune di Jesolo, servizio di continuità assistenziale (Ufficio Comunicazione, 30/10/2024)",
+        "url": "https://www.comune.jesolo.ve.it/articolo_tematico/sociale/servizio-di-continuita-assistenziale-ex-guardia-medica/",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss4:san-dona-di-piave",
+      "azienda": "ULSS 4 Veneto Orientale",
+      "comune": "San Donà di Piave",
+      "via": null,
+      "presso": null,
+      "phone": "0421 484500",
+      "lat": 45.626438,
+      "lon": 12.603837,
+      "posizionePrecisa": false,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 10 alle 8 del giorno dopo",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Ceggia",
+        "Fossalta di Piave",
+        "Meolo",
+        "Musile di Piave",
+        "Noventa di Piave",
+        "San Donà di Piave",
+        "Torre di Mosto"
+      ],
+      "nota": "L'indirizzo civico della sede non è indicato nelle fonti ufficiali consultate; il punto sulla mappa è il comune, non l'ingresso. In ULSS 4 il Comune di Jesolo indica anche il 0421 484500 (aggiornato 30/10/2024). Per accedere chiama il 116117.",
+      "fonte": {
+        "etichetta": "Comune di Jesolo, servizio di continuità assistenziale (Ufficio Comunicazione, 30/10/2024)",
+        "url": "https://www.comune.jesolo.ve.it/articolo_tematico/sociale/servizio-di-continuita-assistenziale-ex-guardia-medica/",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss4:jesolo",
+      "azienda": "ULSS 4 Veneto Orientale",
+      "comune": "Jesolo",
+      "via": null,
+      "presso": null,
+      "phone": "0421 484500",
+      "lat": 45.534744,
+      "lon": 12.653845,
+      "posizionePrecisa": false,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 10 alle 8 del giorno dopo",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Eraclea",
+        "Jesolo"
+      ],
+      "nota": "L'indirizzo civico della sede non è indicato nelle fonti ufficiali consultate; il punto sulla mappa è il comune, non l'ingresso. In ULSS 4 il Comune di Jesolo indica anche il 0421 484500 (aggiornato 30/10/2024). Per accedere chiama il 116117.",
+      "fonte": {
+        "etichetta": "Comune di Jesolo, servizio di continuità assistenziale (Ufficio Comunicazione, 30/10/2024)",
+        "url": "https://www.comune.jesolo.ve.it/articolo_tematico/sociale/servizio-di-continuita-assistenziale-ex-guardia-medica/",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss4:caorle",
+      "azienda": "ULSS 4 Veneto Orientale",
+      "comune": "Caorle",
+      "via": null,
+      "presso": null,
+      "phone": "0421 484500",
+      "lat": 45.637793,
+      "lon": 12.905754,
+      "posizionePrecisa": false,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 10 alle 8 del giorno dopo",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Caorle",
+        "La Salute di Livenza (frazione di Santo Stino di Livenza)"
+      ],
+      "nota": "L'indirizzo civico della sede non è indicato nelle fonti ufficiali consultate; il punto sulla mappa è il comune, non l'ingresso. In ULSS 4 il Comune di Jesolo indica anche il 0421 484500 (aggiornato 30/10/2024). Per accedere chiama il 116117.",
+      "fonte": {
+        "etichetta": "Comune di Jesolo, servizio di continuità assistenziale (Ufficio Comunicazione, 30/10/2024)",
+        "url": "https://www.comune.jesolo.ve.it/articolo_tematico/sociale/servizio-di-continuita-assistenziale-ex-guardia-medica/",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss4:san-michele-al-tagliamento",
+      "azienda": "ULSS 4 Veneto Orientale",
+      "comune": "San Michele al Tagliamento",
+      "via": null,
+      "presso": null,
+      "phone": "0421 484500",
+      "lat": 45.73574,
+      "lon": 12.993951,
+      "posizionePrecisa": false,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 10 alle 8 del giorno dopo",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "San Michele al Tagliamento"
+      ],
+      "nota": "L'indirizzo civico della sede non è indicato nelle fonti ufficiali consultate; il punto sulla mappa è il comune, non l'ingresso. In ULSS 4 il Comune di Jesolo indica anche il 0421 484500 (aggiornato 30/10/2024). Per accedere chiama il 116117.",
+      "fonte": {
+        "etichetta": "Comune di Jesolo, servizio di continuità assistenziale (Ufficio Comunicazione, 30/10/2024)",
+        "url": "https://www.comune.jesolo.ve.it/articolo_tematico/sociale/servizio-di-continuita-assistenziale-ex-guardia-medica/",
+        "data": "22/11/2026"
+      }
+    },
+    {
+      "id": "ve:gm:ulss4:cavallino-treporti",
+      "azienda": "ULSS 4 Veneto Orientale",
+      "comune": "Cavallino-Treporti",
+      "via": null,
+      "presso": null,
+      "phone": "0421 484500",
+      "lat": 45.479217,
+      "lon": 12.515257,
+      "posizionePrecisa": false,
+      "feriale": "dalle 20 alle 8 del giorno dopo",
+      "prefestivo": "dalle 10 alle 8 del giorno dopo",
+      "festivo": "dalle 8 alle 8 del giorno dopo",
+      "comuniCompresi": [
+        "Cavallino-Treporti"
+      ],
+      "nota": "L'indirizzo civico della sede non è indicato nelle fonti ufficiali consultate; il punto sulla mappa è il comune, non l'ingresso. In ULSS 4 il Comune di Jesolo indica anche il 0421 484500 (aggiornato 30/10/2024). Per accedere chiama il 116117.",
+      "fonte": {
+        "etichetta": "Comune di Jesolo, servizio di continuità assistenziale (Ufficio Comunicazione, 30/10/2024)",
+        "url": "https://www.comune.jesolo.ve.it/articolo_tematico/sociale/servizio-di-continuita-assistenziale-ex-guardia-medica/",
+        "data": "22/11/2026"
+      }
+    }
+  ]
+}
