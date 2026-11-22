@@ -110,6 +110,7 @@ private fun <T> SectionList(
     status: String?,
     error: String?,
     loading: Boolean,
+    haDati: Boolean = false,
     top: (@Composable () -> Unit)? = null,
     card: @Composable (T) -> Unit,
 ) {
@@ -124,12 +125,19 @@ private fun <T> SectionList(
             item(key = "vicino") { card(nearest) }
         }
         item {
-            Text("I tuoi preferiti",
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Column(Modifier.padding(top = 4.dp)) {
+                Text("I tuoi preferiti", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (it.liberafvg.emergenze.data.Caricamento.inAggiornamento(loading, haDati)) {
+                    Text("aggiornamento…", style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
         if (favList.isEmpty()) item {
-            Text(if (loading) "Caricamento…" else "Non hai ancora scelto $emptyWhat. Usa il pulsante qui sotto per aggiungerne dalla mappa.",
-                style = MaterialTheme.typography.bodyMedium)
+            Text(
+                if (it.liberafvg.emergenze.data.Caricamento.attesaIniziale(loading, haDati)) "Caricamento…"
+                else "Non hai ancora scelto $emptyWhat. Usa il pulsante qui sotto per aggiungerne dalla mappa.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
         items(favList, key = { "f:" + key(it) }) { card(it) }
         item { ActionButton("Aggiungi o togli dalla mappa", onManage, icon = Icons.Filled.Place, outlined = true) }
@@ -178,7 +186,7 @@ fun PsListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Uni
             fonti + (if (it.stale) " (NON aggiornati)" else "") +
                 ". Il Veneto non pubblica i minuti di attesa. Si aggiornano da soli (FVG ogni 5 minuti, Veneto ogni 15)."
         },
-        error = state.error ?: l?.error, loading = state.loading,
+        error = state.error ?: l?.error, loading = state.loading, haDati = l != null,
     ) { ps ->
         PsCard(ps, ps.dist(loc), ps.id.toString() in favIds, { vm.favorites.toggle(Section.PS, ps.id.toString()) }, context)
     }
@@ -266,7 +274,7 @@ fun GuardieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -
         },
         locating = locating, onManage = onManage, emptyWhat = "le sedi di guardia medica",
         status = state.loaded?.let { "FVG: open data regionali, scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") + ". Veneto: elenco curato delle sedi ULSS 2 e ULSS 4 (verifica 22/11/2026); non c'è un elenco regionale completo." },
-        error = state.error ?: state.loaded?.error, loading = state.loading,
+        error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
         top = {
             InfoCard(null) {
                 Text("Guardia medica: chiama il 116117", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -351,7 +359,7 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
         },
         locating = locating, onManage = onManage, emptyWhat = "le farmacie",
         status = state.loaded?.let { "FVG: open data regionali (orari e turni), scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") + ". Veneto: anagrafe del Ministero della Salute; i turni solo per la provincia di Venezia (Ordine dei Farmacisti di Venezia)." },
-        error = state.error ?: state.loaded?.error, loading = state.loading,
+        error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
     ) { f -> FarmaciaCard(f, farmaciaStatus(f, now), f.dist(loc), f.id in favIds, { vm.favorites.toggle(Section.FARMACIE, f.id) }, context) }
 }
 
@@ -499,6 +507,10 @@ fun ChooseFavoritesScreen(
                 OsmMap(points, loc?.latitude, loc?.longitude, null,
                     onMarkerClick = { id -> items.firstOrNull { it.id == id }?.let(::toggle) },
                     onMapTap = {}, modifier = Modifier.fillMaxSize())
+                if (loading && items.isNotEmpty()) {
+                    Text("aggiornamento…", Modifier.align(Alignment.BottomCenter).padding(8.dp),
+                        style = MaterialTheme.typography.bodySmall)
+                }
                 lastAction?.let {
                     Text(it, Modifier.align(Alignment.TopCenter).padding(8.dp)
                         .background(MaterialTheme.colorScheme.inverseSurface, MaterialTheme.shapes.medium).padding(12.dp),

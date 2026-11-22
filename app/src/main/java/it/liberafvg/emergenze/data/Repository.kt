@@ -3,6 +3,10 @@ package it.liberafvg.emergenze.data
 import android.content.Context
 import it.liberafvg.emergenze.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
@@ -20,7 +24,7 @@ class Repository(private val context: Context) {
     private val corrections: String? by lazy {
         runCatching { context.assets.open("corrections.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
-    private val dir = File(context.cacheDir, "dati").apply { mkdirs() }
+    private val dir = DatiStore.apri(context.filesDir, context.cacheDir)
 
     companion object {
         const val URL_PS = "https://servizionline.sanita.fvg.it/tempiAttesaService/tempiAttesaPs"
@@ -52,31 +56,118 @@ class Repository(private val context: Context) {
         runCatching { context.assets.open("guardie_veneto.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
 
-    suspend fun ps(force: Boolean): Loaded<PsData> = withContext(Dispatchers.IO) {
-        val fvg = runCatching { load("ps.json", URL_PS, TTL_PS, TTL_PS, Parsers::parsePs) }
-        val veneto = runCatching { caricaPsVeneto(force) }
-        fondePs(fvg, veneto)
+    fun psLocale(): Loaded<PsData>? {
+        val fvg = DatiStore.leggi(File(dir, "ps.json"), TTL_PS, parse = Parsers::parsePs)
+        val veneto = DatiStore.leggi(File(dir, "ps_veneto.json"), VenetoPs.TTL_MS, parse = ::psDaCacheVeneto)
+        return fondePs(fvg, veneto).takeIf { it.data.list.isNotEmpty() }
     }
 
-    suspend fun farmacie(force: Boolean): Loaded<List<Farmacia>> = withContext(Dispatchers.IO) {
-        val fvg = runCatching {
-            load("farmacie.json", URL_FARMACIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, Parsers::parseFarmacie)
+    /**
+     * Aggiorna FVG e Veneto in parallelo. [onParziale] è chiamato quando una delle due fonti
+     * ha un risultato, così l'interfaccia può mostrare i dati già arrivati.
+     */
+    suspend fun psAggiorna(force: Boolean = false, onParziale: (Loaded<PsData>) -> Unit = {}): Loaded<PsData> =
+        withContext(Dispatchers.IO) {
+            val lock = Mutex()
+            var fvg = runCatching { DatiStore.leggi(File(dir, "ps.json"), TTL_PS, parse = Parsers::parsePs) }.getOrNull()
+            var veneto = runCatching { DatiStore.leggi(File(dir, "ps_veneto.json"), VenetoPs.TTL_MS, parse = ::psDaCacheVeneto) }.getOrNull()
+            suspend fun pubblica() {
+                val m = fondePs(fvg, veneto)
+                if (m.data.list.isNotEmpty()) onParziale(m)
+            }
+            coroutineScope {
+                launch {
+                    val r = runCatching { load("ps.json", URL_PS, TTL_PS, TTL_PS, Parsers::parsePs) }
+                    lock.withLock { fvg = r.getOrNull() ?: fvg }
+                    pubblica()
+                }
+                launch {
+                    val r = runCatching { caricaPsVeneto(force) }
+                    lock.withLock { veneto = r.getOrNull() ?: veneto }
+                    pubblica()
+                }
+            }
+            val out = fondePs(fvg, veneto)
+            if (out.data.list.isEmpty() && out.error != null) throw RuntimeException(out.error)
+            if (out.data.list.isEmpty()) throw RuntimeException("Impossibile aggiornare i Pronto Soccorso")
+            out
         }
-        val veneto = runCatching { caricaFarmacieVeneto(force) }
-        fondeListe(fvg, veneto)
+
+    fun farmacieLocale(): Loaded<List<Farmacia>>? {
+        val fvg = DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie)
+        val veneto = farmacieVenetoLocale()
+        return fondeListe(fvg, veneto).takeIf { it.data.isNotEmpty() }
     }
 
-    suspend fun guardie(force: Boolean): Loaded<List<GuardiaMedica>> = withContext(Dispatchers.IO) {
-        val fvg = runCatching {
-            load("guardie.json", URL_GUARDIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, {
-                Corrections.applyGuardie(Parsers.parseGuardie(it), corrections)
-            })
+    suspend fun farmacieAggiorna(force: Boolean = false, onParziale: (Loaded<List<Farmacia>>) -> Unit = {}): Loaded<List<Farmacia>> =
+        withContext(Dispatchers.IO) {
+            val lock = Mutex()
+            var fvg = DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie)
+            var veneto = farmacieVenetoLocale()
+            suspend fun pubblica() {
+                val m = fondeListe(fvg, veneto)
+                if (m.data.isNotEmpty()) onParziale(m)
+            }
+            coroutineScope {
+                launch {
+                    val r = runCatching {
+                        load("farmacie.json", URL_FARMACIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, Parsers::parseFarmacie)
+                    }
+                    lock.withLock { fvg = r.getOrNull() ?: fvg }
+                    pubblica()
+                }
+                launch {
+                    val r = runCatching { caricaFarmacieVeneto(force) }
+                    lock.withLock { veneto = r.getOrNull() ?: veneto }
+                    pubblica()
+                }
+            }
+            val out = fondeListe(fvg, veneto)
+            if (out.data.isEmpty() && out.error != null) throw RuntimeException(out.error)
+            if (out.data.isEmpty()) throw RuntimeException("Impossibile aggiornare le farmacie")
+            out
         }
-        val veneto = runCatching { Loaded(parseGuardieVenetoAsset(), System.currentTimeMillis(), false, null) }
-        fondeListe(fvg, veneto)
+
+    fun guardieLocale(): Loaded<List<GuardiaMedica>>? {
+        val fvg = DatiStore.leggi(File(dir, "guardie.json"), TTL_OPEN) {
+            Corrections.applyGuardie(Parsers.parseGuardie(it), corrections)
+        }
+        val veneto = Loaded(parseGuardieVenetoAsset(), System.currentTimeMillis(), false, null)
+            .takeIf { it.data.isNotEmpty() }
+        return fondeListe(fvg, veneto).takeIf { it.data.isNotEmpty() }
     }
 
-    suspend fun carburanti(force: Boolean): Loaded<CarburantiData> = withContext(Dispatchers.IO) {
+    suspend fun guardieAggiorna(force: Boolean = false, onParziale: (Loaded<List<GuardiaMedica>>) -> Unit = {}): Loaded<List<GuardiaMedica>> =
+        withContext(Dispatchers.IO) {
+            val veneto = Loaded(parseGuardieVenetoAsset(), System.currentTimeMillis(), false, null)
+                .takeIf { it.data.isNotEmpty() }
+            if (veneto != null) onParziale(fondeListe(null, veneto))
+            val fvg = runCatching {
+                load("guardie.json", URL_GUARDIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, {
+                    Corrections.applyGuardie(Parsers.parseGuardie(it), corrections)
+                })
+            }
+            val out = fondeListe(fvg.getOrNull(), veneto, fvg.exceptionOrNull()?.message)
+            if (out.data.isEmpty() && out.error != null) throw RuntimeException(out.error)
+            if (out.data.isEmpty()) throw RuntimeException("Impossibile aggiornare le guardie mediche")
+            out
+        }
+
+    fun carburantiLocale(): Loaded<CarburantiData>? {
+        val f = File(dir, "carburanti.json")
+        val now = System.currentTimeMillis()
+        val cached = DatiStore.leggi(f, TTL_CARB, now, MimitParser::fromJson) ?: return null
+        val fresca = CachePolicy.carburantiUsaCacheFresca(cached.data, cached.fetchedAt, now)
+        // Anche una cache incompleta o scaduta va mostrata subito; si ritenta il file ufficiale in seguito.
+        return cached.copy(stale = !fresca)
+    }
+
+    fun carburantiVaAggiornato(force: Boolean, locale: Loaded<CarburantiData>?): Boolean {
+        if (force || locale == null) return true
+        return !CachePolicy.carburantiUsaCacheFresca(locale.data, locale.fetchedAt, System.currentTimeMillis())
+    }
+
+    suspend fun carburantiAggiorna(force: Boolean = false): Loaded<CarburantiData> = withContext(Dispatchers.IO) {
         val f = File(dir, "carburanti.json")
         val now = System.currentTimeMillis()
         val cachedFile = f.takeIf { it.exists() && it.length() > 0L }
@@ -90,9 +181,6 @@ class Repository(private val context: Context) {
             Loaded(data, System.currentTimeMillis(), false, null)
         } catch (e: Exception) {
             val msg = "Impossibile aggiornare (${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""})"
-            // Se abbiamo già una cache (anche solo FVG), la mostriamo come non aggiornata
-            // e al prossimo avvio ritentiamo il CSV ufficiale. Non la sovrascriviamo
-            // con il fallback parziale, che coprirebbe solo il FVG.
             if (cached != null) {
                 return@withContext Loaded(cached.first, cached.second, true, msg)
             }
@@ -232,20 +320,41 @@ class Repository(private val context: Context) {
     private fun caricaPsVeneto(force: Boolean): Loaded<PsData> {
         val f = File(dir, "ps_veneto.json")
         val now = System.currentTimeMillis()
-        val cached = f.takeIf { it.exists() && it.length() > 0L }
-        if (!force && cached != null && now - cached.lastModified() < VenetoPs.TTL_MS) {
-            runCatching {
-                return Loaded(psDaCacheVeneto(cached.readText()), cached.lastModified(), false, null)
+        val cached = DatiStore.leggi(f, VenetoPs.TTL_MS, now, ::psDaCacheVeneto)
+        if (!force && cached != null && !cached.stale) return cached
+        try {
+            val (list, aggiornato) = scaricaPsVeneto()
+            if (list.isEmpty()) throw RuntimeException("Nessun Pronto Soccorso nel portale del Veneto")
+            val payload = psACacheVeneto(list, aggiornato)
+            val tmp = File(dir, "ps_veneto.json.tmp")
+            tmp.writeText(payload)
+            if (f.exists()) f.delete()
+            tmp.renameTo(f)
+            return Loaded(PsData(null, list, aggiornato), System.currentTimeMillis(), false, null)
+        } catch (e: Exception) {
+            val msg = "Pronto Soccorso Veneto: ${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""}"
+            if (cached != null) return cached.copy(stale = true, error = msg)
+            throw RuntimeException(msg, e)
+        }
+    }
+
+    private fun farmacieVenetoLocale(): Loaded<List<Farmacia>>? {
+        val cache = File(dir, "farmacie_veneto.json")
+        val now = System.currentTimeMillis()
+        val anagCache = DatiStore.leggi(cache, VenetoFarmacie.TTL_ANAGRAFE_MS, now, VenetoFarmacie::fromCacheJson)
+        val anag = when {
+            anagCache != null -> anagCache
+            else -> {
+                val asset = farmacieVenetoAsset ?: return null
+                Loaded(VenetoFarmacie.fromCacheJson(asset), 0L, true, null)
             }
         }
-        val (list, aggiornato) = scaricaPsVeneto()
-        if (list.isEmpty()) throw RuntimeException("Nessun Pronto Soccorso nel portale del Veneto")
-        val payload = psACacheVeneto(list, aggiornato)
-        val tmp = File(dir, "ps_veneto.json.tmp")
-        tmp.writeText(payload)
-        if (f.exists()) f.delete()
-        tmp.renameTo(f)
-        return Loaded(PsData(null, list, aggiornato), System.currentTimeMillis(), false, null)
+        val turniFile = File(dir, "turni_venezia.json")
+        val turni = DatiStore.leggi(turniFile, VenetoFarmacie.TTL_TURNI_MS, now, VenetoFarmacie::parseTurni)
+        val list = if (turni != null) VenetoFarmacie.applicaTurni(anag.data, turni.data) else anag.data
+        if (list.isEmpty()) return null
+        val stale = anag.stale || (turni?.stale == true)
+        return Loaded(list, maxOf(anag.fetchedAt, turni?.fetchedAt ?: 0L), stale, anag.error)
     }
 
     private fun scaricaPsVeneto(): Pair<List<ProntoSoccorso>, Long?> {
@@ -343,10 +452,8 @@ class Repository(private val context: Context) {
     private fun anagrafeVeneto(force: Boolean): Loaded<List<Farmacia>> {
         val f = File(dir, "farmacie_veneto.json")
         val now = System.currentTimeMillis()
-        val cached = f.takeIf { it.exists() && it.length() > 0L }
-        if (!force && cached != null && now - cached.lastModified() < VenetoFarmacie.TTL_ANAGRAFE_MS) {
-            runCatching { return Loaded(VenetoFarmacie.fromCacheJson(cached.readText()), cached.lastModified(), false, null) }
-        }
+        val cached = DatiStore.leggi(f, VenetoFarmacie.TTL_ANAGRAFE_MS, now, VenetoFarmacie::fromCacheJson)
+        if (!force && cached != null && !cached.stale) return cached
         try {
             val cat = download(VenetoFarmacie.CATALOGO, accept = "text/html,application/xhtml+xml,*/*", readTimeout = 30_000)
                 .toString(Charsets.UTF_8)
@@ -364,15 +471,9 @@ class Repository(private val context: Context) {
             return Loaded(list, System.currentTimeMillis(), false, null)
         } catch (e: Exception) {
             val msg = "Anagrafe farmacie Veneto: ${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""}"
-            if (cached != null) {
-                runCatching {
-                    return Loaded(VenetoFarmacie.fromCacheJson(cached.readText()), cached.lastModified(), true, msg)
-                }
-            }
+            if (cached != null) return cached.copy(stale = true, error = msg)
             val asset = farmacieVenetoAsset
-            if (asset != null) {
-                return Loaded(VenetoFarmacie.fromCacheJson(asset), 0L, true, msg)
-            }
+            if (asset != null) return Loaded(VenetoFarmacie.fromCacheJson(asset), 0L, true, msg)
             throw RuntimeException(msg, e)
         }
     }
@@ -381,21 +482,24 @@ class Repository(private val context: Context) {
         val f = File(dir, "turni_venezia.json")
         val now = System.currentTimeMillis()
         val cached = f.takeIf { it.exists() && it.length() > 0L }
-        if (!force && cached != null && now - cached.lastModified() < VenetoFarmacie.TTL_TURNI_MS) {
-            val parsed = runCatching { VenetoFarmacie.parseTurni(cached.readText()) }.getOrNull()
-            if (parsed != null && (parsed.to == null || !LocalDate.now(ZoneId.of("Europe/Rome")).isAfter(parsed.to))) {
-                return parsed
-            }
+        val parsedCache = cached?.let { runCatching { VenetoFarmacie.parseTurni(it.readText()) }.getOrNull() }
+        val cacheOk = parsedCache != null &&
+            now - (cached?.lastModified() ?: 0L) < VenetoFarmacie.TTL_TURNI_MS &&
+            (parsedCache.to == null || !LocalDate.now(ZoneId.of("Europe/Rome")).isAfter(parsedCache.to))
+        if (!force && cacheOk) return parsedCache
+        try {
+            val sess = sessioneGet(VenetoFarmacie.PAGINA_TURNI, "text/html,application/xhtml+xml,*/*")
+            val href = VenetoFarmacie.hrefExportJson(sess.body) ?: throw RuntimeException("Pagina turni Venezia senza export JSON")
+            val exp = sessioneGet(href, "application/json,text/plain,*/*", sess.cookies)
+            val parsed = VenetoFarmacie.parseTurni(exp.body)
+            val tmp = File(dir, "turni_venezia.json.tmp")
+            tmp.writeText(exp.body)
+            if (f.exists()) f.delete()
+            tmp.renameTo(f)
+            return parsed
+        } catch (_: Exception) {
+            return parsedCache
         }
-        val sess = sessioneGet(VenetoFarmacie.PAGINA_TURNI, "text/html,application/xhtml+xml,*/*")
-        val href = VenetoFarmacie.hrefExportJson(sess.body) ?: throw RuntimeException("Pagina turni Venezia senza export JSON")
-        val exp = sessioneGet(href, "application/json,text/plain,*/*", sess.cookies)
-        val parsed = VenetoFarmacie.parseTurni(exp.body)
-        val tmp = File(dir, "turni_venezia.json.tmp")
-        tmp.writeText(exp.body)
-        if (f.exists()) f.delete()
-        tmp.renameTo(f)
-        return parsed
     }
 
     private data class Sessione(val body: String, val cookies: List<String>)
@@ -459,42 +563,16 @@ class Repository(private val context: Context) {
         }
     }
 
-    private fun fondePs(
-        fvg: Result<Loaded<PsData>>,
-        veneto: Result<Loaded<PsData>>,
-    ): Loaded<PsData> {
-        val a = fvg.getOrNull()
-        val b = veneto.getOrNull()
-        if (a == null && b == null) {
-            throw RuntimeException(fvg.exceptionOrNull()?.message ?: veneto.exceptionOrNull()?.message ?: "Impossibile aggiornare")
-        }
+    private fun fondePs(a: Loaded<PsData>?, b: Loaded<PsData>?, extraError: String? = null): Loaded<PsData> {
         val list = (a?.data?.list.orEmpty()) + (b?.data?.list.orEmpty())
-        val err = listOfNotNull(
-            a?.error,
-            b?.error,
-            fvg.exceptionOrNull()?.let { "Pronto Soccorso FVG: ${it.message ?: it.javaClass.simpleName}" },
-            veneto.exceptionOrNull()?.let { "Pronto Soccorso Veneto: ${it.message ?: it.javaClass.simpleName}" },
-        ).joinToString(" · ").ifBlank { null }
+        val err = listOfNotNull(a?.error, b?.error, extraError).joinToString(" · ").ifBlank { null }
         val fetched = listOfNotNull(a?.fetchedAt, b?.fetchedAt).maxOrNull() ?: System.currentTimeMillis()
         val stale = (a?.stale == true) || (b?.stale == true) || a == null || b == null
         return Loaded(PsData(a?.data?.updatedEpochMs, list, b?.data?.venetoUpdatedEpochMs ?: b?.fetchedAt), fetched, stale, err)
     }
 
-    private fun <T> fondeListe(
-        aR: Result<Loaded<List<T>>>,
-        bR: Result<Loaded<List<T>>>,
-    ): Loaded<List<T>> {
-        val a = aR.getOrNull()
-        val b = bR.getOrNull()
-        if (a == null && b == null) {
-            throw RuntimeException(aR.exceptionOrNull()?.message ?: bR.exceptionOrNull()?.message ?: "Impossibile aggiornare")
-        }
-        val err = listOfNotNull(
-            a?.error,
-            b?.error,
-            aR.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName },
-            bR.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName },
-        ).joinToString(" · ").ifBlank { null }
+    private fun <T> fondeListe(a: Loaded<List<T>>?, b: Loaded<List<T>>?, extraError: String? = null): Loaded<List<T>> {
+        val err = listOfNotNull(a?.error, b?.error, extraError).joinToString(" · ").ifBlank { null }
         val fetched = listOfNotNull(a?.fetchedAt, b?.fetchedAt).maxOrNull() ?: System.currentTimeMillis()
         val stale = (a?.stale == true) || (b?.stale == true) || a == null || b == null
         return Loaded((a?.data.orEmpty()) + (b?.data.orEmpty()), fetched, stale, err)

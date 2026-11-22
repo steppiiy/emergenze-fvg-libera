@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+- All'apertura i preferiti e le liste usano subito i dati già salvati sul telefono, poi si aggiornano in sottofondo (comparirà una piccola scritta «aggiornamento…»). Se il download fallisce restano i dati precedenti.
+- I Pronto Soccorso del Friuli e del Veneto si aggiornano in parallelo: uno non fa più aspettare l'altro.
+- Le farmacie del Veneto partono dall'istantanea inclusa nell'app, senza aspettare il file nazionale del Ministero.
+- I dati scaricati stanno in una cartella che Android non svuota per fare spazio (non più insieme alle tile della mappa). Se c'era una cache nella vecchia posizione, viene spostata tenendo la data di aggiornamento.
+- L'aggiornamento giornaliero delle colonnine OSM parte quando si apre la sezione Carburante, così non ritarda i preferiti della Sanità.
+- Test sulla migrazione della cache, sull'uso dell'istantanea delle farmacie venete e sui testi «Caricamento…» / «aggiornamento…».
+
 ## 0.3.0
 - La sezione **Sanità** include anche il **Veneto**, accanto al Friuli Venezia Giulia, nelle stesse liste, mappe e preferiti.
 - **Pronto Soccorso Veneto:** dati del portale regionale «Situazione nei Pronto Soccorso» (senza login). Per ogni sede si vedono le persone in attesa e in trattamento, divise in cinque colori (rosso, arancione, giallo, verde, bianco). Il Veneto **non pubblica i minuti di attesa**: l'app non li inventa e non mostra «attesa media». Fonte citata, con l'avvertenza già presente. I punti di primo intervento stagionali (Caorle, Bibione, Cavallino e, se comparissero, anche Malcesine, Auronzo, Lonigo) sono indicati come «stagionale»; si mostrano solo se il portale li elenca. Alcuni ospedali possono mancare se assenti dal portale ufficiale (es. Legnago, Montagnana, Schiavonia al momento della ricerca). Aggiornamento al massimo ogni 15 minuti.

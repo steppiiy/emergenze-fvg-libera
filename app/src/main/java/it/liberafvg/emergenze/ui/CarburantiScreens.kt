@@ -149,7 +149,7 @@ fun CarburantiMain(
     val qrPresente by vm.qrPresente.collectAsStateWithLifecycle()
     val qrErrore by vm.qrErrore.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LaunchedEffect(Unit) { vm.loadCarburanti() }
+    LaunchedEffect(Unit) { vm.caricaOsmLocale(); vm.loadCarburanti(); vm.aggiornaOsmSeNuovoGiorno() }
 
     val fuel = veicolo ?: return
     val comune = vm.comuneResidenza()
@@ -272,11 +272,25 @@ fun CarburantiMain(
                                 onDettagli = { dettagliId = nid }, context = context, compatta = true)
                         }
                     }
-                    item { Text("I tuoi preferiti", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                    item {
+                        Column {
+                            Text("I tuoi preferiti", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            if (it.liberafvg.emergenze.data.Caricamento.inAggiornamento(state.loading, state.loaded != null) ||
+                                it.liberafvg.emergenze.data.Caricamento.inAggiornamento(osmState.loading, osmState.loaded != null)
+                            ) {
+                                Text("aggiornamento…", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
                     if (favImpianti.isEmpty() && favOsm.isEmpty()) {
                         item {
+                            val haDati = state.loaded != null || osmState.loaded != null
+                            val attesa = it.liberafvg.emergenze.data.Caricamento.attesaIniziale(
+                                state.loading || osmState.loading,
+                                haDati,
+                            )
                             Text(
-                                if (state.loading || osmState.loading) "Caricamento…"
+                                if (attesa) "Caricamento…"
                                 else "Non hai ancora preferiti. Apri la Mappa, tocca un punto e aggiungilo.",
                                 style = MaterialTheme.typography.bodyLarge,
                             )

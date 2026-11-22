@@ -5,6 +5,7 @@ import android.location.Location
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import android.net.Uri
+import it.liberafvg.emergenze.data.Caricamento
 import it.liberafvg.emergenze.data.CarburantiData
 import it.liberafvg.emergenze.data.ComuneResidenza
 import it.liberafvg.emergenze.data.OsmRicarica
@@ -55,19 +56,43 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val manualComune = MutableStateFlow<String?>(null)
     private var cancelSearch: LocationHelper.Cancel? = null
 
-    fun loadPs(force: Boolean = false) = load(ps) { repo.ps(force) }
-    fun loadFarmacie(force: Boolean = false) = load(farmacie) { repo.farmacie(force) }
-    fun loadGuardie(force: Boolean = false) = load(guardie) { repo.guardie(force) }
-    fun loadCarburanti(force: Boolean = false) = load(carburanti) { repo.carburanti(force) }
+    fun loadPs(force: Boolean = false) = loadSWR(ps, { repo.psLocale() }, { repo.psAggiorna(force, it) }, force)
+    fun loadFarmacie(force: Boolean = false) = loadSWR(farmacie, { repo.farmacieLocale() }, { repo.farmacieAggiorna(force, it) }, force)
+    fun loadGuardie(force: Boolean = false) = loadSWR(guardie, { repo.guardieLocale() }, { repo.guardieAggiorna(force, it) }, force)
+    fun loadCarburanti(force: Boolean = false) = loadSWR(
+        carburanti,
+        { repo.carburantiLocale() },
+        { repo.carburantiAggiorna(force) },
+        force,
+        serve = { loc -> repo.carburantiVaAggiornato(force, loc) },
+    )
 
-    /** Carica l'istantanea OSM (cache o file incluso) e, se è il primo avvio del giorno, prova un aggiornamento. */
-    fun aggiornaOsmSeNuovoGiorno() {
-        if (osm.value.loading) return
-        osm.value = osm.value.copy(loading = true)
+    /** Solo i punti OSM già in memoria (cache o file incluso), senza chiamare Overpass. */
+    fun caricaOsmLocale() {
+        if (osm.value.loaded != null || osm.value.loading) return
         viewModelScope.launch {
             try {
                 val locale = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { repo.osmDaAssetOCache() }
-                osm.value = UiState(false, Loaded(locale, System.currentTimeMillis(), false, null), null)
+                if (osm.value.loaded == null) {
+                    osm.value = UiState(false, Loaded(locale, System.currentTimeMillis(), false, null), null)
+                }
+            } catch (e: Exception) {
+                osm.value = osm.value.copy(loading = false, error = e.message)
+            }
+        }
+    }
+
+    /**
+     * Al primo avvio del giorno aggiorna Overpass in sottofondo.
+     * Se i punti sono già visibili non mostra «Caricamento…».
+     */
+    fun aggiornaOsmSeNuovoGiorno() {
+        viewModelScope.launch {
+            try {
+                val locale = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { repo.osmDaAssetOCache() }
+                if (osm.value.loaded == null) {
+                    osm.value = UiState(false, Loaded(locale, System.currentTimeMillis(), false, null), null)
+                }
                 val oggi = OsmRicarica.oggiRoma()
                 val last = settings.osmUltimoTentativo()
                 val (data, tent) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -104,12 +129,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         qrErrore.value = null
     }
 
-    private fun <T> load(flow: MutableStateFlow<UiState<T>>, block: suspend () -> Loaded<T>) {
+    /**
+     * Mostra subito i dati già in memoria, poi aggiorna in sottofondo se sono scaduti
+     * o se manca una fonte. [loading] è vero solo mentre un aggiornamento è in corso;
+     * se [loaded] è già valorizzato l'interfaccia mostra «aggiornamento…» e non nasconde la lista.
+     */
+    private fun <T> loadSWR(
+        flow: MutableStateFlow<UiState<T>>,
+        locale: () -> Loaded<T>?,
+        aggiorna: suspend ((Loaded<T>) -> Unit) -> Loaded<T>,
+        force: Boolean,
+        serve: (Loaded<T>?) -> Boolean = { Caricamento.serveAggiornare(force, it) },
+    ) {
         if (flow.value.loading) return
-        flow.value = flow.value.copy(loading = true)
         viewModelScope.launch {
+            val subito = try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { locale() }
+            } catch (_: Exception) { null }
+            val need = serve(subito)
+            if (subito != null) {
+                flow.value = UiState(loading = need, loaded = subito, error = subito.error)
+            } else {
+                flow.value = UiState(loading = true, loaded = flow.value.loaded, error = null)
+            }
+            if (!need) return@launch
             flow.value = try {
-                UiState(false, block(), null)
+                val nuovo = aggiorna { parziale ->
+                    flow.value = UiState(loading = true, loaded = parziale, error = parziale.error)
+                }
+                UiState(false, nuovo, nuovo.error)
             } catch (e: Exception) {
                 flow.value.copy(loading = false, error = e.message ?: "Errore di rete")
             }

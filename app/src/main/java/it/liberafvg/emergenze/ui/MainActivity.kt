@@ -53,7 +53,7 @@ fun Root(vm: MainViewModel = viewModel()) {
         var area by rememberSaveable { mutableStateOf("sanita") }
         var settings by rememberSaveable { mutableStateOf(false) }
         val loc = rememberLocationRequest(vm)
-        LaunchedEffect(Unit) { vm.aggiornaOsmSeNuovoGiorno() }
+        LaunchedEffect(Unit) { vm.caricaOsmLocale() }
         when {
             settings -> SettingsScreen(vm, onClose = { settings = false }, onHome = { settings = false; home = true })
             home -> HomeScreen(
@@ -122,7 +122,7 @@ fun LocationPickerHost(vm: MainViewModel, loc: LocationRequestState) {
     val comuni = remember(farmState.loaded, carbState.loaded) { vm.comuni() }
     ComunePickerDialog(
         comuni,
-        farmState.loading || carbState.loading,
+        (farmState.loading && farmState.loaded == null) || (carbState.loading && carbState.loaded == null),
         onPick = { c ->
             loc.setShowPicker(false)
             vm.setManualComune(c)
