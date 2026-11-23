@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- L'app si chiama **Utilità FVG** (prima «Emergenze FVG Libera»). Stesso pacchetto e stessa firma: si installa sopra la versione precedente senza perdere preferiti e QR. Nuova icona (aquila del Friuli Venezia Giulia).
+- Nella schermata iniziale c'è un pulsante **QR Carburante**, che apre direttamente il QR dello sconto salvato sul telefono (o chiede di sceglierne uno screenshot, come prima).
+- La sezione **Carburante** si chiama ora **Distributori** e ha solo **Lista** e **Mappa**. Il QR non è più in quella sezione.
+
 ## 0.3.1
 - All'apertura i preferiti e le liste usano subito i dati già salvati sul telefono, poi si aggiornano in sottofondo (comparirà una piccola scritta «aggiornamento…»). Se il download fallisce restano i dati precedenti.
 - I Pronto Soccorso del Friuli e del Veneto si aggiornano in parallelo: uno non fa più aspettare l'altro.

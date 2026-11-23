@@ -30,14 +30,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun HomeScreen(onSanita: () -> Unit, onCarburante: () -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(onSanita: () -> Unit, onDistributori: () -> Unit, onQr: () -> Unit, onSettings: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Emergenze FVG Libera", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                Text("Utilità FVG", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(end = 8.dp))
                 IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Impostazioni") }
             }
             Text(
@@ -52,10 +52,17 @@ fun HomeScreen(onSanita: () -> Unit, onCarburante: () -> Unit, onSettings: () ->
                 content = MaterialTheme.colorScheme.onPrimary,
             )
             SezioneCard(
-                titolo = "Carburante",
-                descrizione = "Prezzi dei distributori in FVG e in Veneto, sconto regionale indicativo e il tuo QR.",
-                onClick = onCarburante,
+                titolo = "Distributori",
+                descrizione = "Prezzi dei distributori in FVG e in Veneto, e lo sconto regionale indicativo.",
+                onClick = onDistributori,
                 container = Color(0xFF0D47A1),
+                content = Color.White,
+            )
+            SezioneCard(
+                titolo = "QR Carburante",
+                descrizione = "Mostra il QR dello sconto regionale salvato su questo telefono.",
+                onClick = onQr,
+                container = Color(0xFF2B69A9),
                 content = Color.White,
             )
         }
@@ -72,7 +79,7 @@ private fun SezioneCard(
 ) {
     ElevatedCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).semantics { role = Role.Button },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp).semantics { role = Role.Button },
         colors = CardDefaults.elevatedCardColors(containerColor = container, contentColor = content),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

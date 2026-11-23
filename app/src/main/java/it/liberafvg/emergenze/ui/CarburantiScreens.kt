@@ -1,13 +1,5 @@
 package it.liberafvg.emergenze.ui
 
-import android.app.Activity
-import android.graphics.BitmapFactory
-import android.view.WindowManager
-import android.widget.ImageView
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -34,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -42,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,14 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.liberafvg.emergenze.data.CarburanteVeicolo
 import it.liberafvg.emergenze.data.Favorites
@@ -146,8 +131,6 @@ fun CarburantiMain(
     val favs by vm.favorites.state.collectAsStateWithLifecycle()
     val veicolo by vm.settings.veicolo.collectAsStateWithLifecycle()
     val ibrido by vm.settings.ibrido.collectAsStateWithLifecycle()
-    val qrPresente by vm.qrPresente.collectAsStateWithLifecycle()
-    val qrErrore by vm.qrErrore.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.caricaOsmLocale(); vm.loadCarburanti(); vm.aggiornaOsmSeNuovoGiorno() }
 
@@ -159,24 +142,11 @@ fun CarburantiMain(
     val osmPunti = osmData?.punti.orEmpty().filter { it.serve(fuel) }
     val impianti = state.loaded?.data?.impianti.orEmpty().filter { FiltriCarburante.vende(it, fuel) }
 
-    var tab by rememberSaveable { mutableStateOf(0) } // 0 lista, 1 mappa, 2 qr
+    var tab by rememberSaveable { mutableStateOf(0) } // 0 lista, 1 mappa
     var nearestId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var dettagliId by rememberSaveable { mutableStateOf<String?>(null) }
-    var mostraQr by rememberSaveable { mutableStateOf(false) }
     var mostraPerche by rememberSaveable { mutableStateOf(false) }
-
-    val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) vm.importQr(uri)
-    }
-    val getContent = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) vm.importQr(uri)
-    }
-    fun scegliQr() {
-        if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context)) {
-            pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        } else getContent.launch("image/*")
-    }
 
     fun distOf(id: String): Double? {
         val p = loc ?: return null
@@ -195,21 +165,17 @@ fun CarburantiMain(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Carburante", fontWeight = FontWeight.Bold) },
+                title = { Text("Distributori", fontWeight = FontWeight.Bold) },
                 navigationIcon = { IconButton(onClick = onHome) { Icon(Icons.Filled.Home, "Torna alla schermata iniziale") } },
                 actions = { IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Impostazioni") } },
             )
         },
         bottomBar = {
             NavigationBar {
-                NavigationBarItem(selected = tab == 0, onClick = { tab = 0; mostraQr = false },
+                NavigationBarItem(selected = tab == 0, onClick = { tab = 0 },
                     icon = { Icon(Icons.Filled.List, null) }, label = { Text("Lista") })
-                NavigationBarItem(selected = tab == 1, onClick = { tab = 1; mostraQr = false },
+                NavigationBarItem(selected = tab == 1, onClick = { tab = 1 },
                     icon = { Icon(Icons.Filled.Place, null) }, label = { Text("Mappa") })
-                NavigationBarItem(selected = tab == 2, onClick = {
-                    tab = 2
-                    if (qrPresente) mostraQr = true
-                }, icon = { Icon(Icons.Filled.Star, null) }, label = { Text("Mostra QR") })
             }
         },
     ) { pad ->
@@ -364,18 +330,6 @@ fun CarburantiMain(
                         }
                     }
                 }
-            } else {
-                Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Buono sconto (QR)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    if (qrPresente) {
-                        Text("Il QR è salvato su questo telefono. L'app ufficiale della Regione resta il riferimento.", style = MaterialTheme.typography.bodyLarge)
-                        ActionButton("Mostra il QR a schermo intero", { mostraQr = true })
-                    } else {
-                        Text("Non hai ancora un QR. Scegli lo screenshot di quello dell'app ufficiale: verrà salvato solo qui.", style = MaterialTheme.typography.bodyLarge)
-                        ActionButton("Scegli lo screenshot del QR", { scegliQr() })
-                    }
-                    if (qrErrore != null) Text("⚠ $qrErrore", color = MaterialTheme.colorScheme.error)
-                }
             }
         }
     }
@@ -400,11 +354,6 @@ fun CarburantiMain(
             title = { Text("Sconto regionale") },
             text = { Text(AVVISO_ADERENTI_LUNGO, style = MaterialTheme.typography.bodyLarge) },
         )
-    }
-    if (mostraQr) {
-        val f = vm.qrStore.file()
-        if (f != null) QrSchermoIntero(f.absolutePath) { mostraQr = false; if (tab == 2) { /* resta sulla scheda QR */ } }
-        else mostraQr = false
     }
 }
 
@@ -516,33 +465,6 @@ private fun PuntoCard(
                     ActionRow(phone = null, lat = os.lat, lon = os.lon, label = os.titolo, context = context)
                 }
                 ActionButton(if (fav) "Togli dai preferiti" else "Aggiungi ai preferiti", onFav, icon = Icons.Filled.Star, outlined = true)
-            }
-        }
-    }
-}
-
-@Composable
-private fun QrSchermoIntero(percorso: String, onClose: () -> Unit) {
-    val view = LocalView.current
-    val activity = view.context as? Activity
-    DisposableEffect(Unit) {
-        val w = activity?.window
-        val old = w?.attributes?.screenBrightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-        if (w != null) w.attributes = w.attributes.apply { screenBrightness = 1f }
-        onDispose { if (w != null) w.attributes = w.attributes.apply { screenBrightness = old } }
-    }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(Color.White).systemBarsPadding()) {
-            AndroidView(factory = { ctx ->
-                ImageView(ctx).apply {
-                    adjustViewBounds = true
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setImageBitmap(BitmapFactory.decodeFile(percorso))
-                    contentDescription = "QR dello sconto regionale"
-                }
-            }, modifier = Modifier.fillMaxSize().padding(16.dp))
-            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = "Chiudi", tint = Color.Black)
             }
         }
     }

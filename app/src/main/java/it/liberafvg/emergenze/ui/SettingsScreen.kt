@@ -160,7 +160,7 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
 
             Text("Informazioni", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "App non ufficiale, senza tracker. I dati sono indicativi. In caso di emergenza chiama il 112.",
+                "Utilità FVG. App non ufficiale, senza tracker. I dati sono indicativi. In caso di emergenza chiama il 112.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text("Versione ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)

@@ -36,7 +36,7 @@ class Repository(private val context: Context) {
         /** Open data aggiornati una volta al giorno (01:00): cache 6 ore, aggiornamento manuale dopo 1 min. */
         const val TTL_OPEN = 6 * 60 * 60 * 1000L
         const val MIN_OPEN = 60 * 1000L
-        const val USER_AGENT = "EmergenzeFVGLibera/${BuildConfig.VERSION_NAME} (Android; app open source non ufficiale)"
+        const val USER_AGENT = "UtilitaFVG/${BuildConfig.VERSION_NAME} (Android; app open source non ufficiale)"
 
         const val URL_ANAGRAFICA = "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"
         const val URL_PREZZI = "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"

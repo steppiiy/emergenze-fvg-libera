@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "EmergenzeFVGLibera"
+rootProject.name = "UtilitaFVG"
 include(":app")

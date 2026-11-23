@@ -36,7 +36,7 @@ fun InfoScreen(vm: MainViewModel) {
             "Non sostituiscono le indicazioni del personale sanitario. Il codice colore viene assegnato al triage " +
             "in base alla gravità; i tempi di attesa possono cambiare rapidamente.")
         Text("App non ufficiale", fontWeight = FontWeight.Bold)
-        Text("Questa è un'app open source indipendente, non affiliata né approvata da Regione Friuli Venezia Giulia, " +
+        Text("Utilità FVG è un'app open source indipendente, non affiliata né approvata da Regione Friuli Venezia Giulia, " +
             "Insiel S.p.A. o dalle Aziende sanitarie.")
         Text("Privacy", fontWeight = FontWeight.Bold)
         Text("• Nessun tracker, nessuna pubblicità, nessuna statistica d'uso, nessun crash reporting, nessun account.\n" +

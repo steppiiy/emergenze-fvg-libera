@@ -58,13 +58,15 @@ fun Root(vm: MainViewModel = viewModel()) {
             settings -> SettingsScreen(vm, onClose = { settings = false }, onHome = { settings = false; home = true })
             home -> HomeScreen(
                 onSanita = { area = "sanita"; home = false },
-                onCarburante = { area = "carburante"; home = false },
+                onDistributori = { area = "distributori"; home = false },
+                onQr = { area = "qr"; home = false },
                 onSettings = { settings = true },
             )
-            area == "carburante" -> {
+            area == "distributori" -> {
                 LocationPickerHost(vm, loc)
                 CarburantiRoot(vm, loc, onHome = { home = true }, onSettings = { settings = true })
             }
+            area == "qr" -> QrCarburanteScreen(vm, onHome = { home = true }, onSettings = { settings = true })
             else -> {
                 val onboarded by vm.settings.onboardingDone.collectAsStateWithLifecycle()
                 if (!onboarded) OnboardingScreen(vm) { vm.settings.setOnboardingDone(true) }

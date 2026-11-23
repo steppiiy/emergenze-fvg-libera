@@ -41,7 +41,7 @@ area["ISO3166-2"="IT-34"]->.veneto;
 out center tags;
 OQ
 
-UA="EmergenzeFVGLibera/dev (open-source; aggiorna_osm.sh)"
+UA="UtilitaFVG/dev (open-source; aggiorna_osm.sh)"
 OK=0
 for URL in \
   "https://overpass.openstreetmap.fr/api/interpreter" \

@@ -445,7 +445,7 @@ private val sectionNames = mapOf(
     Section.PS to Triple("Pronto Soccorso", "i Pronto Soccorso", "Pronto Soccorso"),
     Section.GUARDIE to Triple("Guardia medica", "le sedi di guardia medica", "sede"),
     Section.FARMACIE to Triple("Farmacie", "le farmacie", "farmacia"),
-    Section.CARBURANTI to Triple("Carburante", "i distributori", "distributore"),
+    Section.CARBURANTI to Triple("Distributori", "i distributori", "distributore"),
 )
 
 /**

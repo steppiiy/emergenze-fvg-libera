@@ -1,16 +1,19 @@
-# Emergenze FVG Libera
+# Utilità FVG
 
-App Android **libera e senza tracker** che, al primo schermo, lascia scegliere tra due sezioni per il Friuli Venezia Giulia e il Veneto:
+In precedenza si chiamava Emergenze FVG Libera. Il pacchetto Android resta `it.liberafvg.emergenze`, così gli aggiornamenti si installano sopra senza perdere preferiti e QR.
+
+App Android **libera e senza tracker** che, al primo schermo, lascia scegliere tra tre sezioni per il Friuli Venezia Giulia e il Veneto:
 
 - **Sanità** (Friuli Venezia Giulia e Veneto)
   - **Pronto Soccorso** – pazienti in attesa e in trattamento per codice colore. In FVG i colori sono rosso, arancione, azzurro, verde, bianco, con attesa media in minuti. In Veneto i colori sono rosso, arancione, giallo, verde, bianco e **non ci sono i minuti di attesa** (il portale regionale non li pubblica). I punti di primo intervento stagionali, se presenti nel portale, sono indicati come «stagionale».
   - **Guardia medica** (continuità assistenziale) – in FVG le sedi open data (con correzioni da avvisi ufficiali e i nuovi ambulatori diurni); in Veneto un elenco curato delle sedi ULSS 2 e ULSS 4. Orari, comuni serviti, stima "attiva ora", chiamata al **116117**.
   - **Farmacie** – in FVG orari e turni; in Veneto l'elenco ministeriale, con i turni solo per la provincia di Venezia.
-- **Carburante** – prezzi dei distributori in FVG e in Veneto (open data MIMIT), prezzo indicativo con lo sconto regionale (solo FVG) e spazio per lo screenshot del QR dell'app ufficiale.
+- **Distributori** – prezzi dei distributori in FVG e in Veneto (open data MIMIT) e prezzo indicativo con lo sconto regionale (solo FVG).
+- **QR Carburante** – mostra il QR dello sconto regionale salvato su questo telefono (screenshot dell'app ufficiale).
 
 ### Come si usa
 
-All'apertura si sceglie **Sanità** o **Carburante**. Il pulsante Home in alto a sinistra riporta sempre a questa scelta.
+All'apertura si sceglie **Sanità**, **Distributori** o **QR Carburante**. Il pulsante Home in alto a sinistra riporta sempre a questa scelta.
 
 Nella sezione **Sanità**, al **primo ingresso** l'app mostra la mappa e chiede quali **Pronto Soccorso** aggiungere ai preferiti (tocco sul segnaposto, che diventa giallo; in alternativa un **elenco** cercabile per comune), poi, facoltativamente, guardie mediche e farmacie. Da lì in poi ogni sotto-sezione si apre sulla **lista dei preferiti**:
 
@@ -19,12 +22,12 @@ Nella sezione **Sanità**, al **primo ingresso** l'app mostra la mappa e chiede 
 - **Trova il … più vicino** (Pronto Soccorso; sede di guardia medica attiva ora; farmacia aperta ora, oppure la più vicina se gli orari non sono noti) con il pulsante per aggiungerlo ai preferiti;
 - **Aggiungi o togli dalla mappa** riapre la scelta dei preferiti; **Chiama 112** sempre in alto.
 
-Nella sezione **Carburante**, al primo ingresso si scelgono il **comune di residenza** in FVG (oppure «Non risiedo in Friuli Venezia Giulia») e il **carburante del veicolo** (una volta sola; poi si cambiano dalle **Impostazioni**, l'ingranaggio in alto). La sezione ha tre pulsanti in basso: **Lista**, **Mappa** e **Mostra QR**.
+Nella sezione **Distributori**, al primo ingresso si scelgono il **comune di residenza** in FVG (oppure «Non risiedo in Friuli Venezia Giulia») e il **carburante del veicolo** (una volta sola; poi si cambiano dalle **Impostazioni**, l'ingranaggio in alto). La sezione ha due pulsanti in basso: **Lista** e **Mappa**.
 
 - nella lista ogni preferito mostra nome, distanza in linea d'aria e il **prezzo del tuo carburante** in grande (self, oppure servito). Se lo sconto si applica (residenza in FVG e distributore in FVG), il prezzo scontato è quello in evidenza, con sotto «senza sconto …» e la dicitura «indicativo». Nei distributori del Veneto, o se non si vive in FVG, resta il prezzo normale. Al tocco si vedono solo i prezzi realmente presenti e la provincia;
 - la mappa mostra solo i punti che vendono il tuo carburante, con il prezzo sul segnaposto (quello scontato, se si applica; le etichette spariscono se sei molto allontanato, e i segnaposto fuori dalla zona visibile non vengono disegnati);
 - l'avviso sullo sconto è una riga breve, con **Perché?** per i dettagli;
-- **Mostra QR** apre a schermo intero il QR salvato, oppure chiede di sceglierne uno se ancora non c'è. Lo screenshot dell'app ufficiale si sceglie con il selettore di sistema (nessun permesso di archiviazione) e resta solo sul telefono. L'app ufficiale resta il riferimento.
+- il pulsante **QR Carburante** della schermata iniziale apre a schermo intero il QR salvato, oppure chiede di sceglierne uno se ancora non c'è. Lo screenshot dell'app ufficiale si sceglie con il selettore di sistema (nessun permesso di archiviazione) e resta solo sul telefono. L'app ufficiale resta il riferimento. Si può anche sostituire o eliminare il QR dalle Impostazioni.
 
 Per **elettrica** e **idrogeno** le posizioni arrivano da OpenStreetMap (nessun prezzo): un'istantanea è inclusa nell'app e, al primo avvio di ogni giorno, può essere aggiornata per tutto il FVG e il Veneto senza inviare la posizione.
 
@@ -65,7 +68,7 @@ Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel 
 | Guardie mediche Veneto | elenco curato in `app/src/main/assets/guardie_veneto.json` (ULSS 2 e ULSS 4, verifica 22/11/2026) | fonti citate (AULSS 2, Comune di Jesolo 30/10/2024); non è un open data regionale | incluso nell'app (aggiornamento manuale) |
 | Distributori e prezzi | Open data MIMIT «Prezzi praticati e anagrafica degli impianti» (`anagrafica_impianti_attivi.csv`, `prezzo_alle_8.csv`) – [scheda del dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti). Copre FVG e Veneto. Eventuale fallback: [cruscotto-italia.dati.gov.it](https://cruscotto-italia.dati.gov.it/) (stessa fonte, **solo comuni FVG**: una richiesta per comune sarebbe troppo lenta per tutto il Veneto) | IODL 2.0 | 24 ore (al massimo un download al giorno) |
 | Aree e importi dello sconto regionale | Tabella dei comuni inclusa nell'app, da [carburanti.regione.fvg.it/riduzioni.asp](https://carburanti.regione.fvg.it/riduzioni.asp); importi della DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; extra ibrido L.R. 14/2010, art. 3, comma 7 | dati pubblici regionali | inclusa nell'app (dopo il 31/12/2026 non si applicano più gli importi scaduti) |
-| Colonnine elettriche e punti idrogeno | OpenStreetMap, interrogazione Overpass sull'intera area di FVG e Veneto (confini ISO3166-2, mai la posizione; istantanea inclusa nell'app, aggiornamento al primo ingresso in Carburante del giorno) | ODbL | istantanea in `assets/osm_ricarica_fvg.json`; cache locale persistente dopo un aggiornamento riuscito (al massimo una richiesta al giorno, calendario Europe/Rome; parte aprendo Carburante, non all'avvio dell'app) |
+| Colonnine elettriche e punti idrogeno | OpenStreetMap, interrogazione Overpass sull'intera area di FVG e Veneto (confini ISO3166-2, mai la posizione; istantanea inclusa nell'app, aggiornamento al primo ingresso in Distributori del giorno) | ODbL | istantanea in `assets/osm_ricarica_fvg.json`; cache locale persistente dopo un aggiornamento riuscito (al massimo una richiesta al giorno, calendario Europe/Rome; parte aprendo Distributori, non all'avvio dell'app) |
 | Mappe | © OpenStreetMap contributors | ODbL | cache tile osmdroid (max 80 MB) |
 
 ### Correzioni locali (`app/src/main/assets/corrections.json`)
@@ -124,7 +127,7 @@ tools/aggiorna_osm.sh                  Rigenera l'istantanea OSM
 - I molti segnaposto delle farmacie e dei distributori (FVG e Veneto) nella scelta dei preferiti non sono raggruppati (si può usare l'elenco con ricerca; sulla mappa si disegnano solo quelli nella zona visibile).
 - Non esiste un elenco pubblico aggiornato dei soli distributori aderenti allo sconto regionale: la mappa mostra tutti gli impianti FVG e Veneto e chiede di verificare dal gestore. Lo sconto indicativo vale solo in FVG. L'app ufficiale della Regione resta il riferimento anche per il QR (qui se ne conserva solo uno screenshot, che potrebbe non restare valido).
 - I prezzi MIMIT sono quelli «praticati alle 8» del giorno di estrazione, non in tempo reale. Lo sconto mostrato è indicativo e, dopo il 31/12/2026, gli importi della DGR 1400/2026 non vengono più applicati.
-- Le colonnine e i punti idrogeno dipendono da OpenStreetMap: l'app parte da un'istantanea e, aprendo la sezione Carburante, può aggiornarla una volta al giorno (intera area FVG e Veneto, mai la posizione). Se un giorno non si entra in Carburante, non succede nulla; se lo scaricamento fallisce restano i dati già presenti. Una colonnina nuova può comparire il giorno in cui si apre Carburante dopo la modifica su OSM.
+- Le colonnine e i punti idrogeno dipendono da OpenStreetMap: l'app parte da un'istantanea e, aprendo la sezione Distributori, può aggiornarla una volta al giorno (intera area FVG e Veneto, mai la posizione). Se un giorno non si entra in Distributori, non succede nulla; se lo scaricamento fallisce restano i dati già presenti. Una colonnina nuova può comparire il giorno in cui si apre Distributori dopo la modifica su OSM.
 - Se i CSV ufficiali MIMIT non rispondono, il fallback cruscotto-italia copre solo i comuni FVG: i distributori del Veneto potrebbero mancare, e al prossimo avvio si ritenta il file ufficiale (la cache parziale non resta bloccata per 24 ore).
 
 ## Licenza

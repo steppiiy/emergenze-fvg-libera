@@ -10,7 +10,7 @@ class EmergenzeApp : Application() {
         // osmdroid: user agent identificabile (policy tile OSM) e cache nella memoria privata dell'app
         val conf = Configuration.getInstance()
         conf.load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))
-        conf.userAgentValue = "EmergenzeFVGLibera/${BuildConfig.VERSION_NAME} (Android; app open source non ufficiale)"
+        conf.userAgentValue = "UtilitaFVG/${BuildConfig.VERSION_NAME} (Android; app open source non ufficiale)"
         val base = File(cacheDir, "osmdroid")
         conf.osmdroidBasePath = base
         conf.osmdroidTileCache = File(base, "tiles")
