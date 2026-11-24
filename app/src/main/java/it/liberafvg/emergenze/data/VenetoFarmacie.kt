@@ -2,6 +2,8 @@ package it.liberafvg.emergenze.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.StringReader
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -12,6 +14,9 @@ object VenetoFarmacie {
     const val FILE_PREFIX = "FRM_FARMA_5_"
     const val TTL_ANAGRAFE_MS = 24 * 60 * 60 * 1000L
     const val TTL_TURNI_MS = 12 * 60 * 60 * 1000L
+    /** Solo queste province del Veneto (elenco più leggero, utile sul confine FVG). */
+    val PROVINCE = setOf("VE", "TV")
+    const val COPERTURA = "VE_TV"
     const val PAGINA_TURNI = "https://www.ordinefarmacistivenezia.it/farmacie-di-turno.html"
     const val BASE_TURNI = "https://www.ordinefarmacistivenezia.it"
 
@@ -55,10 +60,16 @@ object VenetoFarmacie {
         }
     }
 
-    fun parseCsv(csv: String, oggi: LocalDate = LocalDate.now()): List<Farmacia> {
-        val lines = csv.replace("\r\n", "\n").replace('\r', '\n').lines()
-        if (lines.isEmpty()) return emptyList()
-        val headerLine = lines.first().removePrefix("\uFEFF")
+    fun parseCsv(csv: String, oggi: LocalDate = LocalDate.now()): List<Farmacia> =
+        parseCsv(BufferedReader(StringReader(csv.replace("\r\n", "\n").replace('\r', '\n'))), oggi)
+
+    /**
+     * Legge il CSV del Ministero riga per riga, senza tenere tutto il file in memoria.
+     * Tiene solo le farmacie attive delle province di Venezia e Treviso.
+     */
+    fun parseCsv(reader: BufferedReader, oggi: LocalDate = LocalDate.now()): List<Farmacia> {
+        val first = reader.readLine() ?: return emptyList()
+        val headerLine = first.removePrefix("\uFEFF")
         val sep = if (headerLine.count { it == ';' } >= headerLine.count { it == ',' }) ';' else ','
         val header = splitCsv(headerLine, sep).map { it.trim().lowercase() }
         fun idx(vararg names: String) = names.firstNotNullOfOrNull { n -> header.indexOf(n).takeIf { it >= 0 } } ?: -1
@@ -74,15 +85,17 @@ object VenetoFarmacie {
         val iLat = idx("latitudine")
         val iLon = idx("longitudine")
         val iLoc = idx("localizzazione")
-        val iCap = idx("cap")
         val out = ArrayList<Farmacia>()
-        for (line in lines.drop(1)) {
+        while (true) {
+            val line = reader.readLine() ?: break
             if (line.isBlank()) continue
             val c = splitCsv(line, sep)
             fun col(i: Int) = c.getOrNull(i)?.trim()?.takeIf { it.isNotEmpty() && it != "-" }
-            val codReg = col(iCodReg)
+            val prov = col(iProv)?.uppercase()
+            if (!provinciaAmmessa(prov)) continue
             val regione = col(iReg)?.uppercase()
-            if (regione != "VENETO" && codReg != "050" && codReg != "50") continue
+            val codReg = col(iCodReg)
+            if (regione != null && regione != "VENETO" && codReg != "050" && codReg != "50") continue
             if (!attiva(col(iFine), oggi)) continue
             val loc = col(iLoc)
             var lat = if (loc == "1") parseDec(col(iLat)) else null
@@ -103,7 +116,7 @@ object VenetoFarmacie {
                 lon = lon,
                 fasce = emptyList(),
                 orari = OrariFarmacia.NESSUNO,
-                provincia = col(iProv),
+                provincia = prov,
                 regione = "VENETO",
                 frazione = titoloIt(col(iFraz)),
             )
@@ -111,8 +124,17 @@ object VenetoFarmacie {
         return out.distinctBy { it.id }
     }
 
+    fun provinciaAmmessa(sigla: String?): Boolean =
+        sigla != null && sigla.uppercase() in PROVINCE
+
+    /** La cache è utilizzabile solo se è già limitata a Venezia e Treviso. */
+    fun cacheAmmessa(testata: String): Boolean =
+        testata.contains("\"copertura\"") && testata.contains(COPERTURA)
+
+
     fun toCacheJson(list: List<Farmacia>, file: String? = null): String {
         val root = JSONObject()
+            .put("copertura", COPERTURA)
             .put("fonte", "Ministero della Salute — dataset Farmacie, licenza IODL 2.0")
             .put("file", file ?: JSONObject.NULL)
             .put("farmacie", JSONArray().also { arr ->
@@ -130,17 +152,23 @@ object VenetoFarmacie {
                     )
                 }
             })
-        return root.toString()
+        val raw = root.toString()
+        return if (raw.startsWith("{")) {
+            val senza = raw.removePrefix("{").replace("\"copertura\":\"$COPERTURA\",", "")
+            "{\"copertura\":\"$COPERTURA\"," + senza
+        } else raw
     }
 
     fun fromCacheJson(json: String): List<Farmacia> {
         val root = JSONObject(json)
         val arr = root.optJSONArray("farmacie") ?: return emptyList()
-        return (0 until arr.length()).map { i ->
+        return (0 until arr.length()).mapNotNull { i ->
             val o = arr.getJSONObject(i)
             fun s(k: String) = o.optString(k).trim().takeIf { it.isNotEmpty() && it != "null" }
             val lat = if (o.has("lat") && !o.isNull("lat")) o.optDouble("lat") else Double.NaN
             val lon = if (o.has("lon") && !o.isNull("lon")) o.optDouble("lon") else Double.NaN
+            val prov = s("provincia")
+            if (!provinciaAmmessa(prov)) return@mapNotNull null
             Farmacia(
                 id = "ve:far:" + (s("id") ?: "$i"),
                 name = s("name") ?: "Farmacia",
@@ -187,7 +215,7 @@ object VenetoFarmacie {
 
     fun applicaTurni(farmacie: List<Farmacia>, turni: TurniSettimana): List<Farmacia> {
         if (turni.shifts.isEmpty()) return farmacie
-        val ve = farmacie.filter { it.provincia.equals("VE", true) || it.regione == "VENETO" }
+        val ve = farmacie.filter { it.provincia.equals("VE", true) }
         val byId = HashMap<String, MutableList<Fascia>>()
         val phone = HashMap<String, String>()
         for (t in turni.shifts) {

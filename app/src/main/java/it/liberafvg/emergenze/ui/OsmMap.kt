@@ -147,9 +147,12 @@ private fun syncOverlays(map: MapView, holder: MapHolder, context: android.conte
     val bbox = map.boundingBox ?: return
     val padLat = (bbox.latNorth - bbox.latSouth).coerceAtLeast(0.01) * 0.15
     val padLon = (bbox.lonEast - bbox.lonWest).coerceAtLeast(0.01) * 0.15
-    val visible = points.filter { p ->
-        p.id == selected || inPadded(p.lat, p.lon, bbox, padLat, padLon)
-    }
+    val visible = MarkerLimite.scegli(
+        points.filter { p ->
+            p.id == selected || inPadded(p.lat, p.lon, bbox, padLat, padLon)
+        },
+        selected,
+    )
     // Chiave arrotondata: non ricostruire i marker a ogni pixel di scorrimento.
     val slat = ((bbox.latNorth - bbox.latSouth) * 0.2).coerceAtLeast(0.02)
     val slon = ((bbox.lonEast - bbox.lonWest) * 0.2).coerceAtLeast(0.02)
@@ -164,6 +167,7 @@ private fun syncOverlays(map: MapView, holder: MapHolder, context: android.conte
     if (holder.viewKey == key) return
     holder.viewKey = key
 
+    try {
     map.overlays.clear()
     map.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
         override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean { holder.tap(); return true }
@@ -202,6 +206,10 @@ private fun syncOverlays(map: MapView, holder: MapHolder, context: android.conte
     }
     map.overlays.add(CopyrightOverlay(context).apply { setTextSize(11) })
     map.invalidate()
+    } catch (_: Exception) {
+        // Meglio una mappa vuota o parziale che un crash (es. troppi segnaposto in memoria).
+        runCatching { map.invalidate() }
+    }
 }
 
 private fun inPadded(lat: Double, lon: Double, bbox: BoundingBox, padLat: Double, padLon: Double): Boolean =

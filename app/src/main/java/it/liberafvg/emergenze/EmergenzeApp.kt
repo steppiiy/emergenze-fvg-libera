@@ -1,12 +1,14 @@
 package it.liberafvg.emergenze
 
 import android.app.Application
+import it.liberafvg.emergenze.data.CrashLog
 import org.osmdroid.config.Configuration
 import java.io.File
 
 class EmergenzeApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         // osmdroid: user agent identificabile (policy tile OSM) e cache nella memoria privata dell'app
         val conf = Configuration.getInstance()
         conf.load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))

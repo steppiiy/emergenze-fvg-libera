@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.charset.Charset
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDate
@@ -338,10 +339,24 @@ class Repository(private val context: Context) {
         }
     }
 
+    private fun testataCache(f: File, max: Int = 512): String? {
+        if (!f.exists() || f.length() <= 0L) return null
+        return runCatching {
+            f.bufferedReader().use { r ->
+                val buf = CharArray(max)
+                val n = r.read(buf)
+                if (n <= 0) "" else String(buf, 0, n)
+            }
+        }.getOrNull()
+    }
+
     private fun farmacieVenetoLocale(): Loaded<List<Farmacia>>? {
         val cache = File(dir, "farmacie_veneto.json")
         val now = System.currentTimeMillis()
-        val anagCache = DatiStore.leggi(cache, VenetoFarmacie.TTL_ANAGRAFE_MS, now, VenetoFarmacie::fromCacheJson)
+        val cacheUsabile = cache.exists() && VenetoFarmacie.cacheAmmessa(testataCache(cache) ?: "")
+        val anagCache = if (cacheUsabile)
+            DatiStore.leggi(cache, VenetoFarmacie.TTL_ANAGRAFE_MS, now, VenetoFarmacie::fromCacheJson)
+        else null
         val anag = when {
             anagCache != null -> anagCache
             else -> {
@@ -452,23 +467,32 @@ class Repository(private val context: Context) {
     private fun anagrafeVeneto(force: Boolean): Loaded<List<Farmacia>> {
         val f = File(dir, "farmacie_veneto.json")
         val now = System.currentTimeMillis()
-        val cached = DatiStore.leggi(f, VenetoFarmacie.TTL_ANAGRAFE_MS, now, VenetoFarmacie::fromCacheJson)
+        val cacheUsabile = f.exists() && VenetoFarmacie.cacheAmmessa(testataCache(f) ?: "")
+        val cached = if (cacheUsabile)
+            DatiStore.leggi(f, VenetoFarmacie.TTL_ANAGRAFE_MS, now, VenetoFarmacie::fromCacheJson)
+        else null
         if (!force && cached != null && !cached.stale) return cached
         try {
             val cat = download(VenetoFarmacie.CATALOGO, accept = "text/html,application/xhtml+xml,*/*", readTimeout = 30_000)
                 .toString(Charsets.UTF_8)
             val url = VenetoFarmacie.scopriUrlCsv(cat) ?: throw RuntimeException("Catalogo Ministero senza file FRM_FARMA_5")
-            val csvBytes = download(url, accept = "text/csv,text/plain,*/*", readTimeout = 90_000)
-            val csv = decodeCsv(csvBytes)
-            val list = VenetoFarmacie.parseCsv(csv, LocalDate.now(ZoneId.of("Europe/Rome")))
-            if (list.isEmpty()) throw RuntimeException("Nessuna farmacia veneta nel file del Ministero")
-            val fileName = url.substringAfterLast('/')
-            val payload = VenetoFarmacie.toCacheJson(list, fileName)
-            val tmp = File(dir, "farmacie_veneto.json.tmp")
-            tmp.writeText(payload)
-            if (f.exists()) f.delete()
-            tmp.renameTo(f)
-            return Loaded(list, System.currentTimeMillis(), false, null)
+            val tmpCsv = File(dir, "farmacie_ministero.csv.tmp")
+            try {
+                downloadToFile(url, tmpCsv, accept = "text/csv,text/plain,*/*", readTimeout = 90_000)
+                val list = tmpCsv.bufferedReader(charsetDaFile(tmpCsv)).use {
+                    VenetoFarmacie.parseCsv(it, LocalDate.now(ZoneId.of("Europe/Rome")))
+                }
+                if (list.isEmpty()) throw RuntimeException("Nessuna farmacia di Venezia o Treviso nel file del Ministero")
+                val fileName = url.substringAfterLast('/')
+                val payload = VenetoFarmacie.toCacheJson(list, fileName)
+                val tmp = File(dir, "farmacie_veneto.json.tmp")
+                tmp.writeText(payload)
+                if (f.exists()) f.delete()
+                tmp.renameTo(f)
+                return Loaded(list, System.currentTimeMillis(), false, null)
+            } finally {
+                if (tmpCsv.exists()) tmpCsv.delete()
+            }
         } catch (e: Exception) {
             val msg = "Anagrafe farmacie Veneto: ${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""}"
             if (cached != null) return cached.copy(stale = true, error = msg)
@@ -611,6 +635,55 @@ class Repository(private val context: Context) {
                 } else throw RuntimeException(msg, e)
             }
         }
+
+    /** Riconosce UTF-8 (con o senza BOM) oppure ISO-8859-1, guardando solo l'inizio del file. */
+    private fun charsetDaFile(f: File): Charset {
+        val buf = ByteArray(minOf(8192L, f.length()).toInt().coerceAtLeast(0))
+        f.inputStream().use { input ->
+            var off = 0
+            while (off < buf.size) {
+                val n = input.read(buf, off, buf.size - off)
+                if (n <= 0) break
+                off += n
+            }
+        }
+        if (buf.size >= 3 && buf[0] == 0xEF.toByte() && buf[1] == 0xBB.toByte() && buf[2] == 0xBF.toByte()) {
+            return Charsets.UTF_8
+        }
+        return try {
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .decode(java.nio.ByteBuffer.wrap(buf))
+            Charsets.UTF_8
+        } catch (_: Exception) {
+            Charsets.ISO_8859_1
+        }
+    }
+
+    private fun downloadToFile(url: String, dest: File, accept: String, readTimeout: Int) {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 15_000
+            c.readTimeout = readTimeout
+            c.instanceFollowRedirects = true
+            c.setRequestProperty("User-Agent", USER_AGENT)
+            c.setRequestProperty("Accept", accept)
+            c.useCaches = false
+            val code = c.responseCode
+            if (code !in 200..299) throw RuntimeException("HTTP $code")
+            val tmp = File(dest.parentFile, dest.name + ".part")
+            c.inputStream.use { input ->
+                tmp.outputStream().use { output -> input.copyTo(output) }
+            }
+            if (dest.exists()) dest.delete()
+            if (!tmp.renameTo(dest)) {
+                tmp.copyTo(dest, overwrite = true)
+                tmp.delete()
+            }
+        } finally {
+            c.disconnect()
+        }
+    }
 
     private fun download(url: String, accept: String = "application/json", readTimeout: Int = 20_000): ByteArray {
         val c = URL(url).openConnection() as HttpURLConnection

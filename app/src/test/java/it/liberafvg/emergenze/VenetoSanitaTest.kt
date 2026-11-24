@@ -79,18 +79,23 @@ class VenetoSanitaTest {
         val url = VenetoFarmacie.scopriUrlCsv(fixture("catalogo-farmacie.html"))
         assertEquals("https://www.dati.salute.gov.it/sites/default/files/opendata/FRM_FARMA_5_20261122.csv", url)
         val list = VenetoFarmacie.parseCsv(fixture("farmacie-ministero-sample.csv"), LocalDate.of(2026, 11, 22))
-        assertEquals(setOf("ve:far:4282", "ve:far:4748", "ve:far:4751", "ve:far:19512"), list.map { it.id }.toSet())
+        assertEquals(setOf("ve:far:4748", "ve:far:4751", "ve:far:19512", "ve:far:8801"), list.map { it.id }.toSet())
         assertTrue(list.all { it.regione == "VENETO" && it.orari == OrariFarmacia.NESSUNO })
-        val puos = list.single { it.id.endsWith("4282") }
-        assertEquals("BL", puos.provincia)
-        assertEquals("Puos d'Alpago", puos.comune)
-        assertNotNull(puos.lat)
+        assertTrue(list.all { it.provincia in setOf("VE", "TV") })
+        assertTrue(list.none { it.provincia == "BL" || it.id.endsWith("4282") })
+        val sandonà = list.single { it.id.endsWith("4748") }
+        assertEquals("VE", sandonà.provincia)
+        assertNotNull(sandonà.lat)
+        val treviso = list.single { it.id.endsWith("8801") }
+        assertEquals("TV", treviso.provincia)
+        assertEquals("Treviso", treviso.comune)
         val noco = list.single { it.id.endsWith("19512") }
         assertNull(noco.lat)
         assertNull(noco.lon)
         val json = VenetoFarmacie.toCacheJson(list, "FRM_FARMA_5_20261122.csv")
+        assertTrue(VenetoFarmacie.cacheAmmessa(json.take(256)))
         val back = VenetoFarmacie.fromCacheJson(json)
-        assertEquals(list.map { it.id }, back.map { it.id })
+        assertEquals(list.map { it.id }.toSet(), back.map { it.id }.toSet())
     }
 
     @Test fun turniVeneziaAbbinamento() {

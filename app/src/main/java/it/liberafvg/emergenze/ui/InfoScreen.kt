@@ -62,8 +62,8 @@ fun InfoScreen(vm: MainViewModel) {
         Text("• Farmacie e Guardie mediche FVG: open data Regione Autonoma Friuli Venezia Giulia " +
             "(dati.friuliveneziagiulia.it), licenza IODL 2.0 – Italian Open Data License v2.0.")
         TextButton(onClick = { open("https://www.dati.friuliveneziagiulia.it/") }) { Text("dati.friuliveneziagiulia.it") }
-        Text("• Farmacie Veneto: open data del Ministero della Salute (dataset Farmacie, solo quelle attive), licenza IODL 2.0. " +
-            "Un'istantanea è inclusa nell'app e può essere aggiornata al massimo una volta al giorno. " +
+        Text("• Farmacie Veneto: open data del Ministero della Salute (dataset Farmacie, solo quelle attive delle province di Venezia e Treviso), licenza IODL 2.0. " +
+            "Un'istantanea è inclusa nell'app e può essere aggiornata al massimo una volta al giorno (il file nazionale viene letto a pezzi, senza tenerlo tutto in memoria). " +
             "Le coordinate, quando presenti, sono indicate dal Ministero come provenienti da OpenStreetMap (ODbL). " +
             "I turni (farmacie di turno) sono disponibili solo per la provincia di Venezia, dall'elenco settimanale " +
             "dell'Ordine dei Farmacisti della provincia di Venezia (licenza ODC-BY 1.0, attribuzione obbligatoria). " +

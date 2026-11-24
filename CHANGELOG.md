@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+- Le farmacie del Veneto sono limitate alle province di **Venezia** e **Treviso** (544 invece di circa 1.570), sia nell'istantanea inclusa sia negli aggiornamenti. I turni restano solo per la provincia di Venezia.
+- La sezione Farmacie è più leggera e dovrebbe aprirsi prima: l'elenco parte dai dati già sul telefono, il file nazionale del Ministero (se viene aggiornato) è letto a pezzi senza tenerlo tutto in memoria, e sulla mappa si mostrano al massimo 80 segnaposto alla volta (zoomando se ne vedono altri). Nell'elenco, se ce ne sono tanti, compare «Mostra altre».
+- Se qualcosa va storto, l'app cerca di mostrare un messaggio invece di chiudersi. Nelle Impostazioni, in fondo a Informazioni, può comparire l'ultimo errore salvato solo sul telefono, con i pulsanti «Copia» e «Cancella».
+- Test sul filtro Venezia/Treviso, sul limite dei segnaposto e sul registro degli errori.
+
 ## 0.4.0
 - L'app si chiama **Utilità FVG** (prima «Emergenze FVG Libera»). Stesso pacchetto e stessa firma: si installa sopra la versione precedente senza perdere preferiti e QR. Nuova icona (aquila del Friuli Venezia Giulia).
 - Nella schermata iniziale c'è un pulsante **QR Carburante**, che apre direttamente il QR dello sconto salvato sul telefono (o chiede di sceglierne uno screenshot, come prima).

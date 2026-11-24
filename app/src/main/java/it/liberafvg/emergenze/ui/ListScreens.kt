@@ -358,7 +358,7 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
             }
         },
         locating = locating, onManage = onManage, emptyWhat = "le farmacie",
-        status = state.loaded?.let { "FVG: open data regionali (orari e turni), scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") + ". Veneto: anagrafe del Ministero della Salute; i turni solo per la provincia di Venezia (Ordine dei Farmacisti di Venezia)." },
+        status = state.loaded?.let { "FVG: open data regionali (orari e turni), scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") + ". Veneto: solo le province di Venezia e Treviso (anagrafe del Ministero della Salute); i turni solo per la provincia di Venezia (Ordine dei Farmacisti di Venezia)." },
         error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
     ) { f -> FarmaciaCard(f, farmaciaStatus(f, now), f.dist(loc), f.id in favIds, { vm.favorites.toggle(Section.FARMACIE, f.id) }, context) }
 }
@@ -519,6 +519,7 @@ fun ChooseFavoritesScreen(
             } else {
                 val q = query.trim().lowercase(Locale.ITALIAN)
                 val filtered = if (q.isEmpty()) items else items.filter { it.searchText.lowercase(Locale.ITALIAN).contains(q) }
+                var elencoMax by rememberSaveable(section, query) { mutableIntStateOf(80) }
                 Column {
                     OutlinedTextField(query, { query = it }, singleLine = true, textStyle = MaterialTheme.typography.titleMedium,
                         leadingIcon = { Icon(Icons.Filled.Search, null) }, placeholder = { Text("Cerca il comune") },
@@ -526,7 +527,8 @@ fun ChooseFavoritesScreen(
                     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         // prima quelli già scelti
                         val sorted = filtered.sortedByDescending { it.id in favIds }
-                        items(sorted, key = { it.id }) { it ->
+                        val shown = if (q.isEmpty() && sorted.size > elencoMax) sorted.take(elencoMax) else sorted
+                        items(shown, key = { it.id }) { it ->
                             val on = it.id in favIds
                             Row(
                                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -542,6 +544,11 @@ fun ChooseFavoritesScreen(
                                     Text(it.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     if (it.subtitle.isNotBlank()) Text(it.subtitle, style = MaterialTheme.typography.bodyMedium)
                                 }
+                            }
+                        }
+                        if (q.isEmpty() && filtered.size > elencoMax) {
+                            item("mostra-altre") {
+                                ActionButton("Mostra altre", { elencoMax += 80 }, outlined = true)
                             }
                         }
                     }

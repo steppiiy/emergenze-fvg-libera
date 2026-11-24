@@ -1,5 +1,8 @@
 package it.liberafvg.emergenze.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,6 +35,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.liberafvg.emergenze.BuildConfig
 import it.liberafvg.emergenze.data.CarburanteVeicolo
+import it.liberafvg.emergenze.data.CrashLog
 import it.liberafvg.emergenze.data.Settings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -164,8 +169,37 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text("Versione ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+            RegistroCrash()
         }
     }
+}
+
+@Composable
+private fun RegistroCrash() {
+    var testo by remember { mutableStateOf(CrashLog.leggi()) }
+    val t = testo ?: return
+    val context = LocalContext.current
+    Text("Ultimo errore", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text(
+        "Salvato solo su questo telefono, senza inviarlo da nessuna parte. Può servire se l'app si è chiusa da sola.",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Text(
+        if (t.length > 4000) t.take(4000) + "\n…" else t,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedButton(
+        onClick = {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("Errore Utilità FVG", t))
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Copia") }
+    OutlinedButton(
+        onClick = { CrashLog.cancella(); testo = null },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Cancella") }
 }
 
 /** Elenco cercabile dei comuni FVG. Usato al primo ingresso e dalle Impostazioni. */
