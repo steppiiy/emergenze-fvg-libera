@@ -1,5 +1,7 @@
 package it.liberafvg.emergenze.ui
 
+import androidx.activity.compose.BackHandler
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -19,7 +21,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -55,6 +56,11 @@ import it.liberafvg.emergenze.data.Settings
 @Composable
 fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
     var scegliComune by rememberSaveable { mutableStateOf(false) }
+    var scegliProvince by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = scegliComune || scegliProvince) {
+        scegliComune = false
+        scegliProvince = false
+    }
     if (scegliComune) {
         ScegliComuneResidenzaScreen(
             vm,
@@ -90,9 +96,6 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                 title = { Text("Impostazioni", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Chiudi") }
-                },
-                actions = {
-                    IconButton(onClick = onHome) { Icon(Icons.Filled.Home, "Torna alla schermata iniziale") }
                 },
             )
         },
@@ -163,7 +166,6 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             val province by vm.settings.provinceFarmacie.collectAsStateWithLifecycle()
-            var scegliProvince by rememberSaveable { mutableStateOf(false) }
             Text(
                 if (province.isNullOrEmpty()) "Non ancora scelte"
                 else ProvinceFarmacie.DISPONIBILI.filter { it.sigla in province!! }.joinToString(", ") { it.nome },
@@ -251,7 +253,6 @@ fun ScegliComuneResidenzaScreen(
                 title = { Text("Comune di residenza") },
                 navigationIcon = {
                     if (onAnnulla != null) IconButton(onClick = onAnnulla) { Icon(Icons.Filled.Close, "Annulla") }
-                    else IconButton(onClick = onHome) { Icon(Icons.Filled.Home, "Torna alla schermata iniziale") }
                 },
             )
         },

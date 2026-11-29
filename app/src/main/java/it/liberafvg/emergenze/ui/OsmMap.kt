@@ -31,6 +31,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Overlay
 import org.osmdroid.views.overlay.simplefastpoint.LabelledGeoPoint
 import org.osmdroid.views.overlay.simplefastpoint.SimpleFastPointOverlay
 import org.osmdroid.views.overlay.simplefastpoint.SimpleFastPointOverlayOptions
@@ -172,8 +173,8 @@ private fun syncOverlays(map: MapView, holder: MapHolder, context: android.conte
         bucket(bbox.lonWest, slon), bucket(bbox.lonEast, slon),
         visible.size,
     ).joinToString("|") else listOf(
-        // Tutti i punti stanno in un overlay veloce: non serve ricostruire a ogni scorrimento.
-        points.size, content, selected, user, showLabels, "fast",
+        // Overlay veloce + etichette disegnate a ogni frame: non ricostruire a ogni scorrimento o zoom.
+        points.size, content, selected, user, "fast",
     ).joinToString("|")
     if (holder.viewKey == key) return
     holder.viewKey = key
@@ -198,17 +199,15 @@ private fun syncOverlays(map: MapView, holder: MapHolder, context: android.conte
                 }
             }
             val geo = rest.map { p ->
-                val label = if (showLabels) p.label else null
-                StyledLabelledGeoPoint(p.lat, p.lon, label ?: "", paintOf(p.color), null)
+                StyledLabelledGeoPoint(p.lat, p.lon, "", paintOf(p.color), null)
             }
-            val theme = SimplePointTheme(geo, showLabels && rest.any { !it.label.isNullOrBlank() }, true)
+            val theme = SimplePointTheme(geo, false, true)
             val opts = SimpleFastPointOverlayOptions.getDefaultStyle()
                 .setAlgorithm(SimpleFastPointOverlayOptions.RenderingAlgorithm.MAXIMUM_OPTIMIZATION)
                 .setRadius(8f * density / 2.5f)
                 .setSelectedRadius(12f)
                 .setIsClickable(true)
-                .setMinZoomShowLabels(12)
-                .setLabelPolicy(SimpleFastPointOverlayOptions.LabelPolicy.ZOOM_THRESHOLD)
+                .setMinZoomShowLabels(Int.MAX_VALUE)
                 .setSymbol(SimpleFastPointOverlayOptions.Shape.CIRCLE)
             val fast = SimpleFastPointOverlay(theme, opts)
             fast.setOnClickListener { _, index ->
@@ -216,6 +215,8 @@ private fun syncOverlays(map: MapView, holder: MapHolder, context: android.conte
                 if (i in rest.indices) holder.click(rest[i].id)
             }
             map.overlays.add(fast)
+            // Etichette come prima (sfondo scuro, testo bianco), solo sui punti in vista e con zoom sufficiente.
+            map.overlays.add(PrezzoEtichettaOverlay(rest, density))
         }
     }
     for (p in daMarker.sortedBy { it.id == selected }) {
@@ -315,4 +316,59 @@ private fun buildMarkerIcon(
     pin.setBounds(px, lh + (2 * density).toInt(), px + pw, lh + (2 * density).toInt() + ph)
     pin.draw(c)
     return android.graphics.drawable.BitmapDrawable(context.resources, bmp)
+}
+
+
+/**
+ * Prezzo accanto ai pallini della mappa distributori: stesso aspetto dei preferiti
+ * (sfondo scuro arrotondato, testo bianco, dimensioni in dp), solo se lo zoom è alto
+ * e il punto è nella zona visibile.
+ */
+internal class PrezzoEtichettaOverlay(
+    private val punti: List<MapPoint>,
+    private val density: Float,
+    private val maxEtichette: Int = 120,
+) : Overlay() {
+    override fun draw(c: android.graphics.Canvas, mapView: MapView, shadow: Boolean) {
+        if (shadow) return
+        if (mapView.zoomLevelDouble < LABEL_MIN_ZOOM) return
+        val bbox = mapView.boundingBox ?: return
+        val visibili = ArrayList<MapPoint>()
+        for (p in punti) {
+            if (p.label.isNullOrBlank()) continue
+            if (p.lat < bbox.latSouth || p.lat > bbox.latNorth || p.lon < bbox.lonWest || p.lon > bbox.lonEast) continue
+            visibili += p
+        }
+        if (visibili.isEmpty()) return
+        val scelti = if (visibili.size <= maxEtichette) visibili else {
+            val cx = (bbox.latNorth + bbox.latSouth) / 2.0
+            val cy = (bbox.lonEast + bbox.lonWest) / 2.0
+            visibili.sortedBy { (it.lat - cx) * (it.lat - cx) + (it.lon - cy) * (it.lon - cy) }.take(maxEtichette)
+        }
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 11f * density
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(220, 20, 20, 20) }
+        val padX = 4f * density
+        val padY = 2f * density
+        val rx = 4f * density
+        val gap = 8f * density
+        val fm = text.fontMetrics
+        val th = fm.bottom - fm.top
+        val lh = th + padY * 2
+        val screen = android.graphics.Point()
+        val proj = mapView.projection
+        for (p in scelti) {
+            val label = p.label ?: continue
+            proj.toPixels(GeoPoint(p.lat, p.lon), screen)
+            val tw = text.measureText(label)
+            val lw = tw + padX * 2
+            val left = screen.x - lw / 2f
+            val top = screen.y - gap - lh
+            c.drawRoundRect(left, top, left + lw, top + lh, rx, rx, bg)
+            c.drawText(label, left + padX, top + padY - fm.top, text)
+        }
+    }
 }

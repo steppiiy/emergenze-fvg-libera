@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+- Sulla mappa dei Distributori il prezzo accanto ai pallini (non solo ai preferiti) è di nuovo leggibile: sfondo scuro arrotondato e testo bianco, come prima, quando lo zoom è abbastanza alto. Tutte le pompe restano visibili.
+- Il tasto o il gesto Indietro del telefono torna alla schermata precedente e non chiude più l'app, tranne quando sei già sulla schermata iniziale. Chiude prima schede, dettagli e sottomenu; dalla mappa dei Distributori torna alla lista; da Farmacie, Guardia medica o Informazioni torna al Pronto soccorso, poi alla home.
+- Tolta l'icona della casetta in alto a sinistra. Per tornare indietro si usa il tasto Indietro del telefono; l'ingranaggio delle Impostazioni resta a destra.
+- Test sul comportamento del tasto Indietro.
+
+
 ## 0.5.0
 - Sulla mappa dei **Distributori** si vedono sempre tutte le pompe (niente più limite di 80 segnaposto, che resta solo per le farmacie). I punti usano un disegno più leggero, adatto anche a un telefono con poca memoria. Nella scelta dei preferiti dei distributori non compare più «Mostra altre»: l'elenco è completo e cercabile.
 - Aggiunti i prezzi dei distributori in **Slovenia**, nella fascia di circa 30 km dal confine (circa 110 impianti, dall'Isonzo a Capodistria). Fonte: [goriva.si](https://goriva.si/), portale ufficiale della Repubblica di Slovenia; riuso libero con attribuzione. L'app interroga centri fissi, senza inviare la tua posizione, e tiene una copia sul telefono (al massimo ogni 12 ore). Lo sconto regionale FVG non si applica. Sulla mappa i punti sloveni sono verde petrolio; in Informazioni c'è anche la nota sul tetto dei prezzi fuori autostrada.

@@ -4,6 +4,7 @@ import android.Manifest
 import android.location.Location
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -54,6 +54,13 @@ fun Root(vm: MainViewModel = viewModel()) {
         var settings by rememberSaveable { mutableStateOf(false) }
         val loc = rememberLocationRequest(vm)
         LaunchedEffect(Unit) { vm.caricaOsmLocale() }
+        BackHandler(enabled = settings || !home) {
+            when {
+                settings -> settings = false
+                loc.showPicker -> loc.setShowPicker(false)
+                else -> home = true
+            }
+        }
         when {
             settings -> SettingsScreen(vm, onClose = { settings = false }, onHome = { settings = false; home = true })
             home -> HomeScreen(
@@ -148,13 +155,17 @@ fun App(vm: MainViewModel, loc: LocationRequestState, onHome: () -> Unit, onSett
 
     var manage by rememberSaveable { mutableStateOf<Favorites.Section?>(null) }
     val titles = listOf("Pronto Soccorso", "Guardia medica", "Farmacie", "Informazioni")
+    BackHandler(enabled = loc.showPicker || manage != null || tab != 0) {
+        when {
+            loc.showPicker -> loc.setShowPicker(false)
+            manage != null -> manage = null
+            else -> tab = 0
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(titles[tab], fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onHome) { Icon(Icons.Filled.Home, contentDescription = "Torna alla schermata iniziale") }
-                },
                 actions = {
                     IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Impostazioni") }
                     Button(onClick = { dial(context, "112") },

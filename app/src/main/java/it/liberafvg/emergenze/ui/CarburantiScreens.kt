@@ -12,7 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Home
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
@@ -90,7 +90,6 @@ fun ScegliCarburanteScreen(vm: MainViewModel, onHome: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Il tuo veicolo") },
-                navigationIcon = { IconButton(onClick = onHome) { Icon(Icons.Filled.Home, "Torna alla schermata iniziale") } },
             )
         },
     ) { pad ->
@@ -147,6 +146,15 @@ fun CarburantiMain(
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var dettagliId by rememberSaveable { mutableStateOf<String?>(null) }
     var mostraPerche by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = locReq.showPicker || mostraPerche || dettagliId != null || selectedId != null || tab == 1) {
+        when {
+            locReq.showPicker -> locReq.setShowPicker(false)
+            mostraPerche -> mostraPerche = false
+            dettagliId != null -> dettagliId = null
+            selectedId != null -> selectedId = null
+            else -> tab = 0
+        }
+    }
 
     fun distOf(id: String): Double? {
         val p = loc ?: return null
@@ -166,7 +174,6 @@ fun CarburantiMain(
         topBar = {
             TopAppBar(
                 title = { Text("Distributori", fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onHome) { Icon(Icons.Filled.Home, "Torna alla schermata iniziale") } },
                 actions = { IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Impostazioni") } },
             )
         },

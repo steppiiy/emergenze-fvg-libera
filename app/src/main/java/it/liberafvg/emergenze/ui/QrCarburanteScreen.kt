@@ -1,5 +1,7 @@
 package it.liberafvg.emergenze.ui
 
+import androidx.activity.compose.BackHandler
+
 import android.app.Activity
 import android.graphics.BitmapFactory
 import android.view.WindowManager
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -53,6 +54,7 @@ fun QrCarburanteScreen(vm: MainViewModel, onHome: () -> Unit, onSettings: () -> 
     val context = LocalContext.current
     var mostraQr by rememberSaveable { mutableStateOf(false) }
     var giaAperto by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = mostraQr) { mostraQr = false }
 
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.importQr(uri)
@@ -78,7 +80,6 @@ fun QrCarburanteScreen(vm: MainViewModel, onHome: () -> Unit, onSettings: () -> 
         topBar = {
             TopAppBar(
                 title = { Text("QR Carburante", fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onHome) { Icon(Icons.Filled.Home, "Torna alla schermata iniziale") } },
                 actions = { IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Impostazioni") } },
             )
         },
