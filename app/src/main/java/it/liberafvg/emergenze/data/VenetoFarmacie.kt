@@ -15,8 +15,8 @@ object VenetoFarmacie {
     const val TTL_ANAGRAFE_MS = 24 * 60 * 60 * 1000L
     const val TTL_TURNI_MS = 12 * 60 * 60 * 1000L
     /** Solo queste province del Veneto (elenco più leggero, utile sul confine FVG). */
-    val PROVINCE = setOf("VE", "TV")
-    const val COPERTURA = "VE_TV"
+    val PROVINCE = setOf("VE")
+    const val COPERTURA = "VE"
     const val PAGINA_TURNI = "https://www.ordinefarmacistivenezia.it/farmacie-di-turno.html"
     const val BASE_TURNI = "https://www.ordinefarmacistivenezia.it"
 
@@ -65,7 +65,7 @@ object VenetoFarmacie {
 
     /**
      * Legge il CSV del Ministero riga per riga, senza tenere tutto il file in memoria.
-     * Tiene solo le farmacie attive delle province di Venezia e Treviso.
+     * Tiene solo le farmacie attive della provincia di Venezia.
      */
     fun parseCsv(reader: BufferedReader, oggi: LocalDate = LocalDate.now()): List<Farmacia> {
         val first = reader.readLine() ?: return emptyList()
@@ -127,10 +127,11 @@ object VenetoFarmacie {
     fun provinciaAmmessa(sigla: String?): Boolean =
         sigla != null && sigla.uppercase() in PROVINCE
 
-    /** La cache è utilizzabile solo se è già limitata a Venezia e Treviso. */
-    fun cacheAmmessa(testata: String): Boolean =
-        testata.contains("\"copertura\"") && testata.contains(COPERTURA)
-
+    /** La cache è utilizzabile solo se è già limitata alla provincia di Venezia. */
+    fun cacheAmmessa(testata: String): Boolean {
+        val m = Regex("\"copertura\"\\s*:\\s*\"([^\"]+)\"").find(testata) ?: return false
+        return m.groupValues[1] == COPERTURA
+    }
 
     fun toCacheJson(list: List<Farmacia>, file: String? = null): String {
         val root = JSONObject()

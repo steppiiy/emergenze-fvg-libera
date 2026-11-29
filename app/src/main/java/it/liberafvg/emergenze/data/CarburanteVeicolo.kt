@@ -32,11 +32,13 @@ data class PrezzoVisibile(
 object FiltriCarburante {
     fun tipoDi(descrizione: String): CarburanteVeicolo? {
         val n = descrizione.trim().lowercase(Locale.ITALIAN)
-        return when (n) {
-            "benzina" -> CarburanteVeicolo.BENZINA
-            "gasolio", "gasolio auto", "diesel" -> CarburanteVeicolo.DIESEL
-            "gpl", "gpl auto" -> CarburanteVeicolo.GPL
-            "metano", "cng", "metano auto" -> CarburanteVeicolo.METANO
+        return when {
+            n == "benzina" || n.startsWith("benzina ") -> CarburanteVeicolo.BENZINA
+            n == "gasolio" || n == "gasolio auto" || n == "diesel" || n == "dizel"
+                || n.startsWith("gasolio ") || n.startsWith("diesel ") || n.startsWith("dizel") ->
+                CarburanteVeicolo.DIESEL
+            n == "gpl" || n == "gpl auto" || n.contains("lpg") -> CarburanteVeicolo.GPL
+            n == "metano" || n == "cng" || n == "metano auto" -> CarburanteVeicolo.METANO
             else -> null
         }
     }

@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.liberafvg.emergenze.BuildConfig
 import it.liberafvg.emergenze.data.CarburanteVeicolo
 import it.liberafvg.emergenze.data.CrashLog
+import it.liberafvg.emergenze.data.ProvinceFarmacie
 import it.liberafvg.emergenze.data.Settings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,6 +156,30 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                 OutlinedButton(onClick = { scegliQr() }, modifier = Modifier.fillMaxWidth()) { Text("Scegli lo screenshot del QR") }
             }
             if (qrErrore != null) Text("⚠ $qrErrore", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+
+            Text("Province delle farmacie", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "L'elenco e la mappa mostrano solo le farmacie delle province che scegli (Friuli Venezia Giulia e Venezia).",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            val province by vm.settings.provinceFarmacie.collectAsStateWithLifecycle()
+            var scegliProvince by rememberSaveable { mutableStateOf(false) }
+            Text(
+                if (province.isNullOrEmpty()) "Non ancora scelte"
+                else ProvinceFarmacie.DISPONIBILI.filter { it.sigla in province!! }.joinToString(", ") { it.nome },
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+            )
+            OutlinedButton(onClick = { scegliProvince = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (province.isNullOrEmpty()) "Scegli le province" else "Cambia le province")
+            }
+            if (scegliProvince) {
+                ProvinceFarmacieScreen(
+                    iniziali = province,
+                    onConferma = { vm.setProvinceFarmacie(it); scegliProvince = false },
+                    conferma = "Salva",
+                    compact = true,
+                )
+            }
 
             Text("Sanità", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("Puoi rifare la scelta guidata dei Pronto Soccorso, delle guardie mediche e delle farmacie preferite.", style = MaterialTheme.typography.bodyMedium)

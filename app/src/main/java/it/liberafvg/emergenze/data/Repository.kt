@@ -56,6 +56,13 @@ class Repository(private val context: Context) {
     private val guardieVenetoAsset: String? by lazy {
         runCatching { context.assets.open("guardie_veneto.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
+    private val sloveniaAsset: String? by lazy {
+        runCatching { context.assets.open("carburanti_slovenia.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+    }
+    private val mappaProvinceFvg: Map<String, String> by lazy {
+        val json = context.assets.open("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) }
+        ProvinceFarmacie.mappaComuniFvg(Sconto.parseComuni(json))
+    }
 
     fun psLocale(): Loaded<PsData>? {
         val fvg = DatiStore.leggi(File(dir, "ps.json"), TTL_PS, parse = Parsers::parsePs)
@@ -94,36 +101,51 @@ class Repository(private val context: Context) {
             out
         }
 
-    fun farmacieLocale(): Loaded<List<Farmacia>>? {
-        val fvg = DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie)
-        val veneto = farmacieVenetoLocale()
-        return fondeListe(fvg, veneto).takeIf { it.data.isNotEmpty() }
+    fun farmacieLocale(province: Set<String>): Loaded<List<Farmacia>>? {
+        leggiCompatte(province)?.let { return it }
+        val fvgRaw = DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie)
+        val fvg = fvgRaw?.let { it.copy(data = arricchisciFvg(it.data)) }
+        val veneto = if ("VE" in province) farmacieVenetoLocale() else null
+        val fuso = fondeListe(fvg, veneto)
+        val filtrato = ProvinceFarmacie.filtra(fuso.data, province)
+        if (filtrato.isEmpty()) return null
+        scriviCompatte(province, filtrato, fuso.fetchedAt)
+        return fuso.copy(data = filtrato)
     }
 
-    suspend fun farmacieAggiorna(force: Boolean = false, onParziale: (Loaded<List<Farmacia>>) -> Unit = {}): Loaded<List<Farmacia>> =
+    suspend fun farmacieAggiorna(
+        force: Boolean = false,
+        province: Set<String>,
+        onParziale: (Loaded<List<Farmacia>>) -> Unit = {},
+    ): Loaded<List<Farmacia>> =
         withContext(Dispatchers.IO) {
             val lock = Mutex()
             var fvg = DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie)
-            var veneto = farmacieVenetoLocale()
+                ?.let { it.copy(data = arricchisciFvg(it.data)) }
+            var veneto = if ("VE" in province) farmacieVenetoLocale() else null
             suspend fun pubblica() {
-                val m = fondeListe(fvg, veneto)
+                val m = filtraFarmacie(fondeListe(fvg, veneto), province)
                 if (m.data.isNotEmpty()) onParziale(m)
             }
             coroutineScope {
                 launch {
                     val r = runCatching {
                         load("farmacie.json", URL_FARMACIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, Parsers::parseFarmacie)
+                            .let { it.copy(data = arricchisciFvg(it.data)) }
                     }
                     lock.withLock { fvg = r.getOrNull() ?: fvg }
                     pubblica()
                 }
-                launch {
-                    val r = runCatching { caricaFarmacieVeneto(force) }
-                    lock.withLock { veneto = r.getOrNull() ?: veneto }
-                    pubblica()
+                if ("VE" in province) {
+                    launch {
+                        val r = runCatching { caricaFarmacieVeneto(force) }
+                        lock.withLock { veneto = r.getOrNull() ?: veneto }
+                        pubblica()
+                    }
                 }
             }
-            val out = fondeListe(fvg, veneto)
+            val out = filtraFarmacie(fondeListe(fvg, veneto), province)
+            if (out.data.isNotEmpty()) scriviCompatte(province, out.data, out.fetchedAt)
             if (out.data.isEmpty() && out.error != null) throw RuntimeException(out.error)
             if (out.data.isEmpty()) throw RuntimeException("Impossibile aggiornare le farmacie")
             out
@@ -157,41 +179,62 @@ class Repository(private val context: Context) {
     fun carburantiLocale(): Loaded<CarburantiData>? {
         val f = File(dir, "carburanti.json")
         val now = System.currentTimeMillis()
-        val cached = DatiStore.leggi(f, TTL_CARB, now, MimitParser::fromJson) ?: return null
-        val fresca = CachePolicy.carburantiUsaCacheFresca(cached.data, cached.fetchedAt, now)
-        // Anche una cache incompleta o scaduta va mostrata subito; si ritenta il file ufficiale in seguito.
-        return cached.copy(stale = !fresca)
+        val cached = DatiStore.leggi(f, TTL_CARB, now, MimitParser::fromJson)
+        val it = cached?.let {
+            val fresca = CachePolicy.carburantiUsaCacheFresca(it.data, it.fetchedAt, now)
+            it.copy(stale = !fresca)
+        }
+        val si = sloveniaLocale()
+        return fondeCarburanti(it, si)
     }
 
     fun carburantiVaAggiornato(force: Boolean, locale: Loaded<CarburantiData>?): Boolean {
         if (force || locale == null) return true
-        return !CachePolicy.carburantiUsaCacheFresca(locale.data, locale.fetchedAt, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val itFile = File(dir, "carburanti.json")
+        val itOk = itFile.exists() && runCatching {
+            val data = MimitParser.fromJson(itFile.readText())
+            CachePolicy.carburantiUsaCacheFresca(data, itFile.lastModified(), now)
+        }.getOrDefault(false)
+        val siFile = File(dir, "carburanti_slovenia.json")
+        val siOk = siFile.exists() && siFile.length() > 0L && GorivaSi.cacheFresca(siFile.lastModified(), now)
+        return !itOk || !siOk
     }
 
     suspend fun carburantiAggiorna(force: Boolean = false): Loaded<CarburantiData> = withContext(Dispatchers.IO) {
+        val it = aggiornaCarburantiItalia(force)
+        val si = runCatching { aggiornaSlovenia(force) }.getOrElse { err ->
+            sloveniaLocale()?.copy(stale = true, error = err.message) ?: throw err
+        }
+        fondeCarburanti(it, si)
+            ?: throw RuntimeException("Impossibile aggiornare i distributori")
+    }
+
+    private fun aggiornaCarburantiItalia(force: Boolean): Loaded<CarburantiData>? {
         val f = File(dir, "carburanti.json")
         val now = System.currentTimeMillis()
         val cachedFile = f.takeIf { it.exists() && it.length() > 0L }
         val cached = cachedFile?.let { runCatching { MimitParser.fromJson(it.readText()) to it.lastModified() }.getOrNull() }
         if (!force && cached != null && CachePolicy.carburantiUsaCacheFresca(cached.first, cached.second, now)) {
-            return@withContext Loaded(cached.first, cached.second, false, null)
+            return Loaded(cached.first, cached.second, false, null)
         }
-        try {
+        return try {
             val data = scaricaCsvMimit()
             scriviCacheCarburanti(f, data)
             Loaded(data, System.currentTimeMillis(), false, null)
         } catch (e: Exception) {
             val msg = "Impossibile aggiornare (${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""})"
             if (cached != null) {
-                return@withContext Loaded(cached.first, cached.second, true, msg)
-            }
-            try {
-                val parziale = scaricaCruscotto()
-                scriviCacheCarburanti(f, parziale)
-                Loaded(parziale, System.currentTimeMillis(), true,
-                    "Dati parziali (solo FVG, fonte alternativa). Al prossimo avvio si ritenta il file ufficiale. $msg")
-            } catch (e2: Exception) {
-                throw RuntimeException(e.message ?: e2.message, e)
+                Loaded(cached.first, cached.second, true, msg)
+            } else {
+                try {
+                    val parziale = scaricaCruscotto()
+                    scriviCacheCarburanti(f, parziale)
+                    Loaded(parziale, System.currentTimeMillis(), true,
+                        "Dati parziali (solo FVG, fonte alternativa). Al prossimo avvio si ritenta il file ufficiale. $msg")
+                } catch (e2: Exception) {
+                    throw RuntimeException(e.message ?: e2.message, e)
+                }
             }
         }
     }
@@ -482,7 +525,7 @@ class Repository(private val context: Context) {
                 val list = tmpCsv.bufferedReader(charsetDaFile(tmpCsv)).use {
                     VenetoFarmacie.parseCsv(it, LocalDate.now(ZoneId.of("Europe/Rome")))
                 }
-                if (list.isEmpty()) throw RuntimeException("Nessuna farmacia di Venezia o Treviso nel file del Ministero")
+                if (list.isEmpty()) throw RuntimeException("Nessuna farmacia della provincia di Venezia nel file del Ministero")
                 val fileName = url.substringAfterLast('/')
                 val payload = VenetoFarmacie.toCacheJson(list, fileName)
                 val tmp = File(dir, "farmacie_veneto.json.tmp")
@@ -703,4 +746,130 @@ class Repository(private val context: Context) {
     }
 
     private fun download(url: String): String = download(url, "application/json", 20_000).toString(Charsets.UTF_8)
+
+    private fun arricchisciFvg(list: List<Farmacia>): List<Farmacia> =
+        list.map { ProvinceFarmacie.assegna(it, mappaProvinceFvg) }
+
+    private fun filtraFarmacie(fuso: Loaded<List<Farmacia>>, province: Set<String>): Loaded<List<Farmacia>> {
+        val filtrato = ProvinceFarmacie.filtra(fuso.data, province)
+        if (filtrato.isNotEmpty()) scriviCompatte(province, filtrato, fuso.fetchedAt)
+        return fuso.copy(data = filtrato)
+    }
+
+    fun leggiPreferitiFarmacie(): List<Farmacia> {
+        val f = File(dir, "preferiti_farmacie.json")
+        if (!f.exists() || f.length() == 0L) return emptyList()
+        return runCatching { FarmacieCompatte.fromJson(f.readText()).third }.getOrDefault(emptyList())
+    }
+
+    fun allineaPreferitiFarmacie(ids: Set<String>, tutte: List<Farmacia>) {
+        val next = FarmacieCompatte.allineaPreferiti(ids, tutte, leggiPreferitiFarmacie())
+        scriviPreferitiFarmacie(next)
+    }
+
+    fun aggiornaUnPreferito(f: Farmacia, aggiunto: Boolean) {
+        val prev = leggiPreferitiFarmacie()
+        val next = if (aggiunto) prev.filter { it.id != f.id } + f else prev.filter { it.id != f.id }
+        scriviPreferitiFarmacie(next)
+    }
+
+    fun invalidaFarmacieFiltrate() {
+        File(dir, "farmacie_filtrate.json").delete()
+    }
+
+    private fun scriviPreferitiFarmacie(list: List<Farmacia>) {
+        val f = File(dir, "preferiti_farmacie.json")
+        val tmp = File(dir, "preferiti_farmacie.json.tmp")
+        tmp.writeText(FarmacieCompatte.toJson(list, FarmacieCompatte.COPERTURA_PREFERITI))
+        if (f.exists()) f.delete()
+        tmp.renameTo(f)
+    }
+
+    private fun leggiCompatte(province: Set<String>): Loaded<List<Farmacia>>? {
+        val f = File(dir, "farmacie_filtrate.json")
+        if (!f.exists() || f.length() == 0L) return null
+        return runCatching {
+            val attesa = ProvinceFarmacie.copertura(province)
+            val (fetched, list) = FarmacieCompatte.fromJsonSeCopertura(f.readText(), attesa) ?: return null
+            val at = if (fetched > 0L) fetched else f.lastModified()
+            val stale = System.currentTimeMillis() - at >= TTL_OPEN
+            Loaded(list, at, stale, null)
+        }.getOrNull()
+    }
+
+    private fun scriviCompatte(province: Set<String>, list: List<Farmacia>, fetchedAt: Long) {
+        val f = File(dir, "farmacie_filtrate.json")
+        val tmp = File(dir, "farmacie_filtrate.json.tmp")
+        tmp.writeText(FarmacieCompatte.toJson(list, ProvinceFarmacie.copertura(province), fetchedAt))
+        if (f.exists()) f.delete()
+        tmp.renameTo(f)
+    }
+
+    private fun sloveniaLocale(): Loaded<List<Impianto>>? {
+        val f = File(dir, "carburanti_slovenia.json")
+        val now = System.currentTimeMillis()
+        val cached = DatiStore.leggi(f, GorivaSi.TTL_MS, now, MimitParser::fromJson)
+        if (cached != null) {
+            val list = GorivaSi.fromCache(cached.data) ?: cached.data.impianti.filter { it.inSlovenia }
+            if (list.isEmpty()) return null
+            return Loaded(list, cached.fetchedAt, !GorivaSi.cacheFresca(cached.fetchedAt, now), cached.error)
+        }
+        val asset = sloveniaAsset ?: return null
+        val data = runCatching { MimitParser.fromJson(asset) }.getOrNull() ?: return null
+        val list = GorivaSi.fromCache(data) ?: data.impianti.filter { it.inSlovenia }
+        if (list.isEmpty()) return null
+        return Loaded(list, 0L, true, null)
+    }
+
+    private fun aggiornaSlovenia(force: Boolean): Loaded<List<Impianto>> {
+        val locale = sloveniaLocale()
+        if (!force && locale != null && !locale.stale && locale.fetchedAt > 0L) return locale
+        return try {
+            val tutti = ArrayList<Impianto>()
+            for (c in GorivaSi.CENTRI) {
+                var page = 1
+                var guardia = 0
+                while (guardia++ < 8) {
+                    val body = download(GorivaSi.urlRicerca(c, page), accept = "application/json", readTimeout = 20_000)
+                        .toString(Charsets.UTF_8)
+                    val pag = GorivaSi.parsePagina(body)
+                    tutti += pag.impianti
+                    if (pag.next == null) break
+                    page++
+                    Thread.sleep(150)
+                }
+            }
+            val unici = GorivaSi.unisci(tutti)
+            if (unici.isEmpty()) throw RuntimeException("Nessun distributore sloveno vicino al confine")
+            val f = File(dir, "carburanti_slovenia.json")
+            val tmp = File(dir, "carburanti_slovenia.json.tmp")
+            tmp.writeText(MimitParser.toJson(GorivaSi.toCache(unici)))
+            if (f.exists()) f.delete()
+            tmp.renameTo(f)
+            Loaded(unici, System.currentTimeMillis(), false, null)
+        } catch (e: Exception) {
+            val msg = "Prezzi Slovenia: ${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""}"
+            if (locale != null) locale.copy(stale = true, error = msg) else throw RuntimeException(msg, e)
+        }
+    }
+
+    private fun fondeCarburanti(it: Loaded<CarburantiData>?, si: Loaded<List<Impianto>>?): Loaded<CarburantiData>? {
+        if (it == null && si == null) return null
+        if (si == null) return it
+        if (it == null) {
+            return Loaded(
+                GorivaSi.toCache(si.data).copy(parziale = true),
+                si.fetchedAt,
+                si.stale,
+                si.error,
+            )
+        }
+        val italiani = it.data.impianti.filter { p -> !p.inSlovenia }
+        val merged = it.data.copy(impianti = italiani + si.data)
+        val fetched = maxOf(it.fetchedAt, si.fetchedAt)
+        val err = listOfNotNull(it.error, si.error).joinToString(" — ").ifBlank { null }
+        return Loaded(merged, fetched, it.stale || si.stale, err)
+    }
+
+
 }

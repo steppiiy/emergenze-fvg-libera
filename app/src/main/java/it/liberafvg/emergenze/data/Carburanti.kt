@@ -24,6 +24,8 @@ data class Impianto(
     val lat: Double,
     val lon: Double,
     val prezzi: List<PrezzoCarburante>,
+    /** "IT" (MIMIT) oppure "SI" (goriva.si). */
+    val nazione: String = "IT",
 ) {
     val titolo: String
         get() {
@@ -40,15 +42,21 @@ data class Impianto(
     val indirizzoCompleto: String
         get() = listOf(indirizzo, comune, provincia).filter { it.isNotBlank() }.joinToString(", ")
 
-    val inFvg: Boolean get() = MimitParser.isProvinciaFvg(provincia)
-    val inVeneto: Boolean get() = MimitParser.isProvinciaVeneto(provincia)
+    val inFvg: Boolean get() = !inSlovenia && MimitParser.isProvinciaFvg(provincia)
+    val inVeneto: Boolean get() = !inSlovenia && MimitParser.isProvinciaVeneto(provincia)
+    val inSlovenia: Boolean get() = nazione.equals("SI", true) || provincia.trim().equals("SI", true)
     val etichettaRegione: String get() = when {
+        inSlovenia -> "Slovenia"
         inFvg -> "Friuli Venezia Giulia"
         inVeneto -> "Veneto"
         else -> ""
     }
     val etichettaProvincia: String
         get() {
+            if (inSlovenia) {
+                val cap = comune.trim()
+                return if (cap.isNotBlank()) "Slovenia ($cap)" else "Slovenia"
+            }
             val sigla = provincia.trim()
             val reg = etichettaRegione
             return when {
@@ -385,6 +393,7 @@ object MimitParser {
             o.put("provincia", imp.provincia)
             o.put("lat", imp.lat)
             o.put("lon", imp.lon)
+            if (imp.nazione != "IT") o.put("nazione", imp.nazione)
             val pr = JSONArray()
             for (p in imp.prezzi) {
                 val po = JSONObject()
@@ -429,6 +438,7 @@ object MimitParser {
                 lat = o.getDouble("lat"),
                 lon = o.getDouble("lon"),
                 prezzi = prezzi,
+                nazione = o.optString("nazione").ifBlank { "IT" },
             )
         }
         val fonte = root.optString("fonte", "mimit")

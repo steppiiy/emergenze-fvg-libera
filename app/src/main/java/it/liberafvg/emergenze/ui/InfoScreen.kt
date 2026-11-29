@@ -62,7 +62,7 @@ fun InfoScreen(vm: MainViewModel) {
         Text("• Farmacie e Guardie mediche FVG: open data Regione Autonoma Friuli Venezia Giulia " +
             "(dati.friuliveneziagiulia.it), licenza IODL 2.0 – Italian Open Data License v2.0.")
         TextButton(onClick = { open("https://www.dati.friuliveneziagiulia.it/") }) { Text("dati.friuliveneziagiulia.it") }
-        Text("• Farmacie Veneto: open data del Ministero della Salute (dataset Farmacie, solo quelle attive delle province di Venezia e Treviso), licenza IODL 2.0. " +
+        Text("• Farmacie Veneto: open data del Ministero della Salute (dataset Farmacie, solo quelle attive della provincia di Venezia, e solo se hai scelto quella provincia), licenza IODL 2.0. " +
             "Un'istantanea è inclusa nell'app e può essere aggiornata al massimo una volta al giorno (il file nazionale viene letto a pezzi, senza tenerlo tutto in memoria). " +
             "Le coordinate, quando presenti, sono indicate dal Ministero come provenienti da OpenStreetMap (ODbL). " +
             "I turni (farmacie di turno) sono disponibili solo per la provincia di Venezia, dall'elenco settimanale " +
@@ -86,6 +86,14 @@ fun InfoScreen(vm: MainViewModel) {
         TextButton(onClick = { open("https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti") }) {
             Text("Open data MIMIT carburanti")
         }
+        Text("• Prezzi dei distributori in Slovenia, vicino al confine (circa 30 km): portale ufficiale goriva.si della Repubblica di Slovenia. " +
+            "Riuso libero dei dati pubblicati, con attribuzione obbligatoria («Fonte: goriva.si, portale ufficiale dei prezzi dei carburanti della Repubblica di Slovenia»). " +
+            "L'app interroga il portale su centri fissi, senza inviare la tua posizione, e tiene una copia sul telefono (aggiornamento al massimo ogni 12 ore). " +
+            "I prezzi di benzina 95, diesel e gasolio da riscaldamento fuori autostrada e superstrada sono soggetti a un tetto massimo periodicamente aggiornato " +
+            "(Uredba o oblikovanju cen določenih naftnih derivatov); sulle autostrade i prezzi sono di mercato. " +
+            "Lo sconto regionale FVG non si applica in Slovenia. Un'istantanea è inclusa nell'app per il primo avvio.")
+        TextButton(onClick = { open("https://goriva.si/") }) { Text("goriva.si — portale ufficiale sloveno dei prezzi") }
+        TextButton(onClick = { open("https://goriva.si/goriva/terms-of-use/") }) { Text("Termini di riuso di goriva.si") }
         Text("• Sconto regionale indicativo: DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; " +
             "extra ibrido L.R. 14/2010, art. 3, comma 7. Aree per comune di residenza: portale carburanti.regione.fvg.it. " +
             "Vale solo nei distributori del FVG che aderiscono (elenco aggiornato nell'app ufficiale della Regione); nei distributori del Veneto non si applica.")

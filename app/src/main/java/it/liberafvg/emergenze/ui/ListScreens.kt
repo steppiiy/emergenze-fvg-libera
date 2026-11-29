@@ -330,12 +330,17 @@ fun GuardiaCard(g: GuardiaMedica, dist: Double?, fav: Boolean, attiva: Boolean?,
 
 @Composable
 fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Unit, onManage: () -> Unit) {
+    val provinceScelte = vm.settings.provinceFarmacie.collectAsStateWithLifecycle().value
+    if (provinceScelte == null) {
+        ProvinceFarmacieScreen(iniziali = null, onConferma = { vm.setProvinceFarmacie(it) })
+        return
+    }
     val state by vm.farmacie.collectAsStateWithLifecycle()
     val loc by vm.location.collectAsStateWithLifecycle()
     val locating by vm.locating.collectAsStateWithLifecycle()
     val favs by vm.favorites.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LaunchedEffect(Unit) { vm.loadFarmacie() }
+    LaunchedEffect(provinceScelte) { vm.loadFarmacie() }
     val now = rememberNow()
     var nearestId by rememberSaveable { mutableStateOf<String?>(null) }
     val favIds = favs[Section.FARMACIE].orEmpty()
@@ -358,9 +363,24 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
             }
         },
         locating = locating, onManage = onManage, emptyWhat = "le farmacie",
-        status = state.loaded?.let { "FVG: open data regionali (orari e turni), scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") + ". Veneto: solo le province di Venezia e Treviso (anagrafe del Ministero della Salute); i turni solo per la provincia di Venezia (Ordine dei Farmacisti di Venezia)." },
+        status = state.loaded?.let { loaded ->
+            val fonti = buildString {
+                if (loaded.fetchedAt > 0L) {
+                    append("FVG: open data regionali (orari e turni), scaricati ${formatTime(loaded.fetchedAt)}")
+                    if (loaded.stale) append(" (NON aggiornati)")
+                    append(". ")
+                } else {
+                    append("Preferiti già sul telefono. ")
+                }
+                append("Mostro solo le province ${provinceScelte.sorted().joinToString(", ")}. ")
+                if ("VE" in provinceScelte) {
+                    append("Veneto: solo la provincia di Venezia (anagrafe del Ministero della Salute); i turni solo per quella provincia (Ordine dei Farmacisti di Venezia).")
+                }
+            }
+            fonti
+        },
         error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
-    ) { f -> FarmaciaCard(f, farmaciaStatus(f, now), f.dist(loc), f.id in favIds, { vm.favorites.toggle(Section.FARMACIE, f.id) }, context) }
+    ) { f -> FarmaciaCard(f, farmaciaStatus(f, now), f.dist(loc), f.id in favIds, { vm.togglePreferitoFarmacia(f) }, context) }
 }
 
 @Composable
@@ -473,7 +493,13 @@ fun ChooseFavoritesScreen(
 
     fun toggle(it: PickItem) {
         val adding = it.id !in favIds
-        vm.favorites.toggle(section, it.id)
+        if (section == Section.FARMACIE) {
+            val f = vm.farmacie.value.loaded?.data?.firstOrNull { p -> p.id == it.id }
+            if (f != null) vm.togglePreferitoFarmacia(f)
+            else vm.favorites.toggle(section, it.id)
+        } else {
+            vm.favorites.toggle(section, it.id)
+        }
         lastAction = (if (adding) "★ Aggiunto ai preferiti: " else "Tolto dai preferiti: ") + it.title
     }
 
@@ -506,7 +532,8 @@ fun ChooseFavoritesScreen(
                 }
                 OsmMap(points, loc?.latitude, loc?.longitude, null,
                     onMarkerClick = { id -> items.firstOrNull { it.id == id }?.let(::toggle) },
-                    onMapTap = {}, modifier = Modifier.fillMaxSize())
+                    onMapTap = {}, modifier = Modifier.fillMaxSize(),
+                    limitaSegnaposto = section != Section.CARBURANTI)
                 if (loading && items.isNotEmpty()) {
                     Text("aggiornamento…", Modifier.align(Alignment.BottomCenter).padding(8.dp),
                         style = MaterialTheme.typography.bodySmall)
@@ -527,7 +554,7 @@ fun ChooseFavoritesScreen(
                     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         // prima quelli già scelti
                         val sorted = filtered.sortedByDescending { it.id in favIds }
-                        val shown = if (q.isEmpty() && sorted.size > elencoMax) sorted.take(elencoMax) else sorted
+                        val shown = if (section != Section.CARBURANTI && q.isEmpty() && sorted.size > elencoMax) sorted.take(elencoMax) else sorted
                         items(shown, key = { it.id }) { it ->
                             val on = it.id in favIds
                             Row(
@@ -546,7 +573,7 @@ fun ChooseFavoritesScreen(
                                 }
                             }
                         }
-                        if (q.isEmpty() && filtered.size > elencoMax) {
+                        if (section != Section.CARBURANTI && q.isEmpty() && filtered.size > elencoMax) {
                             item("mostra-altre") {
                                 ActionButton("Mostra altre", { elencoMax += 80 }, outlined = true)
                             }
@@ -567,10 +594,19 @@ fun ChooseFavoritesScreen(
 fun OnboardingScreen(vm: MainViewModel, onFinish: () -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     Surface(Modifier.fillMaxSize().systemBarsPadding()) {
+        val province = vm.settings.provinceFarmacie.collectAsStateWithLifecycle().value
         when (step) {
             0 -> ChooseFavoritesScreen(vm, Section.PS, "Benvenuto! Passo 1 di 3", "Avanti", { step = 1 }, onSkip = { step = 1 })
             1 -> ChooseFavoritesScreen(vm, Section.GUARDIE, "Passo 2 di 3", "Avanti", { step = 2 }, onSkip = { step = 2 })
-            else -> ChooseFavoritesScreen(vm, Section.FARMACIE, "Passo 3 di 3", "Fatto", onFinish, onSkip = onFinish)
+            else -> if (province == null) {
+                ProvinceFarmacieScreen(
+                    iniziali = null,
+                    onConferma = { vm.setProvinceFarmacie(it) },
+                    titolo = "Passo 3 di 3 — quali province ti interessano?",
+                )
+            } else {
+                ChooseFavoritesScreen(vm, Section.FARMACIE, "Passo 3 di 3", "Fatto", onFinish, onSkip = onFinish)
+            }
         }
     }
 }

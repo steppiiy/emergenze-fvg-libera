@@ -11,6 +11,8 @@ import it.liberafvg.emergenze.data.ComuneResidenza
 import it.liberafvg.emergenze.data.OsmRicarica
 import it.liberafvg.emergenze.data.OsmRicaricaData
 import it.liberafvg.emergenze.data.Farmacia
+import it.liberafvg.emergenze.data.Favorites
+import it.liberafvg.emergenze.data.ProvinceFarmacie
 import it.liberafvg.emergenze.data.GuardiaMedica
 import it.liberafvg.emergenze.data.Loaded
 import it.liberafvg.emergenze.data.PsData
@@ -56,8 +58,61 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val manualComune = MutableStateFlow<String?>(null)
     private var cancelSearch: LocationHelper.Cancel? = null
 
+    init {
+        val province = settings.provinceFarmacie.value
+        if (province != null) {
+            val snap = repo.leggiPreferitiFarmacie().let { ProvinceFarmacie.filtra(it, province) }
+            if (snap.isNotEmpty()) {
+                farmacie.value = UiState(false, Loaded(snap, 0L, true, null), null)
+            }
+        }
+    }
+
     fun loadPs(force: Boolean = false) = loadSWR(ps, { repo.psLocale() }, { repo.psAggiorna(force, it) }, force)
-    fun loadFarmacie(force: Boolean = false) = loadSWR(farmacie, { repo.farmacieLocale() }, { repo.farmacieAggiorna(force, it) }, force)
+
+    fun loadFarmacie(force: Boolean = false) {
+        val province = settings.provinceFarmacie.value ?: return
+        if (farmacie.value.loaded == null) {
+            val snap = ProvinceFarmacie.filtra(repo.leggiPreferitiFarmacie(), province)
+            if (snap.isNotEmpty()) {
+                farmacie.value = UiState(false, Loaded(snap, 0L, true, null), null)
+            }
+        }
+        loadSWR(
+            farmacie,
+            {
+                val loc = repo.farmacieLocale(province)
+                if (loc != null) {
+                    repo.allineaPreferitiFarmacie(favorites.state.value[Favorites.Section.FARMACIE].orEmpty(), loc.data)
+                }
+                loc
+            },
+            { parziale ->
+                val out = repo.farmacieAggiorna(force, province, parziale)
+                repo.allineaPreferitiFarmacie(favorites.state.value[Favorites.Section.FARMACIE].orEmpty(), out.data)
+                out
+            },
+            force,
+        )
+    }
+
+    fun setProvinceFarmacie(scelte: Set<String>) {
+        settings.setProvinceFarmacie(scelte)
+        repo.invalidaFarmacieFiltrate()
+        farmacie.value = UiState()
+        val snap = ProvinceFarmacie.filtra(repo.leggiPreferitiFarmacie(), scelte)
+        if (snap.isNotEmpty()) {
+            farmacie.value = UiState(false, Loaded(snap, 0L, true, null), null)
+        }
+        loadFarmacie()
+    }
+
+    fun togglePreferitoFarmacia(f: Farmacia) {
+        val ids = favorites.state.value[Favorites.Section.FARMACIE].orEmpty()
+        val aggiunto = f.id !in ids
+        favorites.toggle(Favorites.Section.FARMACIE, f.id)
+        repo.aggiornaUnPreferito(f, aggiunto)
+    }
     fun loadGuardie(force: Boolean = false) = loadSWR(guardie, { repo.guardieLocale() }, { repo.guardieAggiorna(force, it) }, force)
     fun loadCarburanti(force: Boolean = false) = loadSWR(
         carburanti,

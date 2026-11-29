@@ -16,20 +16,21 @@ class FarmacieLeggereTest {
     fun cacheVecchiaSenzaCoperturaSiScarta() {
         assertFalse(VenetoFarmacie.cacheAmmessa("""{"fonte":"x","farmacie":[]}"""))
         assertFalse(VenetoFarmacie.cacheAmmessa("""{"copertura":"VENETO","farmacie":[]}"""))
-        assertTrue(VenetoFarmacie.cacheAmmessa("""{"copertura":"VE_TV","farmacie":[]}"""))
+        assertTrue(VenetoFarmacie.cacheAmmessa("""{"copertura":"VE","farmacie":[]}"""))
+        assertFalse(VenetoFarmacie.cacheAmmessa("""{"copertura":"VE_TV","farmacie":[]}"""))
         assertFalse(VenetoFarmacie.cacheAmmessa(""))
     }
 
     @Test
     fun fromCacheJsonScartaLeAltreProvince() {
-        val json = """{"copertura":"VE_TV","farmacie":[
+        val json = """{"copertura":"VE","farmacie":[
             {"id":"1","name":"A","comune":"Treviso","provincia":"TV","lat":45.6,"lon":12.2},
             {"id":"2","name":"B","comune":"Venezia","provincia":"VE","lat":45.4,"lon":12.3},
             {"id":"3","name":"C","comune":"Verona","provincia":"VR","lat":45.4,"lon":11.0}
         ]}"""
         val list = VenetoFarmacie.fromCacheJson(json)
-        assertEquals(setOf("TV", "VE"), list.map { it.provincia }.toSet())
-        assertEquals(2, list.size)
+        assertEquals(setOf("VE"), list.map { it.provincia }.toSet())
+        assertEquals(1, list.size)
     }
 
     @Test

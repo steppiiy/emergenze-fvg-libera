@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+- Sulla mappa dei **Distributori** si vedono sempre tutte le pompe (niente più limite di 80 segnaposto, che resta solo per le farmacie). I punti usano un disegno più leggero, adatto anche a un telefono con poca memoria. Nella scelta dei preferiti dei distributori non compare più «Mostra altre»: l'elenco è completo e cercabile.
+- Aggiunti i prezzi dei distributori in **Slovenia**, nella fascia di circa 30 km dal confine (circa 110 impianti, dall'Isonzo a Capodistria). Fonte: [goriva.si](https://goriva.si/), portale ufficiale della Repubblica di Slovenia; riuso libero con attribuzione. L'app interroga centri fissi, senza inviare la tua posizione, e tiene una copia sul telefono (al massimo ogni 12 ore). Lo sconto regionale FVG non si applica. Sulla mappa i punti sloveni sono verde petrolio; in Informazioni c'è anche la nota sul tetto dei prezzi fuori autostrada.
+- Alla prima apertura delle **Farmacie** (e al primo avvio, nel passo 3) l'app chiede quali province ti interessano: Pordenone, Udine, Gorizia, Trieste e Venezia. Poi mostra solo quelle. Si può cambiare la scelta nelle Impostazioni. L'anagrafe del Veneto non include più Treviso: se avevi una farmacia di Treviso tra i preferiti, non comparirà più in elenco.
+- I preferiti delle farmacie compaiono subito all'apertura (sono salvati come piccole schede complete, non solo come codice). Il resto dell'elenco si carica in sottofondo, con la scritta «aggiornamento…». Le aperture successive rileggono un file già filtrato e compatto, senza rianalizzare il grande elenco regionale o il CSV nazionale.
+- Test sul salvataggio immediato dei preferiti, sul filtro delle province, sui prezzi sloveni e sulla nuova copertura «solo Venezia».
+
+
 ## 0.4.1
 - Le farmacie del Veneto sono limitate alle province di **Venezia** e **Treviso** (544 invece di circa 1.570), sia nell'istantanea inclusa sia negli aggiornamenti. I turni restano solo per la provincia di Venezia.
 - La sezione Farmacie è più leggera e dovrebbe aprirsi prima: l'elenco parte dai dati già sul telefono, il file nazionale del Ministero (se viene aggiornato) è letto a pezzi senza tenerlo tutto in memoria, e sulla mappa si mostrano al massimo 80 segnaposto alla volta (zoomando se ne vedono altri). Nell'elenco, se ce ne sono tanti, compare «Mostra altre».

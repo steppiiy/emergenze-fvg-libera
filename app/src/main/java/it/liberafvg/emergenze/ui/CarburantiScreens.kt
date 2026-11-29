@@ -280,6 +280,10 @@ fun CarburantiMain(
                             Text("Prezzi MIMIT «alle 8» del $estr. Si aggiornano al massimo una volta al giorno.",
                                 style = MaterialTheme.typography.bodySmall)
                         }
+                        if (fuel.daMimit && impianti.any { it.inSlovenia }) {
+                            Text("I distributori in Slovenia (punti verde petrolio sulla mappa) arrivano da goriva.si, nella fascia di circa 30 km dal confine. Lo sconto regionale FVG non si applica. Fuori autostrada i prezzi di benzina 95 e diesel sono regolamentati.",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
                         if (fuel.daOsm && osmData != null) {
                             Text("Dati OSM aggiornati al ${formatDataIt(osmData.aggiornato)}. ${osmData.attribuzione}, licenza ODbL.",
                                 style = MaterialTheme.typography.bodySmall)
@@ -312,13 +316,18 @@ fun CarburantiMain(
                                     if (r.indicativo) "$n ind." else n
                                 }
                                 MapPoint(it.id, it.lat, it.lon, it.titolo,
-                                    if (it.id in favIds) 0xFFFFC107.toInt() else 0xFF0D47A1.toInt(),
+                                    when {
+                                        it.id in favIds -> 0xFFFFC107.toInt()
+                                        it.inSlovenia -> 0xFF00796B.toInt()
+                                        else -> 0xFF0D47A1.toInt()
+                                    },
                                     it.id in favIds, label = label)
                             }
                         }
                         OsmMap(points, loc?.latitude, loc?.longitude, selectedId,
                             onMarkerClick = { selectedId = it }, onMapTap = { selectedId = null },
-                            modifier = Modifier.fillMaxSize())
+                            modifier = Modifier.fillMaxSize(),
+                            limitaSegnaposto = false)
                     }
                     val sid = selectedId
                     if (sid != null) {

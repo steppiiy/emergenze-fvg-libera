@@ -31,6 +31,11 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.simplefastpoint.LabelledGeoPoint
+import org.osmdroid.views.overlay.simplefastpoint.SimpleFastPointOverlay
+import org.osmdroid.views.overlay.simplefastpoint.SimpleFastPointOverlayOptions
+import org.osmdroid.views.overlay.simplefastpoint.SimplePointTheme
+import org.osmdroid.views.overlay.simplefastpoint.StyledLabelledGeoPoint
 
 data class MapPoint(
     val id: String,
@@ -56,6 +61,7 @@ private class MapHolder {
     var pending: Runnable? = null
     var click: (String) -> Unit = {}
     var tap: () -> Unit = {}
+    var limitaSegnaposto: Boolean = true
 }
 
 @Composable
@@ -68,6 +74,8 @@ fun OsmMap(
     onMapTap: () -> Unit,
     modifier: Modifier = Modifier,
     focusSerial: Int = 0,
+    /** Se vero (farmacie e sanità) si disegnano al massimo 80 marker. Se falso (distributori) restano tutti visibili. */
+    limitaSegnaposto: Boolean = true,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -120,6 +128,7 @@ fun OsmMap(
         holder.selected = focusId
         holder.click = clickCb
         holder.tap = tapCb
+        holder.limitaSegnaposto = limitaSegnaposto
         syncOverlays(map, holder, context)
         if (holder.focus != focusKey) {
             holder.focus = focusKey
@@ -145,24 +154,26 @@ private fun syncOverlays(map: MapView, holder: MapHolder, context: android.conte
     val showLabels = zoom >= LABEL_MIN_ZOOM
     val simple = zoom < SIMPLE_MAX_ZOOM
     val bbox = map.boundingBox ?: return
+    val limita = holder.limitaSegnaposto
     val padLat = (bbox.latNorth - bbox.latSouth).coerceAtLeast(0.01) * 0.15
     val padLon = (bbox.lonEast - bbox.lonWest).coerceAtLeast(0.01) * 0.15
-    val visible = MarkerLimite.scegli(
-        points.filter { p ->
-            p.id == selected || inPadded(p.lat, p.lon, bbox, padLat, padLon)
-        },
-        selected,
-    )
+    val inView = points.filter { p ->
+        p.id == selected || inPadded(p.lat, p.lon, bbox, padLat, padLon)
+    }
+    val visible = if (limita) MarkerLimite.scegli(inView, selected) else inView
     // Chiave arrotondata: non ricostruire i marker a ogni pixel di scorrimento.
     val slat = ((bbox.latNorth - bbox.latSouth) * 0.2).coerceAtLeast(0.02)
     val slon = ((bbox.lonEast - bbox.lonWest) * 0.2).coerceAtLeast(0.02)
     fun bucket(v: Double, s: Double) = (Math.round(v / s) * 1000).toLong()
     val content = points.sumOf { (it.id + (it.label ?: "") + it.color).hashCode() }
-    val key = listOf(
-        points.size, content, selected, user, showLabels, simple,
+    val key = if (limita) listOf(
+        points.size, content, selected, user, showLabels, simple, "cap",
         bucket(bbox.latSouth, slat), bucket(bbox.latNorth, slat),
         bucket(bbox.lonWest, slon), bucket(bbox.lonEast, slon),
         visible.size,
+    ).joinToString("|") else listOf(
+        // Tutti i punti stanno in un overlay veloce: non serve ricostruire a ogni scorrimento.
+        points.size, content, selected, user, showLabels, "fast",
     ).joinToString("|")
     if (holder.viewKey == key) return
     holder.viewKey = key
@@ -175,7 +186,39 @@ private fun syncOverlays(map: MapView, holder: MapHolder, context: android.conte
     }))
     val base = ContextCompat.getDrawable(context, org.osmdroid.library.R.drawable.marker_default)
     val density = context.resources.displayMetrics.density
-    for (p in visible.sortedBy { it.id == selected }) {
+    val daMarker = if (limita) visible else visible.filter { it.star || it.id == selected }
+    if (!limita) {
+        val rest = points.filter { !it.star && it.id != selected }
+        if (rest.isNotEmpty()) {
+            val paints = HashMap<Int, Paint>()
+            fun paintOf(color: Int): Paint = paints.getOrPut(color) {
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    this.color = color
+                    style = Paint.Style.FILL
+                }
+            }
+            val geo = rest.map { p ->
+                val label = if (showLabels) p.label else null
+                StyledLabelledGeoPoint(p.lat, p.lon, label ?: "", paintOf(p.color), null)
+            }
+            val theme = SimplePointTheme(geo, showLabels && rest.any { !it.label.isNullOrBlank() }, true)
+            val opts = SimpleFastPointOverlayOptions.getDefaultStyle()
+                .setAlgorithm(SimpleFastPointOverlayOptions.RenderingAlgorithm.MAXIMUM_OPTIMIZATION)
+                .setRadius(8f * density / 2.5f)
+                .setSelectedRadius(12f)
+                .setIsClickable(true)
+                .setMinZoomShowLabels(12)
+                .setLabelPolicy(SimpleFastPointOverlayOptions.LabelPolicy.ZOOM_THRESHOLD)
+                .setSymbol(SimpleFastPointOverlayOptions.Shape.CIRCLE)
+            val fast = SimpleFastPointOverlay(theme, opts)
+            fast.setOnClickListener { _, index ->
+                val i = index?.toInt() ?: return@setOnClickListener
+                if (i in rest.indices) holder.click(rest[i].id)
+            }
+            map.overlays.add(fast)
+        }
+    }
+    for (p in daMarker.sortedBy { it.id == selected }) {
         val m = Marker(map)
         m.position = GeoPoint(p.lat, p.lon)
         m.title = p.title

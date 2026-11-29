@@ -1,0 +1,80 @@
+{
+  "count": 3,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "pk": 1986,
+      "franchise": 1,
+      "name": "PETROL BOVEC",
+      "address": "DVOR 44",
+      "lat": 46.33279417,
+      "lng": 13.54135681,
+      "prices": {
+        "95": 1.413,
+        "dizel": 1.738,
+        "98": null,
+        "100": 1.756,
+        "dizel-premium": null,
+        "avtoplin-lpg": null,
+        "KOEL": 1.361,
+        "hvo": null,
+        "cng": null,
+        "lng": null
+      },
+      "distance": 22237.82998611,
+      "direction": "",
+      "open_hours": "Ponedeljek, Torek, Sreda, Četrtek, Petek\n07:00-18:00\n\nSobota\n07:00-18:00\n\nNedelja, Praznik\n08:00-18:00\n",
+      "zip_code": "5230"
+    },
+    {
+      "pk": 1957,
+      "franchise": 1,
+      "name": "PETROL KOBARID",
+      "address": "GORIŠKA CESTA 8",
+      "lat": 46.2417162,
+      "lng": 13.58250354,
+      "prices": {
+        "95": 1.413,
+        "dizel": 1.738,
+        "98": null,
+        "100": 1.756,
+        "dizel-premium": null,
+        "avtoplin-lpg": 1.153,
+        "KOEL": 1.361,
+        "hvo": null,
+        "cng": null,
+        "lng": null
+      },
+      "distance": 13293.7759175,
+      "direction": "",
+      "open_hours": "Ponedeljek, Torek, Sreda, Četrtek, Petek\n00:00-06:00, 06:00-21:00, 21:00-00:00\n\nSobota\n00:00-07:00, 07:00-21:00, 21:00-00:00\n\nNedelja, Praznik\n00:00-08:00, 08:00-21:00, 21:00-00:00\n",
+      "zip_code": "5222"
+    },
+    {
+      "pk": 2073,
+      "franchise": 1,
+      "name": "PETROL RATEČE",
+      "address": "RATEČE 88A",
+      "lat": 46.497066,
+      "lng": 13.708622,
+      "prices": {
+        "95": 1.413,
+        "dizel": 1.738,
+        "98": null,
+        "100": 1.756,
+        "dizel-premium": null,
+        "avtoplin-lpg": null,
+        "KOEL": 1.361,
+        "hvo": null,
+        "cng": null,
+        "lng": null
+      },
+      "distance": 21377.3895095,
+      "direction": "",
+      "open_hours": "Ponedeljek, Torek, Sreda, Četrtek, Petek\n08:00-20:00\n\nSobota\n08:00-18:00\n\nNedelja, Praznik\n08:00-19:00\n",
+      "zip_code": "4283"
+    }
+  ],
+  "position": "45.955,13.649"
+}
