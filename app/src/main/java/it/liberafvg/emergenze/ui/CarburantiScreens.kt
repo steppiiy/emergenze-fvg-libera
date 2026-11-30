@@ -52,19 +52,12 @@ import it.liberafvg.emergenze.data.FiltriCarburante
 import it.liberafvg.emergenze.data.Impianto
 import it.liberafvg.emergenze.data.OsmPunto
 import it.liberafvg.emergenze.data.PrezzoVisibile
+import it.liberafvg.emergenze.data.ProvinceFarmacie
 import it.liberafvg.emergenze.data.Sconto
 import it.liberafvg.emergenze.util.distanceKm
 import it.liberafvg.emergenze.util.formatKm
 import java.time.LocalDate
 import java.util.Locale
-
-const val AVVISO_ADERENTI_BREVE = "Sconto solo nei distributori aderenti."
-const val AVVISO_ADERENTI_LUNGO =
-    "Lo sconto regionale del Friuli Venezia Giulia vale solo nei distributori del FVG che aderiscono: chiedi al gestore prima di fare rifornimento. " +
-        "Nei distributori del Veneto lo sconto regionale non si applica. " +
-        "L'elenco aggiornato degli aderenti è nell'app ufficiale della Regione. " +
-        "Il prezzo in evidenza, se scontato, è indicativo e dipende dal comune di residenza, dal tipo di veicolo e dalle regole in vigore. " +
-        "Fonte importi: DGR 1400/2026 (BUR n. 40 del 7/10/2026), fino al 31/12/2026. Extra ibrido: L.R. 14/2010, art. 3, comma 7."
 
 @Composable
 fun CarburantiRoot(
@@ -75,9 +68,11 @@ fun CarburantiRoot(
 ) {
     val comuneIstat by vm.settings.comuneIstat.collectAsStateWithLifecycle()
     val veicolo by vm.settings.veicolo.collectAsStateWithLifecycle()
+    val province = vm.settings.provinceFarmacie.collectAsStateWithLifecycle().value
     when {
         comuneIstat.isNullOrBlank() -> ScegliComuneResidenzaScreen(vm, onHome = onHome, obbligatorio = true)
         veicolo == null -> ScegliCarburanteScreen(vm, onHome)
+        province == null -> ProvinceFarmacieScreen(iniziali = null, onConferma = { vm.setProvinceFarmacie(it) })
         else -> CarburantiMain(vm, locReq, onHome, onSettings)
     }
 }
@@ -138,18 +133,22 @@ fun CarburantiMain(
     val oggi = LocalDate.now()
     val favIds = favs[Favorites.Section.CARBURANTI].orEmpty()
     val osmData = osmState.loaded?.data
-    val osmPunti = osmData?.punti.orEmpty().filter { it.serve(fuel) }
+    val provinceScelte = vm.settings.provinceFarmacie.collectAsStateWithLifecycle().value
+        ?: ProvinceFarmacie.SIGLE
+    val osmPunti = ProvinceFarmacie.filtraOsm(
+        osmData?.punti.orEmpty().filter { it.serve(fuel) },
+        provinceScelte,
+        favIds,
+    )
     val impianti = state.loaded?.data?.impianti.orEmpty().filter { FiltriCarburante.vende(it, fuel) }
 
     var tab by rememberSaveable { mutableStateOf(0) } // 0 lista, 1 mappa
     var nearestId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var dettagliId by rememberSaveable { mutableStateOf<String?>(null) }
-    var mostraPerche by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = locReq.showPicker || mostraPerche || dettagliId != null || selectedId != null || tab == 1) {
+    BackHandler(enabled = locReq.showPicker || dettagliId != null || selectedId != null || tab == 1) {
         when {
             locReq.showPicker -> locReq.setShowPicker(false)
-            mostraPerche -> mostraPerche = false
             dettagliId != null -> dettagliId = null
             selectedId != null -> selectedId = null
             else -> tab = 0
@@ -187,12 +186,6 @@ fun CarburantiMain(
         },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
-            if (fuel.haScontoRegionale && comune != null) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(AVVISO_ADERENTI_BREVE, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { mostraPerche = true }) { Text("Perché?") }
-                }
-            }
             if (tab == 0) {
                 val locatingBar by vm.locating.collectAsStateWithLifecycle()
                 val progress by vm.locationProgress.collectAsStateWithLifecycle()
@@ -361,14 +354,6 @@ fun CarburantiMain(
                     onFav = { vm.favorites.toggle(Favorites.Section.CARBURANTI, did) },
                     onDettagli = {}, context = context, compatta = false)
             },
-        )
-    }
-    if (mostraPerche) {
-        AlertDialog(
-            onDismissRequest = { mostraPerche = false },
-            confirmButton = { TextButton(onClick = { mostraPerche = false }) { Text("Ho capito") } },
-            title = { Text("Sconto regionale") },
-            text = { Text(AVVISO_ADERENTI_LUNGO, style = MaterialTheme.typography.bodyLarge) },
         )
     }
 }

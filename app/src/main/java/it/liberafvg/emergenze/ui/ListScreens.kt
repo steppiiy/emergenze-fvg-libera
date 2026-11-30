@@ -35,6 +35,7 @@ import it.liberafvg.emergenze.data.Farmacia
 import it.liberafvg.emergenze.data.Favorites.Section
 import it.liberafvg.emergenze.data.GuardiaMedica
 import it.liberafvg.emergenze.data.ProntoSoccorso
+import it.liberafvg.emergenze.data.ProvinceFarmacie
 import it.liberafvg.emergenze.data.TipoSede
 import it.liberafvg.emergenze.util.FarmaciaStatus
 import it.liberafvg.emergenze.util.farmaciaStatus
@@ -372,7 +373,7 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
                 } else {
                     append("Preferiti già sul telefono. ")
                 }
-                append("Mostro solo le province ${provinceScelte.sorted().joinToString(", ")}. ")
+                append("Mostro solo le province ${provinceScelte.filter { it in ProvinceFarmacie.SIGLE_IT }.sorted().joinToString(", ")}. ")
                 if ("VE" in provinceScelte) {
                     append("Veneto: solo la provincia di Venezia (anagrafe del Ministero della Salute); i turni solo per quella provincia (Ordine dei Farmacisti di Venezia).")
                 }

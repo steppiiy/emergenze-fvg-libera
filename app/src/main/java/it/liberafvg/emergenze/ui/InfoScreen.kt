@@ -96,7 +96,7 @@ fun InfoScreen(vm: MainViewModel) {
         TextButton(onClick = { open("https://goriva.si/goriva/terms-of-use/") }) { Text("Termini di riuso di goriva.si") }
         Text("• Sconto regionale indicativo: DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; " +
             "extra ibrido L.R. 14/2010, art. 3, comma 7. Aree per comune di residenza: portale carburanti.regione.fvg.it. " +
-            "Vale solo nei distributori del FVG che aderiscono (elenco aggiornato nell'app ufficiale della Regione); nei distributori del Veneto non si applica.")
+            "Vale solo nei distributori del FVG che aderiscono: chiedi al gestore prima di fare rifornimento (elenco aggiornato nell'app ufficiale della Regione). Nei distributori del Veneto e in Slovenia non si applica. Il prezzo in evidenza, se scontato, è indicativo e dipende dal comune di residenza, dal tipo di veicolo e dalle regole in vigore.")
         TextButton(onClick = { open("https://carburanti.regione.fvg.it/riduzioni.asp") }) { Text("Portale regionale delle riduzioni") }
         Text("• Colonnine di ricarica e punti idrogeno: OpenStreetMap (licenza ODbL). Un'istantanea è inclusa nell'app; al primo avvio di ogni giorno l'elenco di FVG e Veneto può essere aggiornato (intera area delle due regioni, senza inviare la posizione). Se l'aggiornamento non riesce, restano i dati già presenti.")
         Text("• Mappe: © OpenStreetMap contributors, dati ODbL.")

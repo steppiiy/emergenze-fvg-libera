@@ -176,7 +176,7 @@ class Repository(private val context: Context) {
             out
         }
 
-    fun carburantiLocale(): Loaded<CarburantiData>? {
+    fun carburantiLocale(province: Set<String>?, preferiti: Set<String> = emptySet()): Loaded<CarburantiData>? {
         val f = File(dir, "carburanti.json")
         val now = System.currentTimeMillis()
         val cached = DatiStore.leggi(f, TTL_CARB, now, MimitParser::fromJson)
@@ -185,7 +185,7 @@ class Repository(private val context: Context) {
             it.copy(stale = !fresca)
         }
         val si = sloveniaLocale()
-        return fondeCarburanti(it, si)
+        return applicaFiltroCarburanti(fondeCarburanti(it, si), province, preferiti)
     }
 
     fun carburantiVaAggiornato(force: Boolean, locale: Loaded<CarburantiData>?): Boolean {
@@ -851,6 +851,17 @@ class Repository(private val context: Context) {
             val msg = "Prezzi Slovenia: ${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""}"
             if (locale != null) locale.copy(stale = true, error = msg) else throw RuntimeException(msg, e)
         }
+    }
+
+    fun applicaFiltroCarburanti(
+        merged: Loaded<CarburantiData>?,
+        province: Set<String>?,
+        preferiti: Set<String>,
+    ): Loaded<CarburantiData>? {
+        if (merged == null) return null
+        val scelte = province ?: ProvinceFarmacie.SIGLE
+        val filtrati = ProvinceFarmacie.filtraImpianti(merged.data.impianti, scelte, preferiti)
+        return merged.copy(data = merged.data.copy(impianti = filtrati))
     }
 
     private fun fondeCarburanti(it: Loaded<CarburantiData>?, si: Loaded<List<Impianto>>?): Loaded<CarburantiData>? {

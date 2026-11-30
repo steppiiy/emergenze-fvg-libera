@@ -160,9 +160,9 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
             }
             if (qrErrore != null) Text("⚠ $qrErrore", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 
-            Text("Province delle farmacie", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Province di interesse", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "L'elenco e la mappa mostrano solo le farmacie delle province che scegli (Friuli Venezia Giulia e Venezia).",
+                "L'elenco e la mappa delle farmacie e dei distributori mostrano solo le province che scegli (Friuli Venezia Giulia e Venezia). I distributori sloveni vicino al confine compaiono se è selezionata la Slovenia.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             val province by vm.settings.provinceFarmacie.collectAsStateWithLifecycle()

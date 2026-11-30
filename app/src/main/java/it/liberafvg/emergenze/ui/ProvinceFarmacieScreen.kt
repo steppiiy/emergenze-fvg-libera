@@ -42,7 +42,7 @@ fun ProvinceFarmacieScreen(
     ) {
         Text(titolo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "Ti mostrerò solo le farmacie delle province che scegli: le quattro del Friuli Venezia Giulia e quella di Venezia. Potrai cambiare questa scelta dopo, nelle Impostazioni.",
+            "Ti mostrerò solo le farmacie e i distributori delle province che scegli: le quattro del Friuli Venezia Giulia e quella di Venezia. La Slovenia (distributori vicino al confine) è selezionata di default. Potrai cambiare questa scelta dopo, nelle Impostazioni.",
             style = MaterialTheme.typography.bodyMedium,
         )
         ProvinceFarmacie.DISPONIBILI.forEach { voce ->

@@ -60,13 +60,26 @@ class Settings(context: Context) {
     /** null se l'utente non ha ancora scelto. Mai un insieme vuoto. */
     val provinceFarmacie: StateFlow<Set<String>?> = _provinceFarmacie
 
-    private fun leggiProvinceFarmacie(): Set<String>? =
-        ProvinceFarmacie.parseScelte(prefs.getString("province_farmacie", null))
+    private fun leggiProvinceFarmacie(): Set<String>? {
+        val s = ProvinceFarmacie.parseScelte(prefs.getString("province_farmacie", null)) ?: return null
+        val schema = prefs.getInt("province_schema", 1)
+        val n = ProvinceFarmacie.applicaSchema(s, schema)
+        if (schema < ProvinceFarmacie.SCHEMA) {
+            prefs.edit()
+                .putString("province_farmacie", n.sorted().joinToString(","))
+                .putInt("province_schema", ProvinceFarmacie.SCHEMA)
+                .apply()
+        }
+        return n
+    }
 
     fun setProvinceFarmacie(v: Set<String>) {
         val n = ProvinceFarmacie.parseScelte(v.joinToString(","))
             ?: throw IllegalArgumentException("Scegli almeno una provincia")
-        prefs.edit().putString("province_farmacie", n.sorted().joinToString(",")).apply()
+        prefs.edit()
+            .putString("province_farmacie", n.sorted().joinToString(","))
+            .putInt("province_schema", ProvinceFarmacie.SCHEMA)
+            .apply()
         _provinceFarmacie.value = n
     }
 

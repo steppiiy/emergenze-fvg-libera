@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2
+- La scelta delle province vale anche per i **Distributori**, non solo per le farmacie: Pordenone, Udine, Gorizia, Trieste, Venezia. Se le avevi già scelte, non te le chiede di nuovo. I distributori sloveni vicino al confine restano visibili (la Slovenia è selezionata di default e la puoi togliere dalle Impostazioni). I preferiti fuori dalle province scelte restano in elenco.
+- All'apertura dell'app, sanità e carburanti si aggiornano in sottofondo (rispettando le cache già sul telefono). La Home si apre subito; le sezioni mostrano prima i dati già salvati. Le tile della mappa OSM non vengono scaricate all'avvio.
+- Tolto il banner «Sconto solo nei distributori aderenti. Perché?» sopra la lista e la mappa dei Distributori. Lo sconto funziona come prima; la spiegazione resta in Informazioni.
+- Test sul filtro delle province (inclusi preferiti e Slovenia) e sulla migrazione della scelta già salvata.
+
+
 ## 0.5.1
 - Sulla mappa dei Distributori il prezzo accanto ai pallini (non solo ai preferiti) è di nuovo leggibile: sfondo scuro arrotondato e testo bianco, come prima, quando lo zoom è abbastanza alto. Tutte le pompe restano visibili.
 - Il tasto o il gesto Indietro del telefono torna alla schermata precedente e non chiude più l'app, tranne quando sei già sulla schermata iniziale. Chiude prima schede, dettagli e sottomenu; dalla mappa dei Distributori torna alla lista; da Farmacie, Guardia medica o Informazioni torna al Pronto soccorso, poi alla home.

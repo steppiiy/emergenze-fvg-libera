@@ -53,7 +53,7 @@ fun Root(vm: MainViewModel = viewModel()) {
         var area by rememberSaveable { mutableStateOf("sanita") }
         var settings by rememberSaveable { mutableStateOf(false) }
         val loc = rememberLocationRequest(vm)
-        LaunchedEffect(Unit) { vm.caricaOsmLocale() }
+        LaunchedEffect(Unit) { vm.precaricaAllAvvio() }
         BackHandler(enabled = settings || !home) {
             when {
                 settings -> settings = false

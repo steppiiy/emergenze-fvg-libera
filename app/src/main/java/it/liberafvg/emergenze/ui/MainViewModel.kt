@@ -66,6 +66,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 farmacie.value = UiState(false, Loaded(snap, 0L, true, null), null)
             }
         }
+        precaricaAllAvvio()
+    }
+
+    /**
+     * All'apertura dell'app legge le cache e, se sono scadute, aggiorna in sottofondo
+     * Pronto Soccorso, guardie, farmacie e distributori. Non tocca le tile OSM.
+     */
+    fun precaricaAllAvvio() {
+        loadPs()
+        loadGuardie()
+        loadFarmacie()
+        loadCarburanti()
     }
 
     fun loadPs(force: Boolean = false) = loadSWR(ps, { repo.psLocale() }, { repo.psAggiorna(force, it) }, force)
@@ -105,6 +117,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             farmacie.value = UiState(false, Loaded(snap, 0L, true, null), null)
         }
         loadFarmacie()
+        viewModelScope.launch {
+            val loc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                repo.carburantiLocale(
+                    scelte,
+                    favorites.state.value[Favorites.Section.CARBURANTI].orEmpty(),
+                )
+            }
+            if (loc != null) {
+                carburanti.value = carburanti.value.copy(loaded = loc)
+            }
+            if (!carburanti.value.loading) loadCarburanti()
+        }
     }
 
     fun togglePreferitoFarmacia(f: Farmacia) {
@@ -116,8 +140,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun loadGuardie(force: Boolean = false) = loadSWR(guardie, { repo.guardieLocale() }, { repo.guardieAggiorna(force, it) }, force)
     fun loadCarburanti(force: Boolean = false) = loadSWR(
         carburanti,
-        { repo.carburantiLocale() },
-        { repo.carburantiAggiorna(force) },
+        {
+            repo.carburantiLocale(
+                settings.provinceFarmacie.value,
+                favorites.state.value[Favorites.Section.CARBURANTI].orEmpty(),
+            )
+        },
+        {
+            val grezzi = repo.carburantiAggiorna(force)
+            repo.applicaFiltroCarburanti(
+                grezzi,
+                settings.provinceFarmacie.value,
+                favorites.state.value[Favorites.Section.CARBURANTI].orEmpty(),
+            ) ?: grezzi
+        },
         force,
         serve = { loc -> repo.carburantiVaAggiornato(force, loc) },
     )

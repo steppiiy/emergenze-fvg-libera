@@ -7,7 +7,7 @@ App Android **libera e senza tracker** che, al primo schermo, lascia scegliere t
 - **Sanità** (Friuli Venezia Giulia e Veneto)
   - **Pronto Soccorso** – pazienti in attesa e in trattamento per codice colore. In FVG i colori sono rosso, arancione, azzurro, verde, bianco, con attesa media in minuti. In Veneto i colori sono rosso, arancione, giallo, verde, bianco e **non ci sono i minuti di attesa** (il portale regionale non li pubblica). I punti di primo intervento stagionali, se presenti nel portale, sono indicati come «stagionale».
   - **Guardia medica** (continuità assistenziale) – in FVG le sedi open data (con correzioni da avvisi ufficiali e i nuovi ambulatori diurni); in Veneto un elenco curato delle sedi ULSS 2 e ULSS 4. Orari, comuni serviti, stima "attiva ora", chiamata al **116117**.
-  - **Farmacie** – in FVG orari e turni; in Veneto l'elenco ministeriale **solo della provincia di Venezia** (se l'hai scelta), con i turni solo per quella provincia. All'inizio scegli le province che ti interessano (le quattro del FVG e Venezia).
+  - **Farmacie** – in FVG orari e turni; in Veneto l'elenco ministeriale **solo della provincia di Venezia** (se l'hai scelta), con i turni solo per quella provincia. All'inizio scegli le province che ti interessano (le quattro del FVG, Venezia e, per i distributori, la Slovenia vicino al confine). La stessa scelta vale per le farmacie e i distributori.
 - **Distributori** – prezzi dei distributori in FVG e in Veneto (open data MIMIT) e prezzo indicativo con lo sconto regionale (solo FVG).
 - **QR Carburante** – mostra il QR dello sconto regionale salvato su questo telefono (screenshot dell'app ufficiale).
 
