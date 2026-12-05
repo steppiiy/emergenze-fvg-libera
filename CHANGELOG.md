@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+- L'aggiornamento di farmacie e parafarmacie usa solo le province già scelte (la stessa selezione del carburante). Se Venezia non è tra queste, non scarica più l'anagrafe nazionale del Ministero (circa 11 MB) né i turni dell'Ordine di Venezia. Se i dati sono già nell'app o in una cache ancora valida, non riscarica i file pesanti: all'avvio si aggiornano soprattutto gli orari FVG del giorno, che pesano poco.
+- La richiesta delle province, se non le hai ancora scelte, resta la stessa già usata per i distributori, anche all'apertura di Farmacie.
+
 ## 0.7.1
 - **Elenco Farmacie**: oltre ai preferiti, «Trova la farmacia aperta più vicina» ora mostra la più vicina e altre 4 vicine, anche parafarmacie (secondo il filtro Farmacie / Parafarmacie). Se tra i preferiti non c'è nessuna parafarmacia, un breve suggerimento spiega come aggiungerla dalla mappa.
 - **Caricamento più robusto**: ogni fonte (FVG, Veneto, parafarmacie) è indipendente. Se una è rotta o non raggiungibile, le altre e le istantanee incluse nell'app (Veneto, parafarmacie, orari OpenStreetMap) si vedono lo stesso, anche senza rete. Se l'aggiornamento fallisce, riprova da solo dopo 20 secondi e poi dopo 90 secondi, senza bloccare l'app. Una sola operazione per volta per sezione.

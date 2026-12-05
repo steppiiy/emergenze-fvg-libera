@@ -161,6 +161,23 @@ class CatalogoFarmacieRealeTest {
     }
 
     @Test
+    fun senzaVenezia_nonCaricaAnagrafeNeTurniDelVeneto_soloProvinceScelte() {
+        File(dati(), "farmacie.json").writeText(fixtureFvg())
+        val r = repo()
+        val loc = r.farmacieLocale(setOf("PN"))
+        assertNotNull(loc)
+        val tutte = loc!!.data
+        assertTrue(tutte.isNotEmpty())
+        assertTrue(tutte.all { it.provincia == "PN" })
+        assertFalse(tutte.any { it.id.startsWith("ve:far:") })
+        assertTrue(tutte.any { it.tipo == TipoEsercizio.FARMACIA })
+        assertEquals(21, tutte.count { it.tipo == TipoEsercizio.PARAFARMACIA })
+        val extra = r.preparaOrariExtra(tutte)
+        // gli orari OSM si calcolano solo sul catalogo già filtrato
+        assertTrue(extra.osm.keys.all { id -> tutte.any { it.id == id } })
+    }
+
+    @Test
     fun cacheCompattaVecchiaSchema1_conPreferitiRestaLeggibile() {
         val json = JSONObject().put("schema", 1).put("copertura", "PREFERITI").put("fetchedAt", 0).put(
             "elenco",

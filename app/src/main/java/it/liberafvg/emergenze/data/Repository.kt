@@ -441,7 +441,7 @@ class Repository(
             anagCache != null -> anagCache
             else -> {
                 val asset = farmacieVenetoAsset ?: return null
-                Loaded(VenetoFarmacie.fromCacheJson(asset), 0L, true, null)
+                Loaded(VenetoFarmacie.fromCacheJson(asset), 0L, false, null)
             }
         }
         val turniFile = File(dir, "turni_venezia.json")
@@ -552,6 +552,15 @@ class Repository(
             DatiStore.leggi(f, VenetoFarmacie.TTL_ANAGRAFE_MS, now, VenetoFarmacie::fromCacheJson)
         else null
         if (!force && cached != null && !cached.stale) return cached
+        // Il CSV nazionale del Ministero pesa circa 11 MB: si scarica solo se manca
+        // un'anagrafe utilizzabile (cache scaduta o, in assenza di cache, l'istantanea nell'app).
+        if (!force && cached == null) {
+            val asset = farmacieVenetoAsset
+            if (asset != null) {
+                val list = VenetoFarmacie.fromCacheJson(asset)
+                if (list.isNotEmpty()) return Loaded(list, 0L, false, null)
+            }
+        }
         try {
             val cat = download(VenetoFarmacie.CATALOGO, accept = "text/html,application/xhtml+xml,*/*", readTimeout = 30_000)
                 .toString(Charsets.UTF_8)
@@ -735,14 +744,15 @@ class Repository(
         val asset = parafarmacieAsset ?: return null
         val list = runCatching { Parafarmacie.fromAssetOrCache(asset, province) }.getOrDefault(emptyList())
         if (list.isEmpty()) return null
-        return Loaded(list, 0L, true, null)
+        return Loaded(list, 0L, false, null)
     }
 
     private fun caricaParafarmacie(force: Boolean, province: Set<String>): Loaded<List<Farmacia>> {
         val f = File(dir, "parafarmacie.json")
         val now = System.currentTimeMillis()
         val locale = parafarmacieLocale(province)
-        if (!force && locale != null && !locale.stale && locale.fetchedAt > 0L) return locale
+        // Istantanea o cache ancora valida: niente download del CSV nazionale.
+        if (!force && locale != null && !locale.stale) return locale
         try {
             val cat = download(Parafarmacie.CATALOGO, accept = "text/html,application/xhtml+xml,*/*", readTimeout = 30_000)
                 .toString(Charsets.UTF_8)
@@ -750,8 +760,10 @@ class Repository(
             val tmpCsv = File(dir, "parafarmacie_ministero.csv.tmp")
             try {
                 downloadToFile(url, tmpCsv, accept = "text/csv,text/plain,*/*", readTimeout = 90_000)
+                val scelte = province.map { it.uppercase() }.filter { it in Parafarmacie.PROVINCE }.toSet()
+                    .ifEmpty { Parafarmacie.PROVINCE }
                 val tutte = tmpCsv.bufferedReader(charsetDaFile(tmpCsv)).use {
-                    Parafarmacie.parseCsv(it, Parafarmacie.PROVINCE, java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")))
+                    Parafarmacie.parseCsv(it, scelte, java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")))
                 }
                 if (tutte.isEmpty()) throw RuntimeException("Nessuna parafarmacia nelle province coperte nel file del Ministero")
                 val payload = Parafarmacie.toCacheJson(tutte, url.substringAfterLast('/'))
@@ -759,8 +771,7 @@ class Repository(
                 tmp.writeText(payload)
                 if (f.exists()) f.delete()
                 tmp.renameTo(f)
-                val filtrato = tutte.filter { (it.provincia ?: "").uppercase() in province.map { p -> p.uppercase() }.toSet() }
-                return Loaded(filtrato, now, false, null)
+                return Loaded(tutte, now, false, null)
             } finally {
                 if (tmpCsv.exists()) tmpCsv.delete()
             }
