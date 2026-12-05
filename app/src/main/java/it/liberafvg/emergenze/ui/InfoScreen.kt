@@ -67,6 +67,9 @@ fun InformazioniContenuto() {
             "Nelle altre province del Veneto le farmacie compaiono in mappa senza orari né turni: l'app non indica \"chiusa\" o \"non di turno\".")
         TextButton(onClick = { open("https://www.dati.salute.gov.it/it/dataset/farmacie/") }) { Text("Open data Ministero — Farmacie") }
         TextButton(onClick = { open("https://www.ordinefarmacistivenezia.it/farmacie-di-turno.html") }) { Text("Ordine dei Farmacisti di Venezia — turni") }
+        Text("• Orari della settimana: la Regione FVG pubblica di solito solo gli orari di oggi e domani (dataset Farmacie, aggiornato ogni notte). Per gli altri giorni l'app usa, se ci sono, gli orari abituali imparati dalle aperture già viste e i tag opening_hours di OpenStreetMap (licenza ODbL), indicati come «abituale». Non è un orario ufficiale.")
+        Text("• Parafarmacie: open data del Ministero della Salute (dataset Parafarmacie), licenza IODL 2.0, solo delle province che hai scelto. Non sono farmacie di turno. Gli orari, quando ci sono, arrivano da OpenStreetMap (ODbL). Alcune coordinate del Ministero sono indicate come provenienti da OSM.")
+        TextButton(onClick = { open("https://www.dati.salute.gov.it/it/dataset/parafarmacie/") }) { Text("Open data Ministero — Parafarmacie") }
         Text("• Guardie mediche Veneto: non esiste un elenco regionale aperto. L'app include un elenco curato " +
             "delle sedi di ULSS 2 Marca Trevigiana e ULSS 4 Veneto Orientale (verifica 22/11/2026), con il 116117 in evidenza. " +
             "Per l'ULSS 4 il Comune di Jesolo indica anche il 0421 484500 (pagina aggiornata il 30/10/2024); " +

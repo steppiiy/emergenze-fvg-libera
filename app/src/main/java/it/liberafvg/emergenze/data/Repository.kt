@@ -59,6 +59,12 @@ class Repository(private val context: Context) {
     private val sloveniaAsset: String? by lazy {
         runCatching { context.assets.open("carburanti_slovenia.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
+    private val parafarmacieAsset: String? by lazy {
+        runCatching { context.assets.open(Parafarmacie.ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+    }
+    private val osmOrariAsset: String? by lazy {
+        runCatching { context.assets.open(OsmOrariFarmacie.ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+    }
     private val mappaProvinceFvg: Map<String, String> by lazy {
         val json = context.assets.open("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) }
         ProvinceFarmacie.mappaComuniFvg(Sconto.parseComuni(json))
@@ -106,7 +112,8 @@ class Repository(private val context: Context) {
         val fvgRaw = DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie)
         val fvg = fvgRaw?.let { it.copy(data = arricchisciFvg(it.data)) }
         val veneto = if ("VE" in province) farmacieVenetoLocale() else null
-        val fuso = fondeListe(fvg, veneto)
+        val para = parafarmacieLocale(province)
+        val fuso = fondeFarmacie(fvg, veneto, para)
         val filtrato = ProvinceFarmacie.filtra(fuso.data, province)
         if (filtrato.isEmpty()) return null
         scriviCompatte(province, filtrato, fuso.fetchedAt)
@@ -123,8 +130,9 @@ class Repository(private val context: Context) {
             var fvg = DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie)
                 ?.let { it.copy(data = arricchisciFvg(it.data)) }
             var veneto = if ("VE" in province) farmacieVenetoLocale() else null
+            var para = parafarmacieLocale(province)
             suspend fun pubblica() {
-                val m = filtraFarmacie(fondeListe(fvg, veneto), province)
+                val m = filtraFarmacie(fondeFarmacie(fvg, veneto, para), province)
                 if (m.data.isNotEmpty()) onParziale(m)
             }
             coroutineScope {
@@ -143,8 +151,13 @@ class Repository(private val context: Context) {
                         pubblica()
                     }
                 }
+                launch {
+                    val r = runCatching { caricaParafarmacie(force, province) }
+                    lock.withLock { para = r.getOrNull() ?: para }
+                    pubblica()
+                }
             }
-            val out = filtraFarmacie(fondeListe(fvg, veneto), province)
+            val out = filtraFarmacie(fondeFarmacie(fvg, veneto, para), province)
             if (out.data.isNotEmpty()) scriviCompatte(province, out.data, out.fetchedAt)
             if (out.data.isEmpty() && out.error != null) throw RuntimeException(out.error)
             if (out.data.isEmpty()) throw RuntimeException("Impossibile aggiornare le farmacie")
@@ -638,7 +651,82 @@ class Repository(private val context: Context) {
         return Loaded(PsData(a?.data?.updatedEpochMs, list, b?.data?.venetoUpdatedEpochMs ?: b?.fetchedAt), fetched, stale, err)
     }
 
-    private fun <T> fondeListe(a: Loaded<List<T>>?, b: Loaded<List<T>>?, extraError: String? = null): Loaded<List<T>> {
+    private fun fondeFarmacie(
+        fvg: Loaded<List<Farmacia>>?,
+        veneto: Loaded<List<Farmacia>>?,
+        para: Loaded<List<Farmacia>>?,
+    ): Loaded<List<Farmacia>> = fondeListe(fondeListe(fvg, veneto), para)
+
+    fun preparaOrariExtra(list: List<Farmacia>): OrariExtra {
+        val file = File(dir, OrariAbituali.FILE)
+        val precedenti = OrariAbituali.leggi(file)
+        val aggiornati = OrariAbituali.aggiornaCon(list, precedenti)
+        if (aggiornati != precedenti) OrariAbituali.scrivi(file, aggiornati)
+        val osm = OsmOrariFarmacie.mappaPer(list, osmOrariArchivio())
+        return OrariExtra(aggiornati, osm)
+    }
+
+    private fun osmOrariArchivio(): OsmOrariFarmacie.Archivio {
+        val f = File(dir, OsmOrariFarmacie.CACHE)
+        if (f.exists() && f.length() > 0L) {
+            runCatching { return OsmOrariFarmacie.parse(f.readText()) }
+        }
+        val asset = osmOrariAsset ?: return OsmOrariFarmacie.Archivio("", emptyList())
+        return runCatching { OsmOrariFarmacie.parse(asset) }.getOrDefault(OsmOrariFarmacie.Archivio("", emptyList()))
+    }
+
+    private fun parafarmacieLocale(province: Set<String>): Loaded<List<Farmacia>>? {
+        val f = File(dir, "parafarmacie.json")
+        val now = System.currentTimeMillis()
+        if (f.exists() && f.length() > 0L) {
+            val cached = runCatching {
+                Parafarmacie.fromAssetOrCache(f.readText(), province)
+            }.getOrDefault(emptyList())
+            if (cached.isNotEmpty()) {
+                val stale = now - f.lastModified() >= Parafarmacie.TTL_MS
+                return Loaded(cached, f.lastModified(), stale, null)
+            }
+        }
+        val asset = parafarmacieAsset ?: return null
+        val list = runCatching { Parafarmacie.fromAssetOrCache(asset, province) }.getOrDefault(emptyList())
+        if (list.isEmpty()) return null
+        return Loaded(list, 0L, true, null)
+    }
+
+    private fun caricaParafarmacie(force: Boolean, province: Set<String>): Loaded<List<Farmacia>> {
+        val f = File(dir, "parafarmacie.json")
+        val now = System.currentTimeMillis()
+        val locale = parafarmacieLocale(province)
+        if (!force && locale != null && !locale.stale && locale.fetchedAt > 0L) return locale
+        try {
+            val cat = download(Parafarmacie.CATALOGO, accept = "text/html,application/xhtml+xml,*/*", readTimeout = 30_000)
+                .toString(Charsets.UTF_8)
+            val url = Parafarmacie.scopriUrlCsv(cat) ?: throw RuntimeException("Catalogo Ministero senza file FRM_PFARMA_7")
+            val tmpCsv = File(dir, "parafarmacie_ministero.csv.tmp")
+            try {
+                downloadToFile(url, tmpCsv, accept = "text/csv,text/plain,*/*", readTimeout = 90_000)
+                val tutte = tmpCsv.bufferedReader(charsetDaFile(tmpCsv)).use {
+                    Parafarmacie.parseCsv(it, Parafarmacie.PROVINCE, java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")))
+                }
+                if (tutte.isEmpty()) throw RuntimeException("Nessuna parafarmacia nelle province coperte nel file del Ministero")
+                val payload = Parafarmacie.toCacheJson(tutte, url.substringAfterLast('/'))
+                val tmp = File(dir, "parafarmacie.json.tmp")
+                tmp.writeText(payload)
+                if (f.exists()) f.delete()
+                tmp.renameTo(f)
+                val filtrato = tutte.filter { (it.provincia ?: "").uppercase() in province.map { p -> p.uppercase() }.toSet() }
+                return Loaded(filtrato, now, false, null)
+            } finally {
+                if (tmpCsv.exists()) tmpCsv.delete()
+            }
+        } catch (e: Exception) {
+            val msg = "Parafarmacie: ${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""}"
+            if (locale != null) return locale.copy(stale = true, error = msg)
+            throw RuntimeException(msg, e)
+        }
+    }
+
+        private fun <T> fondeListe(a: Loaded<List<T>>?, b: Loaded<List<T>>?, extraError: String? = null): Loaded<List<T>> {
         val err = listOfNotNull(a?.error, b?.error, extraError).joinToString(" · ").ifBlank { null }
         val fetched = listOfNotNull(a?.fetchedAt, b?.fetchedAt).maxOrNull() ?: System.currentTimeMillis()
         val stale = (a?.stale == true) || (b?.stale == true) || a == null || b == null
@@ -789,7 +877,7 @@ class Repository(private val context: Context) {
         val f = File(dir, "farmacie_filtrate.json")
         if (!f.exists() || f.length() == 0L) return null
         return runCatching {
-            val attesa = ProvinceFarmacie.copertura(province)
+            val attesa = ProvinceFarmacie.copertura(province) + "+PF"
             val (fetched, list) = FarmacieCompatte.fromJsonSeCopertura(f.readText(), attesa) ?: return null
             val at = if (fetched > 0L) fetched else f.lastModified()
             val stale = System.currentTimeMillis() - at >= TTL_OPEN
@@ -800,7 +888,7 @@ class Repository(private val context: Context) {
     private fun scriviCompatte(province: Set<String>, list: List<Farmacia>, fetchedAt: Long) {
         val f = File(dir, "farmacie_filtrate.json")
         val tmp = File(dir, "farmacie_filtrate.json.tmp")
-        tmp.writeText(FarmacieCompatte.toJson(list, ProvinceFarmacie.copertura(province), fetchedAt))
+        tmp.writeText(FarmacieCompatte.toJson(list, ProvinceFarmacie.copertura(province) + "+PF", fetchedAt))
         if (f.exists()) f.delete()
         tmp.renameTo(f)
     }

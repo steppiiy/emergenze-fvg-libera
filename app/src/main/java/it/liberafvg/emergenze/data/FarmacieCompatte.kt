@@ -9,7 +9,7 @@ import java.time.LocalDateTime
  * Evita di rianalizzare il JSON regionale grezzo o il CSV nazionale a ogni apertura.
  */
 object FarmacieCompatte {
-    const val SCHEMA = 1
+    const val SCHEMA = 2
     const val COPERTURA_PREFERITI = "PREFERITI"
 
     fun toJson(list: List<Farmacia>, copertura: String, fetchedAt: Long = 0L): String {
@@ -25,7 +25,7 @@ object FarmacieCompatte {
 
     fun fromJson(json: String): Triple<String, Long, List<Farmacia>> {
         val root = JSONObject(json)
-        if (root.optInt("schema", 0) != SCHEMA) return Triple("", 0L, emptyList())
+        if (root.optInt("schema", 0) !in 1..SCHEMA) return Triple("", 0L, emptyList())
         val copertura = root.optString("copertura")
         val fetchedAt = root.optLong("fetchedAt", 0L)
         val arr = root.optJSONArray("elenco") ?: return Triple(copertura, fetchedAt, emptyList())
@@ -55,6 +55,7 @@ object FarmacieCompatte {
         if (!f.provincia.isNullOrBlank()) o.put("provincia", f.provincia)
         if (!f.regione.isNullOrBlank()) o.put("regione", f.regione)
         if (!f.frazione.isNullOrBlank()) o.put("frazione", f.frazione)
+        if (f.tipo == TipoEsercizio.PARAFARMACIA) o.put("tipo", "PARAFARMACIA")
         if (f.fasce.isNotEmpty()) {
             val arr = JSONArray()
             for (fascia in f.fasce) {
@@ -99,6 +100,7 @@ object FarmacieCompatte {
             provincia = s("provincia"),
             regione = s("regione") ?: "FVG",
             frazione = s("frazione"),
+            tipo = if (s("tipo") == "PARAFARMACIA") TipoEsercizio.PARAFARMACIA else TipoEsercizio.FARMACIA,
         )
     }
 

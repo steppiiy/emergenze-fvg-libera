@@ -293,7 +293,7 @@ object VenetoFarmacie {
         return d.isAfter(oggi)
     }
 
-    private fun parseDataIt(s: String): LocalDate? {
+    internal fun parseDataIt(s: String): LocalDate? {
         val t = s.trim()
         return runCatching {
             when {
@@ -307,7 +307,7 @@ object VenetoFarmacie {
         }.getOrNull()
     }
 
-    private fun parseDec(s: String?): Double? = s?.replace(',', '.')?.toDoubleOrNull()
+    internal fun parseDec(s: String?): Double? = s?.replace(',', '.')?.toDoubleOrNull()
 
     internal fun titoloIt(s: String?): String? {
         if (s.isNullOrBlank()) return null

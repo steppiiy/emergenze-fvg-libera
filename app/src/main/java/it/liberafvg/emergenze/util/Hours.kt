@@ -2,12 +2,12 @@ package it.liberafvg.emergenze.util
 
 import it.liberafvg.emergenze.data.Farmacia
 import it.liberafvg.emergenze.data.OrariFarmacia
+import it.liberafvg.emergenze.data.CoppiaOrari
 import it.liberafvg.emergenze.data.GuardiaMedica
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.temporal.TemporalAdjusters
 import java.time.format.DateTimeFormatter
 
 data class FarmaciaStatus(val open: Boolean, val turno: Boolean, val label: String, val conosciuti: Boolean = true)
@@ -15,8 +15,8 @@ data class FarmaciaStatus(val open: Boolean, val turno: Boolean, val label: Stri
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 private val DHM = DateTimeFormatter.ofPattern("EEE d/M HH:mm", java.util.Locale.ITALIAN)
 
-fun farmaciaStatus(f: Farmacia, now: LocalDateTime): FarmaciaStatus {
-    if (f.orari == OrariFarmacia.NESSUNO) {
+fun farmaciaStatus(f: Farmacia, now: LocalDateTime, extra: CoppiaOrari? = null): FarmaciaStatus {
+    if (f.orari == OrariFarmacia.NESSUNO && (extra?.abituali.isNullOrEmpty()) && extra?.osm.isNullOrBlank()) {
         return FarmaciaStatus(false, false, "", conosciuti = false)
     }
     val cur = f.fasce.filter { !now.isBefore(it.from) && now.isBefore(it.to) }
@@ -46,6 +46,12 @@ fun farmaciaStatus(f: Farmacia, now: LocalDateTime): FarmaciaStatus {
         return FarmaciaStatus(true, turno, label)
     }
     val next = f.fasce.filter { it.from.isAfter(now) }.minByOrNull { it.from }
+    val inizioOggi = now.toLocalDate().atStartOfDay()
+    val fineOggi = now.toLocalDate().plusDays(1).atStartOfDay()
+    val oggiUfficiale = f.fasce.any { it.to.isAfter(inizioOggi) && it.from.isBefore(fineOggi) }
+    if (!oggiUfficiale) {
+        statusAbituale(now, extra)?.let { return it }
+    }
     if (f.orari == OrariFarmacia.SOLO_TURNI) {
         if (next == null) return FarmaciaStatus(false, false, "", conosciuti = false)
         val whenTxt = if (next.from.toLocalDate() == now.toLocalDate()) "alle ${next.from.format(HM)}" else next.from.format(DHM)
@@ -111,18 +117,45 @@ fun guardiaAttiva(g: GuardiaMedica, now: LocalDateTime): Boolean? {
     return inside(today) || inside(yesterday)
 }
 
+
+private fun statusAbituale(now: LocalDateTime, extra: CoppiaOrari?): FarmaciaStatus? {
+    if (extra == null) return null
+    val d = now.toLocalDate()
+    val fasce = extra.abituali?.get(d.dayOfWeek.value)?.let { OpeningHours.parseElenco(it.replace('–', '-')) }
+        ?: extra.osm?.let { OpeningHours.perGiorno(it, d) }
+        ?: return null
+    if (fasce.isEmpty()) return FarmaciaStatus(false, false, "Chiusa (orario abituale)")
+    val cur = fasce.filter { !now.toLocalTime().isBefore(it.from) && (it.to == java.time.LocalTime.MIDNIGHT || now.toLocalTime().isBefore(it.to)) }
+    if (cur.isNotEmpty()) {
+        val end = cur.maxOf { it.to }
+        val endTxt = if (end == java.time.LocalTime.MIDNIGHT) "a mezzanotte" else "alle " + end.format(HM)
+        return FarmaciaStatus(true, false, "Aperta fino $endTxt (orario abituale)")
+    }
+    val next = fasce.filter { now.toLocalTime().isBefore(it.from) }.minByOrNull { it.from }
+    return if (next != null) FarmaciaStatus(false, false, "Chiusa · apre alle ${next.from.format(HM)} (orario abituale)")
+    else FarmaciaStatus(false, false, "Chiusa (orario abituale)")
+}
+
+enum class FonteOrario { PUBBLICATO, ABITUALE }
+
 data class RigaOrario(
     val giorno: LocalDate,
     val etichetta: String,
     val oggi: Boolean,
     val testo: String,
     val noto: Boolean,
+    val fonte: FonteOrario = FonteOrario.PUBBLICATO,
 )
 
 private val GIORNI_IT = listOf("Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom")
 
 fun etichettaGiorno(d: LocalDate): String =
     "${GIORNI_IT[d.dayOfWeek.value - 1]} ${d.dayOfMonth}/${d.monthValue}"
+
+fun etichettaProssimi(d: LocalDate, oggi: LocalDate): String {
+    val base = etichettaGiorno(d)
+    return if (d == oggi.plusDays(1)) "Domani · $base" else base
+}
 
 internal fun formatOreNelGiorno(from: LocalDateTime, to: LocalDateTime, giorno: LocalDate): String {
     val start = if (from.toLocalDate() == giorno) from.toLocalTime() else LocalTime.MIDNIGHT
@@ -136,35 +169,47 @@ internal fun formatOreNelGiorno(from: LocalDateTime, to: LocalDateTime, giorno: 
     return "${start.format(HM)}–$endTxt"
 }
 
-/** Orari della settimana (lunedì–domenica, e eventuali giorni successivi presenti nei dati), per i dettagli. */
-fun orariSettimanaFarmacia(f: Farmacia, oggi: LocalDate = LocalDate.now()): List<RigaOrario> {
-    if (f.orari == OrariFarmacia.NESSUNO) return emptyList()
-    val lun = oggi.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    val ultima = f.fasce.maxOfOrNull { fascia ->
-        val fine = fascia.to
-        if (fine.toLocalTime() == LocalTime.MIDNIGHT) fine.toLocalDate().minusDays(1) else fine.toLocalDate()
+/** Orari dei prossimi 7 giorni (oggi + 6), senza i giorni già passati. */
+fun orariSettimanaFarmacia(
+    f: Farmacia,
+    oggi: LocalDate = LocalDate.now(),
+    extra: CoppiaOrari? = null,
+): List<RigaOrario> {
+    val giorni = (0..6).map { oggi.plusDays(it.toLong()) }
+    val righe = giorni.map { d -> rigaFarmacia(f, d, oggi, extra) }
+    if (f.orari == OrariFarmacia.NESSUNO && extra?.abituali.isNullOrEmpty() && extra?.osm.isNullOrBlank()) {
+        return if (righe.any { it.noto }) righe else emptyList()
     }
-    val fineSettimana = lun.plusDays(6)
-    val fine = listOfNotNull(fineSettimana, ultima).maxOrNull()!!.let { d ->
-        if (d.isAfter(lun.plusDays(13))) lun.plusDays(13) else d
-    }
-    val giorni = generateSequence(lun) { it.plusDays(1) }.takeWhile { !it.isAfter(fine) }.toList()
-    return giorni.map { d ->
-        val inizio = d.atStartOfDay()
-        val domani = d.plusDays(1).atStartOfDay()
-        val pezzi = f.fasce.filter { it.to.isAfter(inizio) && it.from.isBefore(domani) }
-            .sortedBy { it.from }
-            .map { fx ->
-                val ore = formatOreNelGiorno(fx.from, fx.to, d)
-                if (fx.turno) "$ore turno" else ore
-            }
-        val testo = when {
-            pezzi.isNotEmpty() -> pezzi.joinToString(" · ")
-            f.orari == OrariFarmacia.SOLO_TURNI -> "Nessun turno"
-            else -> "—"
+    return righe
+}
+
+private fun rigaFarmacia(f: Farmacia, d: LocalDate, oggi: LocalDate, extra: CoppiaOrari?): RigaOrario {
+    val inizio = d.atStartOfDay()
+    val domani = d.plusDays(1).atStartOfDay()
+    val ufficiali = f.fasce.filter { it.to.isAfter(inizio) && it.from.isBefore(domani) }.sortedBy { it.from }
+    if (ufficiali.isNotEmpty()) {
+        val testo = ufficiali.joinToString(" · ") { fx ->
+            val ore = formatOreNelGiorno(fx.from, fx.to, d)
+            if (fx.turno) "$ore turno" else ore
         }
-        RigaOrario(d, etichettaGiorno(d), d == oggi, testo, pezzi.isNotEmpty())
+        return RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, testo, true, FonteOrario.PUBBLICATO)
     }
+    val abituale = extra?.abituali?.get(d.dayOfWeek.value)?.let { OpeningHours.parseElenco(it.replace('–', '-')) }
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { OpeningHours.formatta(it) }
+    val osm = extra?.osm?.let { OpeningHours.perGiorno(it, d) }?.let { ore ->
+        if (ore.isEmpty()) "—" else OpeningHours.formatta(ore)
+    }
+    val testoAbituale = abituale ?: osm
+    if (!testoAbituale.isNullOrBlank() && testoAbituale != "—") {
+        return RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, "$testoAbituale · abituale", true, FonteOrario.ABITUALE)
+    }
+    val testo = when {
+        f.orari == OrariFarmacia.SOLO_TURNI -> "Nessun turno"
+        testoAbituale == "—" -> "—"
+        else -> "—"
+    }
+    return RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, testo, false, FonteOrario.PUBBLICATO)
 }
 
 /** Turno che inizia in quel giorno, in forma compatta («20:00–08:00»), altrimenti il testo originale. */
@@ -180,11 +225,10 @@ fun orarioGuardiaPerGiorno(g: GuardiaMedica, d: LocalDate): String? {
 
 fun orariSettimanaGuardia(g: GuardiaMedica, oggi: LocalDate = LocalDate.now()): List<RigaOrario> {
     if (listOf(g.feriale, g.prefestivo, g.festivo).all { it.isNullOrBlank() }) return emptyList()
-    val lun = oggi.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     return (0..6).map { i ->
-        val d = lun.plusDays(i.toLong())
+        val d = oggi.plusDays(i.toLong())
         val testo = orarioGuardiaPerGiorno(g, d) ?: "—"
-        RigaOrario(d, etichettaGiorno(d), d == oggi, testo, testo != "—")
+        RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, testo, testo != "—")
     }
 }
 

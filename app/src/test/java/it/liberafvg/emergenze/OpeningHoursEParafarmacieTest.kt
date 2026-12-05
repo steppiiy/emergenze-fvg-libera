@@ -1,0 +1,105 @@
+package it.liberafvg.emergenze
+
+import it.liberafvg.emergenze.data.CoppiaOrari
+import it.liberafvg.emergenze.data.Fascia
+import it.liberafvg.emergenze.data.Farmacia
+import it.liberafvg.emergenze.data.OrariFarmacia
+import it.liberafvg.emergenze.data.OsmOrariFarmacie
+import it.liberafvg.emergenze.data.Parafarmacie
+import it.liberafvg.emergenze.data.TipoEsercizio
+import it.liberafvg.emergenze.util.FonteOrario
+import it.liberafvg.emergenze.util.OpeningHours
+import it.liberafvg.emergenze.util.orariSettimanaFarmacia
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+class OpeningHoursEParafarmacieTest {
+    private fun fixture(name: String) =
+        javaClass.classLoader!!.getResource("fixtures/$name")!!.readText(Charsets.UTF_8)
+
+    @Test
+    fun interpreteOrariOsmComuni() {
+        val sab = LocalDate.of(2026, 12, 5)
+        val lun = LocalDate.of(2026, 12, 7)
+        val dom = LocalDate.of(2026, 12, 6)
+        val moSa = OpeningHours.perGiorno("Mo-Sa 08:30-19:30", sab)!!
+        assertEquals(listOf(t(8, 30) to t(19, 30)), moSa.map { it.from to it.to })
+        assertTrue(OpeningHours.perGiorno("Mo-Sa 08:30-19:30", dom)!!.isEmpty())
+        val split = OpeningHours.perGiorno("Mo-Fr 08:30-12:30,15:30-19:30; Sa 08:30-12:30", lun)!!
+        assertEquals(2, split.size)
+        assertEquals("08:30–12:30 · 15:30–19:30", OpeningHours.formatta(split))
+        val sabato = OpeningHours.perGiorno("Mo-Fr 08:30-12:30,15:30-19:30; Sa 08:30-12:30", sab)!!
+        assertEquals("08:30–12:30", OpeningHours.formatta(sabato))
+        val due = OpeningHours.perGiorno("Mo-Sa 08:30-12:30, Mo-Fr 15:30-19:30", lun)!!
+        assertEquals("08:30–12:30 · 15:30–19:30", OpeningHours.formatta(due))
+        assertEquals("08:30–12:30", OpeningHours.formatta(OpeningHours.perGiorno("Mo-Sa 08:30-12:30, Mo-Fr 15:30-19:30", sab)!!))
+        assertTrue(OpeningHours.perGiorno("Mo-Sa 08:30-13:00,16:00-19:30; Su,PH off", dom)!!.isEmpty())
+        val sempre = OpeningHours.perGiorno("Mo-Su,PH 09:00-12:30,16:30-20:00", sab)!!
+        assertEquals(2, sempre.size)
+        assertEquals(1, OpeningHours.perGiorno("24/7", sab)!!.size)
+    }
+
+    @Test
+    fun orariPubblicatiVincentiSugliAbituali() {
+        val oggi = LocalDate.of(2026, 12, 5)
+        val f = Farmacia(
+            id = "1", name = "Test", company = null, comune = "Pordenone", address = null, phone = null,
+            lat = 45.96, lon = 12.65,
+            fasce = listOf(Fascia(LocalDateTime.of(2026, 12, 5, 8, 30), LocalDateTime.of(2026, 12, 5, 12, 30), false)),
+            orari = OrariFarmacia.COMPLETI, provincia = "PN",
+        )
+        val extra = CoppiaOrari(
+            abituali = mapOf(6 to "08:00-20:00"),
+            osm = "Mo-Sa 09:00-13:00",
+        )
+        val righe = orariSettimanaFarmacia(f, oggi, extra)
+        assertEquals("08:30–12:30", righe.first().testo)
+        assertEquals(FonteOrario.PUBBLICATO, righe.first().fonte)
+        val lun = righe.first { it.giorno == LocalDate.of(2026, 12, 7) }
+        assertTrue(lun.testo.contains("abituale"))
+        assertEquals(FonteOrario.ABITUALE, lun.fonte)
+    }
+
+    @Test
+    fun parseParafarmacieSoloProvinceAttive() {
+        val oggi = LocalDate.of(2026, 12, 5)
+        val list = Parafarmacie.parseCsv(fixture("parafarmacie_sample.csv"), setOf("PN", "UD", "GO", "TS", "VE"), oggi)
+        assertTrue(list.isNotEmpty())
+        assertTrue(list.all { it.tipo == TipoEsercizio.PARAFARMACIA })
+        assertTrue(list.all { it.provincia in setOf("PN", "UD", "GO", "TS", "VE") })
+        assertTrue(list.all { it.id.startsWith("pf:") })
+        assertFalse(list.any { it.fasce.isNotEmpty() })
+    }
+
+    @Test
+    fun scopriUrlParafarmacieDalCatalogo() {
+        val html = """<a href="/sites/default/files/opendata/FRM_PFARMA_7_20261204.csv">CSV</a>
+            <a href="/sites/default/files/opendata/FRM_PFARMA_7_20261101.csv">old</a>"""
+        assertEquals(
+            "https://www.dati.salute.gov.it/sites/default/files/opendata/FRM_PFARMA_7_20261204.csv",
+            Parafarmacie.scopriUrlCsv(html),
+        )
+    }
+
+    @Test
+    fun abbinamentoOsmEntroOttantaMetri() {
+        val archivio = OsmOrariFarmacie.Archivio(
+            "2026-12-05",
+            listOf(
+                OsmOrariFarmacie.Punto(45.96, 12.65, "Mo-Fr 08:30-12:30", false, "Alla Salute"),
+                OsmOrariFarmacie.Punto(45.97, 12.66, "Mo-Sa 09:00-19:00", true, "Erboristeria"),
+            ),
+        )
+        val farm = OsmOrariFarmacie.abbinamento(45.9602, 12.6501, false, archivio)
+        assertEquals("Mo-Fr 08:30-12:30", farm?.openingHours)
+        val lontano = OsmOrariFarmacie.abbinamento(45.90, 12.90, false, archivio)
+        assertEquals(null, lontano)
+    }
+
+    private fun t(h: Int, m: Int) = LocalTime.of(h, m)
+}

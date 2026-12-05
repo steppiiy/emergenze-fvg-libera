@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+- Nella tabella degli orari di farmacie e guardie mediche si vedono i prossimi 7 giorni (oggi e i 6 successivi), non i giorni già passati. Per le farmacie, se la Regione non ha ancora pubblicato quel giorno, l'app completa la riga con l'orario abituale: quello imparato dalle aperture già viste sul telefono, oppure il tag opening_hours di OpenStreetMap (indicato in grigio come «abituale»). I turni ufficiali restano evidenziati. Non esiste un open data regionale con l'orario ordinario di tutta la settimana: il dataset FVG copre di solito solo oggi e domani, e l'API dell'app Insiel non è un endpoint pubblico. Gli orari OSM coprono una parte delle sedi (circa un farmacia FVG su cinque, poche a Venezia).
+- Aggiunte le **parafarmacie** delle province scelte (Pordenone, Udine, Gorizia, Trieste, Venezia) dall'elenco del Ministero della Salute (IODL 2.0). In elenco e sulla mappa sono distinguibili (etichetta «Parafarmacia», segnaposto verde petrolio). Un filtro semplice consente di mostrare Farmacie, Parafarmacie o entrambe. Non sono mai «di turno». Fonti e licenze restano in Impostazioni → Informazioni.
+
+
 ## 0.6.0
 - Tolti dai piedi delle liste di Sanità (e dei Distributori) i testi accessori su fonti, orari di aggiornamento e avvertenze. Resta il pulsante «Chiama 112». Se i dati non sono aggiornati compare solo un accenno discreto. Avvertenze e attribuzioni obbligatorie (Regione FVG e Veneto, Ministero della Salute, Ordine dei Farmacisti di Venezia, MIMIT, goriva.si, OpenStreetMap) restano in Impostazioni → Informazioni.
 - Tolta la scheda «Info» dalla barra in basso della Sanità. Quello che serviva è in Impostazioni → Informazioni. Il tasto Indietro, da Farmacie o Guardia medica, torna ancora al Pronto soccorso e poi alla home.

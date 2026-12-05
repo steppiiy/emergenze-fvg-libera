@@ -34,6 +34,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val ps = MutableStateFlow(UiState<PsData>())
     val farmacie = MutableStateFlow(UiState<List<Farmacia>>())
+    val orariExtra = MutableStateFlow(it.liberafvg.emergenze.data.OrariExtra())
     val guardie = MutableStateFlow(UiState<List<GuardiaMedica>>())
     val carburanti = MutableStateFlow(UiState<CarburantiData>())
     val osm = MutableStateFlow(UiState<OsmRicaricaData>())
@@ -96,12 +97,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val loc = repo.farmacieLocale(province)
                 if (loc != null) {
                     repo.allineaPreferitiFarmacie(favorites.state.value[Favorites.Section.FARMACIE].orEmpty(), loc.data)
+                    aggiornaOrariExtra(loc.data)
                 }
                 loc
             },
             { parziale ->
                 val out = repo.farmacieAggiorna(force, province, parziale)
                 repo.allineaPreferitiFarmacie(favorites.state.value[Favorites.Section.FARMACIE].orEmpty(), out.data)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { aggiornaOrariExtra(out.data) }
                 out
             },
             force,
@@ -129,6 +132,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (!carburanti.value.loading) loadCarburanti()
         }
+    }
+
+    private fun aggiornaOrariExtra(list: List<Farmacia>) {
+        orariExtra.value = repo.preparaOrariExtra(list)
     }
 
     fun togglePreferitoFarmacia(f: Farmacia) {

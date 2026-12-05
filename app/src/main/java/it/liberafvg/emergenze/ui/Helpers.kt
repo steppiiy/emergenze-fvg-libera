@@ -53,7 +53,7 @@ fun OrariSettimanaTable(righe: List<it.liberafvg.emergenze.util.RigaOrario>) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Text(
                     if (r.oggi) "${r.etichetta} · oggi" else r.etichetta,
-                    modifier = Modifier.width(110.dp),
+                    modifier = Modifier.width(128.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (r.oggi) FontWeight.Bold else FontWeight.Normal,
                     color = if (r.oggi) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -63,6 +63,8 @@ fun OrariSettimanaTable(righe: List<it.liberafvg.emergenze.util.RigaOrario>) {
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (r.oggi) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (r.fonte == it.liberafvg.emergenze.util.FonteOrario.ABITUALE)
+                        MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 )
             }
         }

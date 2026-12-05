@@ -31,15 +31,15 @@ class OrariSettimanaTest {
         )
         val righe = orariSettimanaFarmacia(farm(fasce), oggi)
         assertEquals(7, righe.size)
-        assertEquals("Lun 30/11", righe.first().etichetta)
-        assertEquals("Dom 6/12", righe.last().etichetta)
-        val sab = righe.first { it.giorno == oggi }
-        assertTrue(sab.oggi)
-        assertEquals("08:30–12:30 · 15:00–19:30", sab.testo)
-        val dom = righe.last()
+        assertEquals("Sab 5/12", righe.first().etichetta)
+        assertTrue(righe.first().oggi)
+        assertEquals("08:30–12:30 · 15:00–19:30", righe.first().testo)
+        val dom = righe[1]
+        assertEquals("Domani · Dom 6/12", dom.etichetta)
         assertFalse(dom.oggi)
         assertEquals("08:00–20:00 turno", dom.testo)
         assertEquals("—", righe.first { it.etichetta.startsWith("Ven") }.testo)
+        assertEquals("Ven 11/12", righe.last().etichetta)
     }
 
     @Test
@@ -76,13 +76,14 @@ class OrariSettimanaTest {
         val oggi = LocalDate.of(2026, 12, 5) // sabato, prefestivo (domenica dopo)
         val righe = orariSettimanaGuardia(g, oggi)
         assertEquals(7, righe.size)
-        val ven = righe.first { it.etichetta.startsWith("Ven") }
-        assertEquals("20:00–08:00", ven.testo)
         val sab = righe.first { it.oggi }
         assertEquals("Sab 5/12", sab.etichetta)
         assertEquals("10:00–08:00", sab.testo)
-        val dom = righe.first { it.etichetta.startsWith("Dom") }
+        val dom = righe[1]
+        assertEquals("Domani · Dom 6/12", dom.etichetta)
         assertEquals("08:00–08:00", dom.testo)
+        val ven = righe.first { it.etichetta.startsWith("Ven") }
+        assertEquals("20:00–08:00", ven.testo)
         assertEquals("Lun 30/11", etichettaGiorno(LocalDate.of(2026, 11, 30)))
     }
 }

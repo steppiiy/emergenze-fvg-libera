@@ -35,6 +35,7 @@ import it.liberafvg.emergenze.data.Farmacia
 import it.liberafvg.emergenze.data.Favorites.Section
 import it.liberafvg.emergenze.data.GuardiaMedica
 import it.liberafvg.emergenze.data.ProntoSoccorso
+import it.liberafvg.emergenze.data.TipoEsercizio
 import it.liberafvg.emergenze.data.TipoSede
 import it.liberafvg.emergenze.util.FarmaciaStatus
 import it.liberafvg.emergenze.util.farmaciaStatus
@@ -341,9 +342,17 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
     val context = LocalContext.current
     LaunchedEffect(provinceScelte) { vm.loadFarmacie() }
     val now = rememberNow()
+    val extra by vm.orariExtra.collectAsStateWithLifecycle()
+    var mostraFarmacie by rememberSaveable { mutableStateOf(true) }
+    var mostraParafarmacie by rememberSaveable { mutableStateOf(true) }
     var nearestId by rememberSaveable { mutableStateOf<String?>(null) }
     val favIds = favs[Section.FARMACIE].orEmpty()
-    val all = state.loaded?.data.orEmpty()
+    val allRaw = state.loaded?.data.orEmpty()
+    val all = allRaw.filter {
+        if (it.tipo == TipoEsercizio.PARAFARMACIA) mostraParafarmacie else mostraFarmacie
+    }.ifEmpty {
+        if (!mostraFarmacie && !mostraParafarmacie) allRaw.filter { it.tipo != TipoEsercizio.PARAFARMACIA } else emptyList()
+    }
     val favList = all.filter { it.id in favIds }
         .sortedWith(if (loc != null) compareBy { it.dist(loc) ?: Double.MAX_VALUE } else compareBy { it.name })
     val nearest = all.firstOrNull { it.id == nearestId }
@@ -363,16 +372,44 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
         },
         locating = locating, onManage = onManage, emptyWhat = "le farmacie",
         status = accennoStale(state.loaded?.stale),
-                error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
-    ) { f -> FarmaciaCard(f, farmaciaStatus(f, now), f.dist(loc), f.id in favIds, { vm.togglePreferitoFarmacia(f) }, context) }
+        error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
+        top = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = mostraFarmacie, onClick = {
+                    mostraFarmacie = !mostraFarmacie
+                    if (!mostraFarmacie && !mostraParafarmacie) mostraParafarmacie = true
+                }, label = { Text("Farmacie") })
+                FilterChip(selected = mostraParafarmacie, onClick = {
+                    mostraParafarmacie = !mostraParafarmacie
+                    if (!mostraFarmacie && !mostraParafarmacie) mostraFarmacie = true
+                }, label = { Text("Parafarmacie") })
+            }
+        },
+    ) { f ->
+        FarmaciaCard(
+            f, farmaciaStatus(f, now, extra.di(f.id)), f.dist(loc), f.id in favIds,
+            { vm.togglePreferitoFarmacia(f) }, context, extra.di(f.id),
+        )
+    }
 }
 
 @Composable
-fun FarmaciaCard(f: Farmacia, s: FarmaciaStatus, dist: Double?, fav: Boolean, onFav: () -> Unit, context: Context) {
+fun FarmaciaCard(
+    f: Farmacia,
+    s: FarmaciaStatus,
+    dist: Double?,
+    fav: Boolean,
+    onFav: () -> Unit,
+    context: Context,
+    extra: it.liberafvg.emergenze.data.CoppiaOrari? = null,
+) {
     var expanded by rememberSaveable(f.id) { mutableStateOf(false) }
     val oggi = rememberNow().toLocalDate()
-    val orariF = orariSettimanaFarmacia(f, oggi)
+    val orariF = orariSettimanaFarmacia(f, oggi, extra)
     InfoCard(onClick = { expanded = !expanded }) {
+        if (f.tipo == TipoEsercizio.PARAFARMACIA) {
+            Text("Parafarmacia", style = MaterialTheme.typography.labelLarge, color = Color(0xFF00695C), fontWeight = FontWeight.SemiBold)
+        }
         Text(f.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(listOfNotNull(f.address, f.comune).joinToString(", "), style = MaterialTheme.typography.bodyMedium)
         DistanceText(dist)
@@ -391,7 +428,7 @@ fun FarmaciaCard(f: Farmacia, s: FarmaciaStatus, dist: Double?, fav: Boolean, on
         TapHint(expanded)
         if (expanded) {
             if (orariF.isNotEmpty()) OrariSettimanaTable(orariF)
-            f.phone?.let { ph -> ActionButton("Chiama la farmacia", { dial(context, ph) }, icon = Icons.Filled.Call, container = Green) }
+            f.phone?.let { ph -> ActionButton(if (f.tipo == TipoEsercizio.PARAFARMACIA) "Chiama la parafarmacia" else "Chiama la farmacia", { dial(context, ph) }, icon = Icons.Filled.Call, container = Green) }
             if (f.lat != null && f.lon != null) ActionButton("Indicazioni stradali", { navigate(context, f.lat, f.lon, f.name) }, icon = Icons.Filled.Place, outlined = true)
             FavToggleButton(fav, onFav)
         }
@@ -429,7 +466,11 @@ fun pickItems(vm: MainViewModel, section: Section): Pair<List<PickItem>, Boolean
             val st by vm.farmacie.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.loadFarmacie() }
             val items = remember(st.loaded) {
-                st.loaded?.data.orEmpty().map { PickItem(it.id, it.name, listOfNotNull(it.address, it.comune).joinToString(", "), it.lat, it.lon, "${it.name} ${it.comune} ${it.address}") }
+                st.loaded?.data.orEmpty().map {
+                    val titolo = if (it.tipo == TipoEsercizio.PARAFARMACIA) "Parafarmacia · ${it.name}" else it.name
+                    val cerca = listOfNotNull(it.name, it.comune, it.address, "parafarmacia".takeIf { _ -> it.tipo == TipoEsercizio.PARAFARMACIA }).joinToString(" ")
+                    PickItem(it.id, titolo, listOfNotNull(it.address, it.comune).joinToString(", "), it.lat, it.lon, cerca)
+                }
                     .sortedWith(compareBy({ it.subtitle.substringAfterLast(", ") }, { it.title }))
             }
             return items to st.loading
@@ -514,7 +555,15 @@ fun ChooseFavoritesScreen(
             } else if (!showList) {
                 val points = remember(items, favIds) {
                     items.filter { it.lat != null && it.lon != null }.map {
-                        MapPoint(it.id, it.lat!!, it.lon!!, it.title, if (it.id in favIds) 0xFFFFC107.toInt() else 0xFF37474F.toInt(), it.id in favIds)
+                        MapPoint(
+                            it.id, it.lat!!, it.lon!!, it.title,
+                            when {
+                                it.id in favIds -> 0xFFFFC107.toInt()
+                                it.title.startsWith("Parafarmacia") -> 0xFF00695C.toInt()
+                                else -> 0xFF37474F.toInt()
+                            },
+                            it.id in favIds,
+                        )
                     }
                 }
                 OsmMap(points, loc?.latitude, loc?.longitude, null,

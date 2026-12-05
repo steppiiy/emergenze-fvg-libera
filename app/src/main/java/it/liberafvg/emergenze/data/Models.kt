@@ -63,6 +63,8 @@ enum class OrariFarmacia {
     NESSUNO,
 }
 
+enum class TipoEsercizio { FARMACIA, PARAFARMACIA }
+
 data class Farmacia(
     val id: String,
     val name: String,
@@ -77,6 +79,7 @@ data class Farmacia(
     val provincia: String? = null,
     val regione: String? = "FVG",
     val frazione: String? = null,
+    val tipo: TipoEsercizio = TipoEsercizio.FARMACIA,
 )
 
 data class GuardiaMedica(
