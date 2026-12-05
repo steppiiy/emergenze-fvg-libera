@@ -47,6 +47,7 @@ fun accennoStale(stale: Boolean?): String? = if (stale == true) "Dati non aggior
 @Composable
 fun OrariSettimanaTable(righe: List<it.liberafvg.emergenze.util.RigaOrario>) {
     if (righe.isEmpty()) return
+    val mancanti = righe.any { !it.noto && it.testo == "—" }
     Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
         Text("Orari", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         for (r in righe) {
@@ -67,6 +68,14 @@ fun OrariSettimanaTable(righe: List<it.liberafvg.emergenze.util.RigaOrario>) {
                         MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 )
             }
+        }
+        if (mancanti) {
+            Text(
+                "Dove c'è «—» l'orario non è ancora noto: si completa man mano che l'app lo vede (la Regione pubblica solo oggi). In grigio gli orari abituali.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }

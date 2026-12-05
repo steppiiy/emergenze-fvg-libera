@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1
+- **Elenco Farmacie**: oltre ai preferiti, «Trova la farmacia aperta più vicina» ora mostra la più vicina e altre 4 vicine, anche parafarmacie (secondo il filtro Farmacie / Parafarmacie). Se tra i preferiti non c'è nessuna parafarmacia, un breve suggerimento spiega come aggiungerla dalla mappa.
+- **Caricamento più robusto**: ogni fonte (FVG, Veneto, parafarmacie) è indipendente. Se una è rotta o non raggiungibile, le altre e le istantanee incluse nell'app (Veneto, parafarmacie, orari OpenStreetMap) si vedono lo stesso, anche senza rete. Se l'aggiornamento fallisce, riprova da solo dopo 20 secondi e poi dopo 90 secondi, senza bloccare l'app. Una sola operazione per volta per sezione.
+- **«Dati non aggiornati»** compare solo quando sono vecchi i dati che cambiano ogni giorno (FVG). Anagrafiche e parafarmacie si ricontrollano in sottofondo senza avvisi. L'anagrafe del Veneto (file da 11 MB) si riscarica al massimo una volta al mese, le parafarmacie una volta a settimana.
+- **Tabella orari**: se OpenStreetMap indica che un giorno è chiuso, compare «Chiusa · abituale» invece di «—»; sotto la tabella una riga spiega che i giorni senza dato si completano man mano.
+- Test con dati reali (export FVG del 5/12/2026, parafarmacie e OSM inclusi): primo avvio senza rete, aggiornamento da 0.6.0 con preferiti vecchi, fonti rotte, copertura orari.
+
 ## 0.7.0
 - Nella tabella degli orari di farmacie e guardie mediche si vedono i prossimi 7 giorni (oggi e i 6 successivi), non i giorni già passati. Per le farmacie, se la Regione non ha ancora pubblicato quel giorno, l'app completa la riga con l'orario abituale: quello imparato dalle aperture già viste sul telefono, oppure il tag opening_hours di OpenStreetMap (indicato in grigio come «abituale»). I turni ufficiali restano evidenziati. Non esiste un open data regionale con l'orario ordinario di tutta la settimana: il dataset FVG copre di solito solo oggi e domani, e l'API dell'app Insiel non è un endpoint pubblico. Gli orari OSM coprono una parte delle sedi (circa un farmacia FVG su cinque, poche a Venezia).
 - Aggiunte le **parafarmacie** delle province scelte (Pordenone, Udine, Gorizia, Trieste, Venezia) dall'elenco del Ministero della Salute (IODL 2.0). In elenco e sulla mappa sono distinguibili (etichetta «Parafarmacia», segnaposto verde petrolio). Un filtro semplice consente di mostrare Farmacie, Parafarmacie o entrambe. Non sono mai «di turno». Fonti e licenze restano in Impostazioni → Informazioni.

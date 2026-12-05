@@ -15,17 +15,34 @@ import java.net.URL
 import java.time.LocalDate
 import java.time.ZoneId
 
-data class Loaded<T>(val data: T, val fetchedAt: Long, val stale: Boolean, val error: String?)
+/**
+ * [stale]: i dati dinamici sono vecchi (si mostra «Dati non aggiornati»).
+ * [richiedeAggiornamento]: qualche fonte secondaria (anagrafiche, parafarmacie) va ricontrollata
+ * in sottofondo, senza segnalare nulla all'utente.
+ */
+data class Loaded<T>(
+    val data: T,
+    val fetchedAt: Long,
+    val stale: Boolean,
+    val error: String?,
+    val richiedeAggiornamento: Boolean = false,
+)
 
 /**
  * Scarica i dati dalle fonti pubbliche con cache su file.
  * Nessun parametro personale (né posizione) viene mai inviato: le liste si scaricano intere.
  */
-class Repository(private val context: Context) {
+class Repository(
+    filesDir: File,
+    cacheDir: File,
+    private val openAsset: (String) -> java.io.InputStream,
+) {
+    constructor(context: Context) : this(context.filesDir, context.cacheDir, { context.assets.open(it) })
+
     private val corrections: String? by lazy {
-        runCatching { context.assets.open("corrections.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+        runCatching { openAsset("corrections.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
-    private val dir = DatiStore.apri(context.filesDir, context.cacheDir)
+    private val dir = DatiStore.apri(filesDir, cacheDir)
 
     companion object {
         const val URL_PS = "https://servizionline.sanita.fvg.it/tempiAttesaService/tempiAttesaPs"
@@ -51,22 +68,22 @@ class Repository(private val context: Context) {
     }
 
     private val farmacieVenetoAsset: String? by lazy {
-        runCatching { context.assets.open("farmacie_veneto.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+        runCatching { openAsset("farmacie_veneto.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
     private val guardieVenetoAsset: String? by lazy {
-        runCatching { context.assets.open("guardie_veneto.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+        runCatching { openAsset("guardie_veneto.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
     private val sloveniaAsset: String? by lazy {
-        runCatching { context.assets.open("carburanti_slovenia.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+        runCatching { openAsset("carburanti_slovenia.json").use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
     private val parafarmacieAsset: String? by lazy {
-        runCatching { context.assets.open(Parafarmacie.ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+        runCatching { openAsset(Parafarmacie.ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
     private val osmOrariAsset: String? by lazy {
-        runCatching { context.assets.open(OsmOrariFarmacie.ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+        runCatching { openAsset(OsmOrariFarmacie.ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
     private val mappaProvinceFvg: Map<String, String> by lazy {
-        val json = context.assets.open("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) }
+        val json = openAsset("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) }
         ProvinceFarmacie.mappaComuniFvg(Sconto.parseComuni(json))
     }
 
@@ -109,14 +126,16 @@ class Repository(private val context: Context) {
 
     fun farmacieLocale(province: Set<String>): Loaded<List<Farmacia>>? {
         leggiCompatte(province)?.let { return it }
-        val fvgRaw = DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie)
-        val fvg = fvgRaw?.let { it.copy(data = arricchisciFvg(it.data)) }
-        val veneto = if ("VE" in province) farmacieVenetoLocale() else null
-        val para = parafarmacieLocale(province)
-        val fuso = fondeFarmacie(fvg, veneto, para)
+        // Ogni fonte è indipendente: se una è rotta le altre (e i dati inclusi nell'app) si vedono lo stesso.
+        val fvgRaw = runCatching { DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie) }.getOrNull()
+        val fvg = fvgRaw?.let { runCatching { it.copy(data = arricchisciFvg(it.data)) }.getOrNull() }
+        val veneto = if ("VE" in province) runCatching { farmacieVenetoLocale() }.getOrNull() else null
+        val para = runCatching { parafarmacieLocale(province) }.getOrNull()
+        val fuso = fondeFarmacie(fvg, veneto, para, province)
         val filtrato = ProvinceFarmacie.filtra(fuso.data, province)
         if (filtrato.isEmpty()) return null
-        scriviCompatte(province, filtrato, fuso.fetchedAt)
+        // Non salvo come cache «compatta» finché mancano dati FVG freschi: servirebbe a poco e nasconderebbe l'aggiornamento.
+        if (!fuso.richiedeAggiornamento) scriviCompatte(province, filtrato, fuso.fetchedAt)
         return fuso.copy(data = filtrato)
     }
 
@@ -127,21 +146,27 @@ class Repository(private val context: Context) {
     ): Loaded<List<Farmacia>> =
         withContext(Dispatchers.IO) {
             val lock = Mutex()
-            var fvg = DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie)
-                ?.let { it.copy(data = arricchisciFvg(it.data)) }
-            var veneto = if ("VE" in province) farmacieVenetoLocale() else null
-            var para = parafarmacieLocale(province)
+            var fvg = runCatching { DatiStore.leggi(File(dir, "farmacie.json"), TTL_OPEN, parse = Parsers::parseFarmacie) }.getOrNull()
+                ?.let { runCatching { it.copy(data = arricchisciFvg(it.data)) }.getOrNull() }
+            var veneto = if ("VE" in province) runCatching { farmacieVenetoLocale() }.getOrNull() else null
+            var para = runCatching { parafarmacieLocale(province) }.getOrNull()
+            var erroreFvg: String? = null
             suspend fun pubblica() {
-                val m = filtraFarmacie(fondeFarmacie(fvg, veneto, para), province)
+                val m = filtraFarmacie(fondeFarmacie(fvg, veneto, para, province, erroreFvg), province, scrivi = false)
                 if (m.data.isNotEmpty()) onParziale(m)
             }
+            // Mostra subito i dati già presenti (cache + istantanee incluse nell'app), poi aggiorna.
+            pubblica()
             coroutineScope {
                 launch {
                     val r = runCatching {
                         load("farmacie.json", URL_FARMACIE, TTL_OPEN, if (force) MIN_OPEN else TTL_OPEN, Parsers::parseFarmacie)
                             .let { it.copy(data = arricchisciFvg(it.data)) }
                     }
-                    lock.withLock { fvg = r.getOrNull() ?: fvg }
+                    lock.withLock {
+                        fvg = r.getOrNull() ?: fvg
+                        erroreFvg = r.exceptionOrNull()?.message ?: r.exceptionOrNull()?.javaClass?.simpleName
+                    }
                     pubblica()
                 }
                 if ("VE" in province) {
@@ -157,8 +182,7 @@ class Repository(private val context: Context) {
                     pubblica()
                 }
             }
-            val out = filtraFarmacie(fondeFarmacie(fvg, veneto, para), province)
-            if (out.data.isNotEmpty()) scriviCompatte(province, out.data, out.fetchedAt)
+            val out = filtraFarmacie(fondeFarmacie(fvg, veneto, para, province, erroreFvg), province)
             if (out.data.isEmpty() && out.error != null) throw RuntimeException(out.error)
             if (out.data.isEmpty()) throw RuntimeException("Impossibile aggiornare le farmacie")
             out
@@ -273,7 +297,7 @@ class Repository(private val context: Context) {
 
     private fun scaricaCruscotto(): CarburantiData {
         // Solo comuni FVG: una richiesta HTTP ciascuno sarebbe troppo lenta per tutto il Veneto.
-        val json = context.assets.open("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) }
+        val json = openAsset("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) }
         val comuni = Sconto.parseComuni(json)
         // un codice ISTAT per comune (saltiamo i pre-fusione duplicati se il corrente è già in lista)
         val visti = comuni.distinctBy { it.istat }
@@ -301,7 +325,7 @@ class Repository(private val context: Context) {
                 if (OsmRicarica.copreAreaAttuale(data)) return data
             }
         }
-        return OsmRicarica.parse(context.assets.open("osm_ricarica_fvg.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        return OsmRicarica.parse(openAsset("osm_ricarica_fvg.json").use { it.readBytes().toString(Charsets.UTF_8) })
     }
 
     /**
@@ -651,11 +675,32 @@ class Repository(private val context: Context) {
         return Loaded(PsData(a?.data?.updatedEpochMs, list, b?.data?.venetoUpdatedEpochMs ?: b?.fetchedAt), fetched, stale, err)
     }
 
-    private fun fondeFarmacie(
+    /**
+     * Unisce FVG, Veneto e parafarmacie.
+     * «Dati non aggiornati» riguarda solo i dati che cambiano ogni giorno (FVG, o i turni di Venezia se
+     * sono le uniche province scelte). Anagrafiche e parafarmacie si ricontrollano in sottofondo
+     * ([Loaded.richiedeAggiornamento]) ma non fanno comparire avvisi.
+     */
+    internal fun fondeFarmacie(
         fvg: Loaded<List<Farmacia>>?,
         veneto: Loaded<List<Farmacia>>?,
         para: Loaded<List<Farmacia>>?,
-    ): Loaded<List<Farmacia>> = fondeListe(fondeListe(fvg, veneto), para)
+        province: Set<String>,
+        erroreFvg: String? = null,
+    ): Loaded<List<Farmacia>> {
+        val vuoleFvg = ProvinceFarmacie.sigleItaliane(province).any { it != "VE" }
+        val dati = fvg?.data.orEmpty() + veneto?.data.orEmpty() + para?.data.orEmpty()
+        val fetched = when {
+            vuoleFvg -> fvg?.fetchedAt ?: 0L
+            veneto != null -> veneto.fetchedAt
+            else -> para?.fetchedAt ?: 0L
+        }
+        val stale = if (vuoleFvg) (fvg == null || fvg.stale) else (veneto == null || veneto.stale)
+        val richiede = stale || (veneto?.stale == true) || para == null || para.stale
+        val errore = if (vuoleFvg) (erroreFvg ?: fvg?.error) else veneto?.error
+        val msg = errore?.let { if (it.startsWith("Impossibile")) it else "Impossibile aggiornare ($it)" }
+        return Loaded(dati, fetched, stale, msg, richiede)
+    }
 
     fun preparaOrariExtra(list: List<Farmacia>): OrariExtra {
         val file = File(dir, OrariAbituali.FILE)
@@ -838,9 +883,10 @@ class Repository(private val context: Context) {
     private fun arricchisciFvg(list: List<Farmacia>): List<Farmacia> =
         list.map { ProvinceFarmacie.assegna(it, mappaProvinceFvg) }
 
-    private fun filtraFarmacie(fuso: Loaded<List<Farmacia>>, province: Set<String>): Loaded<List<Farmacia>> {
+    private fun filtraFarmacie(fuso: Loaded<List<Farmacia>>, province: Set<String>, scrivi: Boolean = true): Loaded<List<Farmacia>> {
         val filtrato = ProvinceFarmacie.filtra(fuso.data, province)
-        if (filtrato.isNotEmpty()) scriviCompatte(province, filtrato, fuso.fetchedAt)
+        // Cache compatta solo con dati FVG freschi (non con la sola istantanea).
+        if (scrivi && filtrato.isNotEmpty() && !fuso.stale && !fuso.richiedeAggiornamento && fuso.fetchedAt > 0L) scriviCompatte(province, filtrato, fuso.fetchedAt)
         return fuso.copy(data = filtrato)
     }
 

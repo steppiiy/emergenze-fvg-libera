@@ -198,10 +198,11 @@ private fun rigaFarmacia(f: Farmacia, d: LocalDate, oggi: LocalDate, extra: Copp
         ?.takeIf { it.isNotEmpty() }
         ?.let { OpeningHours.formatta(it) }
     val osm = extra?.osm?.let { OpeningHours.perGiorno(it, d) }?.let { ore ->
-        if (ore.isEmpty()) "—" else OpeningHours.formatta(ore)
+        // In OpenStreetMap un giorno senza regola (o «off») è un giorno di chiusura.
+        if (ore.isEmpty()) "Chiusa" else OpeningHours.formatta(ore)
     }
     val testoAbituale = abituale ?: osm
-    if (!testoAbituale.isNullOrBlank() && testoAbituale != "—") {
+    if (!testoAbituale.isNullOrBlank()) {
         return RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, "$testoAbituale · abituale", true, FonteOrario.ABITUALE)
     }
     val testo = when {

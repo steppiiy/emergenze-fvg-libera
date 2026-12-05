@@ -58,6 +58,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Comune scelto a mano (se la posizione viene da lì). */
     val manualComune = MutableStateFlow<String?>(null)
     private var cancelSearch: LocationHelper.Cancel? = null
+    private val caricamentiAttivi = HashMap<Any, kotlinx.coroutines.Job>()
 
     init {
         val province = settings.provinceFarmacie.value
@@ -108,12 +109,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 out
             },
             force,
+            ritenta = true,
         )
     }
 
     fun setProvinceFarmacie(scelte: Set<String>) {
         settings.setProvinceFarmacie(scelte)
         repo.invalidaFarmacieFiltrate()
+        caricamentiAttivi[farmacie]?.cancel()
         farmacie.value = UiState()
         val snap = ProvinceFarmacie.filtra(repo.leggiPreferitiFarmacie(), scelte)
         if (snap.isNotEmpty()) {
@@ -134,8 +137,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Orari abituali e OpenStreetMap sono un di più: se qualcosa va storto la lista resta com'è. */
     private fun aggiornaOrariExtra(list: List<Farmacia>) {
-        orariExtra.value = repo.preparaOrariExtra(list)
+        runCatching { repo.preparaOrariExtra(list) }.getOrNull()?.let { orariExtra.value = it }
     }
 
     fun togglePreferitoFarmacia(f: Farmacia) {
@@ -238,9 +242,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         aggiorna: suspend ((Loaded<T>) -> Unit) -> Loaded<T>,
         force: Boolean,
         serve: (Loaded<T>?) -> Boolean = { Caricamento.serveAggiornare(force, it) },
+        ritenta: Boolean = false,
     ) {
-        if (flow.value.loading) return
-        viewModelScope.launch {
+        // Una sola operazione per volta per ogni sezione (le schermate richiamano il caricamento più volte).
+        val precedente = caricamentiAttivi[flow]
+        if (precedente?.isActive == true) {
+            if (!force) return
+            precedente.cancel()
+        }
+        val job = viewModelScope.launch {
             val subito = try {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { locale() }
             } catch (_: Exception) { null }
@@ -251,15 +261,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 flow.value = UiState(loading = true, loaded = flow.value.loaded, error = null)
             }
             if (!need) return@launch
-            flow.value = try {
-                val nuovo = aggiorna { parziale ->
-                    flow.value = UiState(loading = true, loaded = parziale, error = parziale.error)
+            // Se l'aggiornamento fallisce si ritenta (dopo 20 s e dopo 90 s) senza bloccare l'app:
+            // intanto restano visibili i dati già presenti.
+            var tentativo = 0
+            while (true) {
+                val esito = try {
+                    val nuovo = aggiorna { parziale ->
+                        flow.value = UiState(loading = true, loaded = parziale, error = parziale.error)
+                    }
+                    UiState(false, nuovo, nuovo.error)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    flow.value.copy(loading = false, error = e.message ?: "Errore di rete")
                 }
-                UiState(false, nuovo, nuovo.error)
-            } catch (e: Exception) {
-                flow.value.copy(loading = false, error = e.message ?: "Errore di rete")
+                flow.value = esito
+                if (!ritenta || esito.error == null || tentativo >= RITENTATIVI_MS.size) break
+                kotlinx.coroutines.delay(RITENTATIVI_MS[tentativo])
+                tentativo++
+                flow.value = flow.value.copy(loading = true)
             }
         }
+        caricamentiAttivi[flow] = job
     }
 
     /** Da chiamare solo dopo che l'utente ha concesso il permesso. [onFix] viene chiamato alla prima posizione e a quella definitiva. */
@@ -326,3 +349,5 @@ fun buildComuni(points: List<Triple<String?, Double?, Double?>>): List<ComuneCoo
             ComuneCoord(name, list.map { it.second!! }.average(), list.map { it.third!! }.average())
         }
         .sortedBy { it.name.lowercase(java.util.Locale.ITALIAN) }
+
+private val RITENTATIVI_MS = longArrayOf(20_000L, 90_000L)

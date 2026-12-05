@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter
 object VenetoFarmacie {
     const val CATALOGO = "https://www.dati.salute.gov.it/it/dataset/farmacie/"
     const val FILE_PREFIX = "FRM_FARMA_5_"
-    const val TTL_ANAGRAFE_MS = 24 * 60 * 60 * 1000L
+    const val TTL_ANAGRAFE_MS = 30 * 24 * 60 * 60 * 1000L
     const val TTL_TURNI_MS = 12 * 60 * 60 * 1000L
     /** Solo queste province del Veneto (elenco più leggero, utile sul confine FVG). */
     val PROVINCE = setOf("VE")

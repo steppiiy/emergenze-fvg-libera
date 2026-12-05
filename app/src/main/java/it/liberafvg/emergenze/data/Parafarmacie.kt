@@ -10,7 +10,7 @@ import java.time.LocalDate
 object Parafarmacie {
     const val CATALOGO = "https://www.dati.salute.gov.it/it/dataset/parafarmacie/"
     const val FILE_PREFIX = "FRM_PFARMA_7_"
-    const val TTL_MS = 24 * 60 * 60 * 1000L
+    const val TTL_MS = 7 * 24 * 60 * 60 * 1000L
     const val ASSET = "parafarmacie.json"
     val PROVINCE = setOf("PN", "UD", "GO", "TS", "VE")
     private val DATA_FILE = Regex("""FRM_PFARMA_7_(\d{8})\.csv""")

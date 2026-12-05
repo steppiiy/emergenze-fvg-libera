@@ -115,6 +115,7 @@ private fun <T> SectionList(
     loading: Boolean,
     haDati: Boolean = false,
     top: (@Composable () -> Unit)? = null,
+    moreNearest: List<T> = emptyList(),
     card: @Composable (T) -> Unit,
 ) {
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -126,6 +127,10 @@ private fun <T> SectionList(
         if (nearest != null) {
             item { Text(nearestTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
             item(key = "vicino") { card(nearest) }
+            if (moreNearest.isNotEmpty()) {
+                item(key = "altre-vicine") { Text("Altre vicine a te", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                items(moreNearest, key = { "n:" + key(it) }) { card(it) }
+            }
         }
         item {
             Column(Modifier.padding(top = 4.dp)) {
@@ -346,6 +351,7 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
     var mostraFarmacie by rememberSaveable { mutableStateOf(true) }
     var mostraParafarmacie by rememberSaveable { mutableStateOf(true) }
     var nearestId by rememberSaveable { mutableStateOf<String?>(null) }
+    var altreVicine by rememberSaveable { mutableStateOf("") }
     val favIds = favs[Section.FARMACIE].orEmpty()
     val allRaw = state.loaded?.data.orEmpty()
     val all = allRaw.filter {
@@ -356,6 +362,8 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
     val favList = all.filter { it.id in favIds }
         .sortedWith(if (loc != null) compareBy { it.dist(loc) ?: Double.MAX_VALUE } else compareBy { it.name })
     val nearest = all.firstOrNull { it.id == nearestId }
+    val altre = altreVicine.split(',').filter { it.isNotEmpty() }.mapNotNull { id -> all.firstOrNull { it.id == id } }
+        .filter { it.id != nearest?.id }
     SectionList(
         favList, { it.id }, nearest, nearest?.id in favIds,
         "La farmacia aperta più vicina a te", "Trova la farmacia aperta più vicina",
@@ -364,25 +372,39 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
                 val t = java.time.LocalDateTime.now()
                 val withPos = all.filter { it.lat != null }
                 val candidati = withPos.filter { s ->
-                    val st = farmaciaStatus(s, t)
+                    val st = farmaciaStatus(s, t, vm.orariExtra.value.di(s.id))
                     st.open || !st.conosciuti
                 }
-                nearestId = (candidati.ifEmpty { withPos }).minByOrNull { it.dist(p)!! }?.id
+                val ordinati = (candidati.ifEmpty { withPos }).sortedBy { it.dist(p) ?: Double.MAX_VALUE }
+                nearestId = ordinati.firstOrNull()?.id
+                altreVicine = ordinati.drop(1).take(4).joinToString(",") { it.id }
             }
         },
         locating = locating, onManage = onManage, emptyWhat = "le farmacie",
         status = accennoStale(state.loaded?.stale),
         error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
+        moreNearest = altre,
         top = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = mostraFarmacie, onClick = {
-                    mostraFarmacie = !mostraFarmacie
-                    if (!mostraFarmacie && !mostraParafarmacie) mostraParafarmacie = true
-                }, label = { Text("Farmacie") })
-                FilterChip(selected = mostraParafarmacie, onClick = {
-                    mostraParafarmacie = !mostraParafarmacie
-                    if (!mostraFarmacie && !mostraParafarmacie) mostraFarmacie = true
-                }, label = { Text("Parafarmacie") })
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = mostraFarmacie, onClick = {
+                        mostraFarmacie = !mostraFarmacie
+                        if (!mostraFarmacie && !mostraParafarmacie) mostraParafarmacie = true
+                    }, label = { Text("Farmacie") })
+                    FilterChip(selected = mostraParafarmacie, onClick = {
+                        mostraParafarmacie = !mostraParafarmacie
+                        if (!mostraFarmacie && !mostraParafarmacie) mostraFarmacie = true
+                    }, label = { Text("Parafarmacie") })
+                }
+                if (mostraParafarmacie && allRaw.any { it.tipo == TipoEsercizio.PARAFARMACIA } &&
+                    favList.none { it.tipo == TipoEsercizio.PARAFARMACIA }
+                ) {
+                    Text(
+                        "Per vedere una parafarmacia qui, aggiungila ai preferiti con «Aggiungi o togli dalla mappa»; oppure usa «Trova la farmacia aperta più vicina».",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
     ) { f ->
