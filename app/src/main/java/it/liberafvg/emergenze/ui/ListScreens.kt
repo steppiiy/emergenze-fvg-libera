@@ -35,13 +35,14 @@ import it.liberafvg.emergenze.data.Farmacia
 import it.liberafvg.emergenze.data.Favorites.Section
 import it.liberafvg.emergenze.data.GuardiaMedica
 import it.liberafvg.emergenze.data.ProntoSoccorso
-import it.liberafvg.emergenze.data.ProvinceFarmacie
 import it.liberafvg.emergenze.data.TipoSede
 import it.liberafvg.emergenze.util.FarmaciaStatus
 import it.liberafvg.emergenze.util.farmaciaStatus
 import it.liberafvg.emergenze.util.formatAttesa
 import it.liberafvg.emergenze.util.formatKm
 import it.liberafvg.emergenze.util.guardiaAttiva
+import it.liberafvg.emergenze.util.orariSettimanaFarmacia
+import it.liberafvg.emergenze.util.orariSettimanaGuardia
 import it.liberafvg.emergenze.util.psAttesaMediaMinuti
 import java.util.Locale
 
@@ -145,8 +146,7 @@ private fun <T> SectionList(
         item {
             Column {
                 if (error != null) Text("⚠ $error", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                if (status != null) Text(status, style = MaterialTheme.typography.bodySmall)
-                DisclaimerSmall()
+                if (status != null) Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -180,13 +180,7 @@ fun PsListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -> Uni
             }
         },
         locating = locating, onManage = onManage, emptyWhat = "i Pronto Soccorso",
-        status = l?.let {
-            val fvg = it.data.updatedEpochMs?.let { ms -> "Regione FVG (con minuti) delle ${formatTime(ms)}" }
-            val ve = it.data.venetoUpdatedEpochMs?.let { ms -> "Regione del Veneto (solo numero di persone) delle ${formatTime(ms)}" }
-            val fonti = listOfNotNull(fvg, ve).joinToString("; ").ifBlank { "dati scaricati ${formatTime(it.fetchedAt)}" }
-            fonti + (if (it.stale) " (NON aggiornati)" else "") +
-                ". Il Veneto non pubblica i minuti di attesa. Si aggiornano da soli (FVG ogni 5 minuti, Veneto ogni 15)."
-        },
+        status = accennoStale(l?.stale),
         error = state.error ?: l?.error, loading = state.loading, haDati = l != null,
     ) { ps ->
         PsCard(ps, ps.dist(loc), ps.id.toString() in favIds, { vm.favorites.toggle(Section.PS, ps.id.toString()) }, context)
@@ -274,7 +268,7 @@ fun GuardieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -
             }
         },
         locating = locating, onManage = onManage, emptyWhat = "le sedi di guardia medica",
-        status = state.loaded?.let { "FVG: open data regionali, scaricati ${formatTime(it.fetchedAt)}" + (if (it.stale) " (NON aggiornati)" else "") + ". Veneto: elenco curato delle sedi ULSS 2 e ULSS 4 (verifica 22/11/2026); non c'è un elenco regionale completo." },
+        status = accennoStale(state.loaded?.stale),
         error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
         top = {
             InfoCard(null) {
@@ -290,6 +284,7 @@ fun GuardieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) -
 @Composable
 fun GuardiaCard(g: GuardiaMedica, dist: Double?, fav: Boolean, attiva: Boolean?, onFav: () -> Unit, context: Context) {
     var expanded by rememberSaveable(g.id) { mutableStateOf(false) }
+    val now = rememberNow()
     val amb = g.tipo == TipoSede.AMBULATORIO
     InfoCard(onClick = { expanded = !expanded }) {
         Text(g.titolo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -308,10 +303,13 @@ fun GuardiaCard(g: GuardiaMedica, dist: Double?, fav: Boolean, attiva: Boolean?,
             ActionButton("Chiama 116117", { dial(context, "116117") }, icon = Icons.Filled.Call, container = Purple)
             val altroTel = g.phone?.takeIf { it.isNotBlank() && it.filter { ch -> ch.isDigit() } != "116117" }
             altroTel?.let { ph -> ActionButton("Chiama $ph", { dial(context, ph) }, icon = Icons.Filled.Call, outlined = true) }
-            Text("Orari", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            g.feriale?.let { Text("Giorni feriali: $it", style = MaterialTheme.typography.bodyMedium) }
-            g.prefestivo?.let { Text("Prefestivi (es. sabato): $it", style = MaterialTheme.typography.bodyMedium) }
-            g.festivo?.let { Text("Domeniche e festivi: $it", style = MaterialTheme.typography.bodyMedium) }
+            val orariG = orariSettimanaGuardia(g, now.toLocalDate())
+            if (orariG.isNotEmpty()) OrariSettimanaTable(orariG)
+            else {
+                g.feriale?.let { Text("Giorni feriali: $it", style = MaterialTheme.typography.bodyMedium) }
+                g.prefestivo?.let { Text("Prefestivi (es. sabato): $it", style = MaterialTheme.typography.bodyMedium) }
+                g.festivo?.let { Text("Domeniche e festivi: $it", style = MaterialTheme.typography.bodyMedium) }
+            }
             if (g.comuniCompresi.isNotEmpty()) Text("Comuni serviti: " + g.comuniCompresi.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
             if (g.lat != null && g.lon != null) {
                 if (g.posizionePrecisa) ActionButton("Indicazioni stradali", { navigate(context, g.lat, g.lon, g.titolo) }, icon = Icons.Filled.Place, outlined = true)
@@ -364,29 +362,16 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
             }
         },
         locating = locating, onManage = onManage, emptyWhat = "le farmacie",
-        status = state.loaded?.let { loaded ->
-            val fonti = buildString {
-                if (loaded.fetchedAt > 0L) {
-                    append("FVG: open data regionali (orari e turni), scaricati ${formatTime(loaded.fetchedAt)}")
-                    if (loaded.stale) append(" (NON aggiornati)")
-                    append(". ")
-                } else {
-                    append("Preferiti già sul telefono. ")
-                }
-                append("Mostro solo le province ${provinceScelte.filter { it in ProvinceFarmacie.SIGLE_IT }.sorted().joinToString(", ")}. ")
-                if ("VE" in provinceScelte) {
-                    append("Veneto: solo la provincia di Venezia (anagrafe del Ministero della Salute); i turni solo per quella provincia (Ordine dei Farmacisti di Venezia).")
-                }
-            }
-            fonti
-        },
-        error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
+        status = accennoStale(state.loaded?.stale),
+                error = state.error ?: state.loaded?.error, loading = state.loading, haDati = state.loaded != null,
     ) { f -> FarmaciaCard(f, farmaciaStatus(f, now), f.dist(loc), f.id in favIds, { vm.togglePreferitoFarmacia(f) }, context) }
 }
 
 @Composable
 fun FarmaciaCard(f: Farmacia, s: FarmaciaStatus, dist: Double?, fav: Boolean, onFav: () -> Unit, context: Context) {
     var expanded by rememberSaveable(f.id) { mutableStateOf(false) }
+    val oggi = rememberNow().toLocalDate()
+    val orariF = orariSettimanaFarmacia(f, oggi)
     InfoCard(onClick = { expanded = !expanded }) {
         Text(f.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(listOfNotNull(f.address, f.comune).joinToString(", "), style = MaterialTheme.typography.bodyMedium)
@@ -405,6 +390,7 @@ fun FarmaciaCard(f: Farmacia, s: FarmaciaStatus, dist: Double?, fav: Boolean, on
         }
         TapHint(expanded)
         if (expanded) {
+            if (orariF.isNotEmpty()) OrariSettimanaTable(orariF)
             f.phone?.let { ph -> ActionButton("Chiama la farmacia", { dial(context, ph) }, icon = Icons.Filled.Call, container = Green) }
             if (f.lat != null && f.lon != null) ActionButton("Indicazioni stradali", { navigate(context, f.lat, f.lon, f.name) }, icon = Icons.Filled.Place, outlined = true)
             FavToggleButton(fav, onFav)

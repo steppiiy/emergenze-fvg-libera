@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+- Tolti dai piedi delle liste di Sanità (e dei Distributori) i testi accessori su fonti, orari di aggiornamento e avvertenze. Resta il pulsante «Chiama 112». Se i dati non sono aggiornati compare solo un accenno discreto. Avvertenze e attribuzioni obbligatorie (Regione FVG e Veneto, Ministero della Salute, Ordine dei Farmacisti di Venezia, MIMIT, goriva.si, OpenStreetMap) restano in Impostazioni → Informazioni.
+- Tolta la scheda «Info» dalla barra in basso della Sanità. Quello che serviva è in Impostazioni → Informazioni. Il tasto Indietro, da Farmacie o Guardia medica, torna ancora al Pronto soccorso e poi alla home.
+- Nei dettagli di farmacie e guardie mediche, oltre allo stato attuale («Aperta fino alle …»), c'è la tabella degli orari da lunedì a domenica, con il giorno di oggi evidenziato. Per le farmacie di turno si vedono date e orari del turno, se ci sono. Il dataset FVG delle farmacie copre in genere solo oggi e domani.
+- Tolta la sezione di debug (registro crash con Copia e Cancella). L'APK non è più contrassegnato «-debug» e non è più debuggabile, ma tiene lo stesso identificativo già installato (`it.liberafvg.emergenze.debug`) e la stessa firma, così l'aggiornamento resta sopra la versione precedente e conserva preferiti, province e QR.
+
+
 ## 0.5.2
 - La scelta delle province vale anche per i **Distributori**, non solo per le farmacie: Pordenone, Udine, Gorizia, Trieste, Venezia. Se le avevi già scelte, non te le chiede di nuovo. I distributori sloveni vicino al confine restano visibili (la Slovenia è selezionata di default e la puoi togliere dalle Impostazioni). I preferiti fuori dalle province scelte restano in elenco.
 - All'apertura dell'app, sanità e carburanti si aggiornano in sottofondo (rispettando le cache già sul telefono). La Home si apre subito; le sezioni mostrano prima i dati già salvati. Le tile della mappa OSM non vengono scaricate all'avvio.

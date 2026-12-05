@@ -18,7 +18,7 @@ All'apertura si sceglie **Sanità**, **Distributori** o **QR Carburante**. Il pu
 Nella sezione **Sanità**, al **primo ingresso** l'app mostra la mappa e chiede quali **Pronto Soccorso** aggiungere ai preferiti (tocco sul segnaposto, che diventa giallo; in alternativa un **elenco** cercabile per comune), poi, facoltativamente, guardie mediche e farmacie. Da lì in poi ogni sotto-sezione si apre sulla **lista dei preferiti**:
 
 - scheda Pronto Soccorso: numeri **in attesa** / **in trattamento**; in FVG anche **"Attesa media: circa N minuti"** (in Veneto questa riga non c'è). Toccando la scheda si apre il dettaglio con la tabella per codice colore, **Indicazioni stradali** e **Chiama**;
-- guardia medica: stato "aperta adesso" (indicativo), orari, comuni serviti, **Chiama 116117**; farmacie: in FVG aperta/di turno ora, in Veneto il turno solo se è in provincia di Venezia, altrimenti senza dire «chiusa»;
+- guardia medica: stato "aperta adesso" (indicativo), tabella degli orari della settimana nei dettagli, comuni serviti, **Chiama 116117**; farmacie: in FVG aperta/di turno ora e, nei dettagli, gli orari della settimana (il dataset regionale copre in genere oggi e domani); in Veneto il turno solo se è in provincia di Venezia, altrimenti senza dire «chiusa»;
 - **Trova il … più vicino** (Pronto Soccorso; sede di guardia medica attiva ora; farmacia aperta ora, oppure la più vicina se gli orari non sono noti) con il pulsante per aggiungerlo ai preferiti;
 - **Aggiungi o togli dalla mappa** riapre la scelta dei preferiti; **Chiama 112** sempre in alto.
 
@@ -99,7 +99,7 @@ echo "sdk.dir=/percorso/android-sdk" > local.properties
 ./tools/aggiorna_osm.sh          # (opzionale) rigenera l'istantanea OSM delle colonnine
 ```
 
-L'APK di debug ha id `it.liberafvg.emergenze.debug` e può stare accanto alla futura versione release.
+L'APK distribuito ha id `it.liberafvg.emergenze.debug` (come le versioni già installate), così l'aggiornamento resta in-place. Non è debuggabile e il nome versione non ha il suffisso `-debug`.
 
 ## Struttura
 
@@ -107,7 +107,7 @@ L'APK di debug ha id `it.liberafvg.emergenze.debug` e può stare accanto alla fu
 app/src/main/java/it/liberafvg/emergenze/
   data/      Modelli, parser JSON e CSV MIMIT, cache persistente (filesDir) e aggiornamento in sottofondo, correzione mojibake, correzioni locali, sconto regionale, preferiti, impostazioni, QR
   util/      Distanze, stato farmacie (aperta/di turno), orari guardie e festività, posizione
-  ui/        Compose: schermata iniziale, liste dei preferiti e dettagli (ListScreens.kt, CarburantiScreens.kt), primo avvio e scelta preferiti, Info, mappa OSM
+  ui/        Compose: schermata iniziale, liste dei preferiti e dettagli (ListScreens.kt, CarburantiScreens.kt), primo avvio e scelta preferiti, Informazioni (in Impostazioni), mappa OSM
 app/src/main/assets/corrections.json   Correzioni locali agli open data, con fonte
 app/src/main/assets/comuni_aree.json   Comuni FVG e area di contribuzione (residenza)
 app/src/main/assets/osm_ricarica_fvg.json  Istantanea OSM colonnine/idrogeno FVG+Veneto (ODbL)

@@ -42,14 +42,31 @@ fun rememberNow(): LocalDateTime {
     return now
 }
 
+fun accennoStale(stale: Boolean?): String? = if (stale == true) "Dati non aggiornati." else null
+
 @Composable
-fun DisclaimerSmall() {
-    Text(
-        "Dati a valenza puramente indicativa, possono non essere aggiornati. Il codice colore viene assegnato al triage, " +
-            "non dalla distanza o dall'attesa. In caso di emergenza chiama il 112.",
-        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(8.dp),
-    )
+fun OrariSettimanaTable(righe: List<it.liberafvg.emergenze.util.RigaOrario>) {
+    if (righe.isEmpty()) return
+    Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+        Text("Orari", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        for (r in righe) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Text(
+                    if (r.oggi) "${r.etichetta} · oggi" else r.etichetta,
+                    modifier = Modifier.width(110.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (r.oggi) FontWeight.Bold else FontWeight.Normal,
+                    color = if (r.oggi) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    r.testo,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (r.oggi) FontWeight.SemiBold else FontWeight.Normal,
+                )
+            }
+        }
+    }
 }
 
 /** Tabella completa per codice colore (usata in entrambe le viste). */

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -154,7 +153,7 @@ fun App(vm: MainViewModel, loc: LocationRequestState, onHome: () -> Unit, onSett
     LocationPickerHost(vm, loc)
 
     var manage by rememberSaveable { mutableStateOf<Favorites.Section?>(null) }
-    val titles = listOf("Pronto Soccorso", "Guardia medica", "Farmacie", "Informazioni")
+    val titles = listOf("Pronto Soccorso", "Guardia medica", "Farmacie")
     BackHandler(enabled = loc.showPicker || manage != null || tab != 0) {
         when {
             loc.showPicker -> loc.setShowPicker(false)
@@ -181,7 +180,6 @@ fun App(vm: MainViewModel, loc: LocationRequestState, onHome: () -> Unit, onSett
                 NavigationBarItem(selected = tab == 0, onClick = { tab = 0; manage = null }, icon = { Icon(Icons.Filled.Warning, null) }, label = { Text("Pronto socc.") })
                 NavigationBarItem(selected = tab == 1, onClick = { tab = 1; manage = null }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text("Guardia med.") })
                 NavigationBarItem(selected = tab == 2, onClick = { tab = 2; manage = null }, icon = { Icon(Icons.Filled.Add, null) }, label = { Text("Farmacie") })
-                NavigationBarItem(selected = tab == 3, onClick = { tab = 3; manage = null }, icon = { Icon(Icons.Filled.Info, null) }, label = { Text("Info") })
             }
         },
     ) { pad ->
@@ -191,15 +189,14 @@ fun App(vm: MainViewModel, loc: LocationRequestState, onHome: () -> Unit, onSett
                 Box(Modifier.weight(1f)) { ChooseFavoritesScreen(vm, m, null, "Fatto", { manage = null }) }
                 return@Column
             }
-            if (tab != 3) LocationBar(locating, progress, locMsg, manual,
+            LocationBar(locating, progress, locMsg, manual,
                 onCancel = { vm.cancelLocation() },
                 onRetry = { loc.request(loc.lastNearest() ?: {}) },
                 onPickComune = { loc.setShowPicker(true) })
             Box(Modifier.weight(1f)) { when (tab) {
                 0 -> PsListScreen(vm, loc.request) { manage = Favorites.Section.PS }
                 1 -> GuardieListScreen(vm, loc.request) { manage = Favorites.Section.GUARDIE }
-                2 -> FarmacieListScreen(vm, loc.request) { manage = Favorites.Section.FARMACIE }
-                else -> InfoScreen(vm)
+                else -> FarmacieListScreen(vm, loc.request) { manage = Favorites.Section.FARMACIE }
             } }
         }
     }

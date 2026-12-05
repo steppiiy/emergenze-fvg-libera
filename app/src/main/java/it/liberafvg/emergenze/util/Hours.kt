@@ -6,6 +6,8 @@ import it.liberafvg.emergenze.data.GuardiaMedica
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.temporal.TemporalAdjusters
 import java.time.format.DateTimeFormatter
 
 data class FarmaciaStatus(val open: Boolean, val turno: Boolean, val label: String, val conosciuti: Boolean = true)
@@ -108,3 +110,81 @@ fun guardiaAttiva(g: GuardiaMedica, now: LocalDateTime): Boolean? {
     fun inside(p: Pair<LocalDateTime, LocalDateTime>?) = p != null && !now.isBefore(p.first) && now.isBefore(p.second)
     return inside(today) || inside(yesterday)
 }
+
+data class RigaOrario(
+    val giorno: LocalDate,
+    val etichetta: String,
+    val oggi: Boolean,
+    val testo: String,
+    val noto: Boolean,
+)
+
+private val GIORNI_IT = listOf("Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom")
+
+fun etichettaGiorno(d: LocalDate): String =
+    "${GIORNI_IT[d.dayOfWeek.value - 1]} ${d.dayOfMonth}/${d.monthValue}"
+
+internal fun formatOreNelGiorno(from: LocalDateTime, to: LocalDateTime, giorno: LocalDate): String {
+    val start = if (from.toLocalDate() == giorno) from.toLocalTime() else LocalTime.MIDNIGHT
+    val end = when {
+        to.toLocalDate() == giorno -> to.toLocalTime()
+        to.toLocalDate().isAfter(giorno) -> LocalTime.MIDNIGHT
+        else -> to.toLocalTime()
+    }
+    val endTxt = if (end == LocalTime.MIDNIGHT && (to.toLocalDate().isAfter(giorno) || to.toLocalTime() == LocalTime.MIDNIGHT)) "24:00"
+    else end.format(HM)
+    return "${start.format(HM)}–$endTxt"
+}
+
+/** Orari della settimana (lunedì–domenica, e eventuali giorni successivi presenti nei dati), per i dettagli. */
+fun orariSettimanaFarmacia(f: Farmacia, oggi: LocalDate = LocalDate.now()): List<RigaOrario> {
+    if (f.orari == OrariFarmacia.NESSUNO) return emptyList()
+    val lun = oggi.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val ultima = f.fasce.maxOfOrNull { fascia ->
+        val fine = fascia.to
+        if (fine.toLocalTime() == LocalTime.MIDNIGHT) fine.toLocalDate().minusDays(1) else fine.toLocalDate()
+    }
+    val fineSettimana = lun.plusDays(6)
+    val fine = listOfNotNull(fineSettimana, ultima).maxOrNull()!!.let { d ->
+        if (d.isAfter(lun.plusDays(13))) lun.plusDays(13) else d
+    }
+    val giorni = generateSequence(lun) { it.plusDays(1) }.takeWhile { !it.isAfter(fine) }.toList()
+    return giorni.map { d ->
+        val inizio = d.atStartOfDay()
+        val domani = d.plusDays(1).atStartOfDay()
+        val pezzi = f.fasce.filter { it.to.isAfter(inizio) && it.from.isBefore(domani) }
+            .sortedBy { it.from }
+            .map { fx ->
+                val ore = formatOreNelGiorno(fx.from, fx.to, d)
+                if (fx.turno) "$ore turno" else ore
+            }
+        val testo = when {
+            pezzi.isNotEmpty() -> pezzi.joinToString(" · ")
+            f.orari == OrariFarmacia.SOLO_TURNI -> "Nessun turno"
+            else -> "—"
+        }
+        RigaOrario(d, etichettaGiorno(d), d == oggi, testo, pezzi.isNotEmpty())
+    }
+}
+
+/** Turno che inizia in quel giorno, in forma compatta («20:00–08:00»), altrimenti il testo originale. */
+fun orarioGuardiaPerGiorno(g: GuardiaMedica, d: LocalDate): String? {
+    val raw = when (tipoGiorno(d)) {
+        TipoGiorno.FERIALE -> g.feriale
+        TipoGiorno.PREFESTIVO -> g.prefestivo
+        TipoGiorno.FESTIVO -> g.festivo
+    }?.trim()?.takeIf { it.isNotEmpty() }
+    val parsed = turnoDelGiorno(g, d)
+    return if (parsed != null) "${parsed.first.format(HM)}–${parsed.second.format(HM)}" else raw
+}
+
+fun orariSettimanaGuardia(g: GuardiaMedica, oggi: LocalDate = LocalDate.now()): List<RigaOrario> {
+    if (listOf(g.feriale, g.prefestivo, g.festivo).all { it.isNullOrBlank() }) return emptyList()
+    val lun = oggi.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    return (0..6).map { i ->
+        val d = lun.plusDays(i.toLong())
+        val testo = orarioGuardiaPerGiorno(g, d) ?: "—"
+        RigaOrario(d, etichettaGiorno(d), d == oggi, testo, testo != "—")
+    }
+}
+

@@ -3,11 +3,8 @@ package it.liberafvg.emergenze.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -15,10 +12,10 @@ import androidx.compose.ui.unit.dp
 import it.liberafvg.emergenze.BuildConfig
 
 @Composable
-fun InfoScreen(vm: MainViewModel) {
+fun InformazioniContenuto() {
     val context = LocalContext.current
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
             Column(Modifier.padding(12.dp)) {
                 Text("In caso di emergenza chiama il 112", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -30,7 +27,7 @@ fun InfoScreen(vm: MainViewModel) {
             }
         }
         Text("Preferiti e impostazioni", fontWeight = FontWeight.Bold)
-        Text("I preferiti sono salvati solo su questo telefono. Per cambiare il comune di residenza, il carburante del veicolo, il QR o rifare la scelta dei preferiti della Sanità, apri le Impostazioni (ingranaggio in alto).")
+        Text("I preferiti sono salvati solo su questo telefono. Il comune di residenza, il carburante del veicolo, il QR e i preferiti della Sanità si cambiano qui nelle Impostazioni.")
         Text("Avvertenze", fontWeight = FontWeight.Bold)
         Text("I dati mostrati hanno valenza puramente indicativa e possono non essere aggiornati o completi. " +
             "Non sostituiscono le indicazioni del personale sanitario. Il codice colore viene assegnato al triage " +

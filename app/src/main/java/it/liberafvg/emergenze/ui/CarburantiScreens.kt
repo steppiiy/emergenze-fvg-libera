@@ -275,18 +275,8 @@ fun CarburantiMain(
                     item {
                         val err = state.error ?: state.loaded?.error
                         if (err != null) Text("⚠ $err", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                        val estr = state.loaded?.data?.estrazione
-                        if (estr != null && fuel.daMimit) {
-                            Text("Prezzi MIMIT «alle 8» del $estr. Si aggiornano al massimo una volta al giorno.",
-                                style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (fuel.daMimit && impianti.any { it.inSlovenia }) {
-                            Text("I distributori in Slovenia (punti verde petrolio sulla mappa) arrivano da goriva.si, nella fascia di circa 30 km dal confine. Lo sconto regionale FVG non si applica. Fuori autostrada i prezzi di benzina 95 e diesel sono regolamentati.",
-                                style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (fuel.daOsm && osmData != null) {
-                            Text("Dati OSM aggiornati al ${formatDataIt(osmData.aggiornato)}. ${osmData.attribuzione}, licenza ODbL.",
-                                style = MaterialTheme.typography.bodySmall)
+                        accennoStale(state.loaded?.stale)?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -462,8 +452,7 @@ private fun PuntoCard(
                 if (os != null) {
                     os.operatore?.let { Text("Gestore: $it", style = MaterialTheme.typography.bodyMedium) }
                     os.accesso?.let { Text("Accesso: $it", style = MaterialTheme.typography.bodyMedium) }
-                    if (osmAggiornato != null) Text("Dati OSM aggiornati al ${formatDataIt(osmAggiornato)}. © OpenStreetMap contributors (ODbL).", style = MaterialTheme.typography.bodySmall)
-                    ActionRow(phone = null, lat = os.lat, lon = os.lon, label = os.titolo, context = context)
+                                        ActionRow(phone = null, lat = os.lat, lon = os.lon, label = os.titolo, context = context)
                 }
                 ActionButton(if (fav) "Togli dai preferiti" else "Aggiungi ai preferiti", onFav, icon = Icons.Filled.Star, outlined = true)
             }

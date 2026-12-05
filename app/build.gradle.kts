@@ -12,15 +12,17 @@ android {
         applicationId = "it.liberafvg.emergenze"
         minSdk = 24
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.5.2"
+        versionCode = 16
+        versionName = "0.6.0"
         resourceConfigurations += listOf("it")
     }
 
     buildTypes {
+        // Stesso applicationId delle APK già installate (it.liberafvg.emergenze.debug),
+        // così l'aggiornamento resta in-place. Non è più un build debuggabile.
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            isDebuggable = false
         }
         release {
             isMinifyEnabled = true
@@ -44,6 +46,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    // checkReleaseBuilds partirebbe su questo tipo "debug" (debuggable=false) e richiede lint-gradle, non in cache.
+    lint {
+        checkReleaseBuilds = false
     }
     testOptions { unitTests.isReturnDefaultValues = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
