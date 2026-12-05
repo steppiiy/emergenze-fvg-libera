@@ -1,0 +1,169 @@
+{
+  "aggiornato": "2026-12-05",
+  "provincia": "PN",
+  "nota": "Orari ordinari settimanali raccolti da pagine ufficiali (siti delle farmacie e delle farmacie comunali). Orario invernale quando il sito distingue estate e inverno. Non include i turni diurni generali dell'Ordine o dell'ASFO, che non sono l'orario ordinario di ogni sede. Dove manca una fonte affidabile l'app lascia «—». Rorai Piccolo non è inclusa: il sito indica un intervallo pomeridiano 15:00/15:30–19:00/19:30, non un orario unico.",
+  "farmacie": [
+    {
+      "id": "934",
+      "nome": "Beggiato",
+      "comune": "San Vito al Tagliamento",
+      "oh": "Mo-Sa 08:30-12:30,15:00-19:00; Su off",
+      "fonte": "Sito ufficiale Farmacia Beggiato",
+      "url": "https://www.farmaciabeggiato.it/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "889",
+      "nome": "Godeas",
+      "comune": "Sesto al Reghena (Bagnarola)",
+      "oh": "Mo-Fr 08:30-12:30,15:00-19:00; Sa 08:30-12:30; Su off",
+      "fonte": "Sito ufficiale Farmacia Godeas (orario invernale)",
+      "url": "https://farmaciagodeas.it/turni/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "597",
+      "nome": "Mainardis",
+      "comune": "San Vito al Tagliamento",
+      "oh": "Mo-Fr 08:30-19:00; Sa 08:30-12:30; Su off",
+      "fonte": "Sito ufficiale Farmacia Mainardis (orario invernale)",
+      "url": "https://www.farmaciamainardis.it/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "672",
+      "nome": "Bariani",
+      "comune": "Cordovado",
+      "oh": "Mo,Tu,Th,Fr,Sa 08:30-13:00,14:30-20:00; We,Su off",
+      "fonte": "Sito ufficiale Farmacia Bariani",
+      "url": "https://www.farmaciabariani.it/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "933",
+      "nome": "Alla Salute",
+      "comune": "Sesto al Reghena",
+      "oh": "Mo-Th,Sa 08:30-12:30,15:30-19:30; Fr 15:30-19:30; Su off",
+      "fonte": "Sito ufficiale Farmacia Alla Salute (giancarlo-stival.it)",
+      "url": "https://giancarlo-stival.it/la-farmacia",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "877",
+      "nome": "Sant'Antonio",
+      "comune": "Porcia",
+      "oh": "Mo-Fr 08:30-19:30; Sa 08:30-12:30; Su off",
+      "fonte": "Sito ufficiale Farmacia Sant'Antonio di Porcia",
+      "url": "https://farmaciaporcia.it/contatti/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "611",
+      "nome": "Santorini",
+      "comune": "Spilimbergo",
+      "oh": "Mo-Sa 08:30-12:30,15:00-19:00; Su off",
+      "fonte": "Sito ufficiale Farmacia Santorini (orario invernale)",
+      "url": "https://farmaciasantorini.it/contatti/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "849",
+      "nome": "Naonis",
+      "comune": "Pordenone",
+      "oh": "Mo-Fr 08:30-19:30; Sa 08:30-13:00; Su off",
+      "fonte": "Sito ufficiale Farmacia Naonis",
+      "url": "https://www.farmacianaonis.it/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "582",
+      "nome": "Kössler",
+      "comune": "Pordenone",
+      "oh": "Mo,Su off; Tu-Sa 08:30-13:00,15:00-19:30",
+      "fonte": "Sito ufficiale Farmacia Kössler",
+      "url": "https://www.farmaciakossler.it/contatti/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "832",
+      "nome": "Rimondi",
+      "comune": "Pordenone",
+      "oh": "Mo,Su off; Tu-Sa 08:30-13:00,15:00-19:30",
+      "fonte": "Sito ufficiale Farmacia Rimondi",
+      "url": "https://farmaciarimondi.it/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "827",
+      "nome": "Libertà",
+      "comune": "Pordenone",
+      "oh": "Mo-Fr 08:30-13:00,15:00-19:30; Sa 08:30-13:00; Su off",
+      "fonte": "Sito ufficiale Farmacia Libertà",
+      "url": "https://farmacialiberta.it/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "447",
+      "nome": "Comunale Montereale",
+      "comune": "Pordenone",
+      "oh": "Mo-Fr 08:30-19:00; Sa,Su off",
+      "fonte": "Farmacie comunali di Pordenone — orari e turni",
+      "url": "https://farmacie.comune.pordenone.it/orari-e-turni",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "457",
+      "nome": "Comunale Grigoletti",
+      "comune": "Pordenone",
+      "oh": "Mo-Fr 08:30-12:30,15:00-19:00; Sa,Su off",
+      "fonte": "Farmacie comunali di Pordenone — orari e turni",
+      "url": "https://farmacie.comune.pordenone.it/orari-e-turni",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "467",
+      "nome": "Comunale Cappuccini",
+      "comune": "Pordenone",
+      "oh": "Mo-Fr 08:30-12:30,15:00-19:00; Sa,Su off",
+      "fonte": "Farmacie comunali di Pordenone — orari e turni",
+      "url": "https://farmacie.comune.pordenone.it/orari-e-turni",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "625",
+      "nome": "Comunale Palse",
+      "comune": "Porcia",
+      "oh": "Mo-Fr 08:30-12:30,15:00-19:00; Sa 08:30-12:30; Su off",
+      "fonte": "Farmacie Comunali FVG — orari",
+      "url": "https://www.farmaciecomunalifvg.it/orari/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "715",
+      "nome": "Comunale Tamai",
+      "comune": "Brugnera",
+      "oh": "Mo-Fr 08:30-13:00,15:00-19:00; Sa 08:30-12:30; Su off",
+      "fonte": "Farmacie Comunali FVG — orari",
+      "url": "https://www.farmaciecomunalifvg.it/orari/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "724",
+      "nome": "Comunale Campagna",
+      "comune": "Maniago",
+      "oh": "Mo-Fr 08:00-12:30,15:00-19:00; Sa 08:30-12:30; Su off",
+      "fonte": "Farmacie Comunali FVG — orari",
+      "url": "https://www.farmaciecomunalifvg.it/orari/",
+      "verificato": "2026-12-05"
+    },
+    {
+      "id": "748",
+      "nome": "Comunale Villotta",
+      "comune": "Chions",
+      "oh": "Mo-Fr 08:30-13:00,15:00-19:30; Sa 08:30-12:30; Su off",
+      "fonte": "Farmacie Comunali FVG — orari",
+      "url": "https://www.farmaciecomunalifvg.it/orari/",
+      "verificato": "2026-12-05"
+    }
+  ]
+}

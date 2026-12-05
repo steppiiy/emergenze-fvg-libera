@@ -90,8 +90,9 @@ object OrariAbituali {
 data class OrariExtra(
     val abituali: Map<String, Map<Int, String>> = emptyMap(),
     val osm: Map<String, String> = emptyMap(),
+    val pn: Map<String, String> = emptyMap(),
 ) {
-    fun di(id: String): CoppiaOrari = CoppiaOrari(abituali[id], osm[id])
+    fun di(id: String): CoppiaOrari = CoppiaOrari(abituali[id], osm[id], pn[id])
 }
 
-data class CoppiaOrari(val abituali: Map<Int, String>?, val osm: String?)
+data class CoppiaOrari(val abituali: Map<Int, String>?, val osm: String?, val curati: String? = null)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3
+- Corretto il crash di Impostazioni → «Cambia le province»: la schermata di scelta si apriva dentro la lista già scorrevole e Android la rifiutava. Adesso si apre a schermo intero, come la scelta del comune, e al salvataggio aggiorna farmacie e distributori senza chiudere l'app.
+- Nella tabella degli orari, per 18 farmacie della provincia di Pordenone compare l'orario settimanale abituale raccolto il 5 dicembre 2026 dai siti ufficiali delle farmacie e delle farmacie comunali (orario invernale quando è indicato). Non è un open data: dove manca una fonte affidabile resta «—». Per esempio, alcune farmacie hanno l'orario settimanale, mentre per altre non è disponibile, perché non è stato possibile verificarlo su una pagina ufficiale. Le 21 parafarmacie della provincia restano senza orario settimanale. Le fonti sono in Impostazioni → Informazioni.
+
 ## 0.7.2
 - L'aggiornamento di farmacie e parafarmacie usa solo le province già scelte (la stessa selezione del carburante). Se Venezia non è tra queste, non scarica più l'anagrafe nazionale del Ministero (circa 11 MB) né i turni dell'Ordine di Venezia. Se i dati sono già nell'app o in una cache ancora valida, non riscarica i file pesanti: all'avvio si aggiornano soprattutto gli orari FVG del giorno, che pesano poco.
 - La richiesta delle province, se non le hai ancora scelte, resta la stessa già usata per i distributori, anche all'apertura di Farmacie.

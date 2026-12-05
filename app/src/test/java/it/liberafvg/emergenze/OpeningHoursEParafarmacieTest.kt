@@ -1,6 +1,7 @@
 package it.liberafvg.emergenze
 
 import it.liberafvg.emergenze.data.CoppiaOrari
+import it.liberafvg.emergenze.data.OrariPn
 import it.liberafvg.emergenze.data.Fascia
 import it.liberafvg.emergenze.data.Farmacia
 import it.liberafvg.emergenze.data.OrariFarmacia
@@ -63,6 +64,34 @@ class OpeningHoursEParafarmacieTest {
         val lun = righe.first { it.giorno == LocalDate.of(2026, 12, 7) }
         assertTrue(lun.testo.contains("abituale"))
         assertEquals(FonteOrario.ABITUALE, lun.fonte)
+    }
+
+    @Test
+    fun orariPnCuratiVincentiSuOsmMaNonSuiPubblicati() {
+        val oggi = LocalDate.of(2026, 12, 5)
+        val f = Farmacia(
+            id = "672", name = "Bariani", company = null, comune = "Cordovado", address = null, phone = null,
+            lat = 45.95, lon = 12.72,
+            fasce = listOf(Fascia(LocalDateTime.of(2026, 12, 5, 8, 30), LocalDateTime.of(2026, 12, 5, 13, 0), false)),
+            orari = OrariFarmacia.COMPLETI, provincia = "PN",
+        )
+        val extra = CoppiaOrari(
+            abituali = null,
+            osm = "Mo-Sa 09:00-13:00",
+            curati = "Mo,Tu,Th,Fr,Sa 08:30-13:00,14:30-20:00; We,Su off",
+        )
+        val righe = orariSettimanaFarmacia(f, oggi, extra)
+        assertEquals("08:30–13:00", righe.first().testo)
+        assertEquals(FonteOrario.PUBBLICATO, righe.first().fonte)
+        val lun = righe.first { it.giorno == LocalDate.of(2026, 12, 7) }
+        assertEquals("08:30–13:00 · 14:30–20:00 · abituale", lun.testo)
+        val mer = righe.first { it.giorno == LocalDate.of(2026, 12, 9) }
+        assertEquals("Chiusa · abituale", mer.testo)
+        val asset = java.io.File("src/main/assets/" + OrariPn.ASSET).readText()
+        val m = OrariPn.parse(asset)
+        assertEquals(18, m.size)
+        assertEquals("Mo-Sa 08:30-12:30,15:00-19:00; Su off", m["934"])
+        assertFalse(m.containsKey("821"))
     }
 
     @Test

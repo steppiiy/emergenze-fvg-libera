@@ -1,6 +1,7 @@
 package it.liberafvg.emergenze
 
 import it.liberafvg.emergenze.data.Caricamento
+import it.liberafvg.emergenze.data.CoppiaOrari
 import it.liberafvg.emergenze.data.FarmacieCompatte
 import it.liberafvg.emergenze.data.Farmacia
 import it.liberafvg.emergenze.data.Loaded
@@ -105,13 +106,47 @@ class CatalogoFarmacieRealeTest {
         assertEquals(7, righe.size)
         assertEquals("08:30–12:30", righe[0].testo) // sabato: orario ufficiale di oggi
         assertEquals(FonteOrario.PUBBLICATO, righe[0].fonte)
-        assertEquals("Chiusa · abituale", righe[1].testo) // domenica da OSM («Su off»)
-        assertEquals("08:30–19:30 · abituale", righe[2].testo) // lunedì
+        assertEquals("Chiusa · abituale", righe[1].testo) // domenica
+        // lunedì: l'orario invernale del sito ufficiale (08:30–19:00) vince sul tag OSM estivo (19:30)
+        assertEquals("08:30–19:00 · abituale", righe[2].testo)
         assertTrue(righe.all { it.noto })
-        // Beggiato: nessun dato ufficiale oggi e nessuna ora in OSM → tabella con trattini, senza inventare nulla
+        // Beggiato: nessun dato ufficiale oggi, ma c'è l'orario settimanale curato dal sito ufficiale
         val beggiato = tutte.first { it.id == "934" }
         val riga = orariSettimanaFarmacia(beggiato, oggi, extra.di("934"))
-        assertTrue(riga.none { it.noto })
+        assertEquals("08:30–12:30 · 15:00–19:00 · abituale", riga[0].testo) // sabato
+        assertEquals("Chiusa · abituale", riga[1].testo) // domenica
+        assertTrue(riga.all { it.noto })
+    }
+
+    @Test
+    fun orariPnCurati_conFonteUfficialeESenza() {
+        File(dati(), "farmacie.json").writeText(fixtureFvg())
+        val r = repo()
+        val tutte = r.farmacieLocale(province)!!.data
+        val extra = r.preparaOrariExtra(tutte)
+        assertEquals(18, extra.pn.size)
+        assertTrue(extra.pn.keys.containsAll(listOf("934", "889", "597", "672", "933")))
+        assertFalse(extra.pn.containsKey("821")) // San Rocco: nessuna pagina ufficiale verificabile
+        assertFalse(extra.pn.containsKey("389")) // Borin: sito irraggiungibile
+        assertFalse(extra.pn.containsKey("382")) // Comunale San Vito: nessun orario ufficiale
+        val oggi = LocalDate.of(2026, 12, 5)
+        val bariani = orariSettimanaFarmacia(tutte.first { it.id == "672" }.copy(fasce = emptyList()), oggi, extra.di("672"))
+        assertEquals("08:30–13:00 · 14:30–20:00 · abituale", bariani[0].testo) // sabato
+        assertEquals("Chiusa · abituale", bariani[1].testo) // domenica
+        val mer = bariani.first { it.giorno == LocalDate.of(2026, 12, 9) }
+        assertEquals("Chiusa · abituale", mer.testo)
+        val sr = extra.di("821")
+        assertEquals(null, sr.curati)
+        assertEquals(null, sr.osm)
+        val sanRocco = orariSettimanaFarmacia(
+            tutte.first { it.id == "821" }.copy(fasce = emptyList()),
+            oggi,
+            CoppiaOrari(null, sr.osm, sr.curati),
+        )
+        assertTrue(sanRocco.all { it.testo == "—" })
+        val salute = orariSettimanaFarmacia(tutte.first { it.id == "933" }.copy(fasce = emptyList()), oggi, extra.di("933"))
+        val ven = salute.first { it.giorno == LocalDate.of(2026, 12, 11) }
+        assertEquals("15:30–19:30 · abituale", ven.testo) // venerdì mattina chiuso
     }
 
     @Test

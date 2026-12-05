@@ -30,13 +30,16 @@ fun ProvinceFarmacieScreen(
     titolo: String = "Quali province ti interessano?",
     conferma: String = "Continua",
     compact: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     var scelte by rememberSaveable { mutableStateOf((iniziali ?: ProvinceFarmacie.SIGLE).toList()) }
     val attive = scelte.toSet()
+    // Se compact è vero il genitore è già scrollabile: un secondo verticalScroll
+    // dentro una colonna a altezza infinita fa crashare l'app (IllegalStateException).
     Column(
-        Modifier
+        modifier
             .then(if (compact) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-            .verticalScroll(rememberScrollState())
+            .then(if (compact) Modifier else Modifier.verticalScroll(rememberScrollState()))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

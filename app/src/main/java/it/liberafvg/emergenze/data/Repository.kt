@@ -82,6 +82,9 @@ class Repository(
     private val osmOrariAsset: String? by lazy {
         runCatching { openAsset(OsmOrariFarmacie.ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
     }
+    private val orariPnAsset: String? by lazy {
+        runCatching { openAsset(OrariPn.ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+    }
     private val mappaProvinceFvg: Map<String, String> by lazy {
         val json = openAsset("comuni_aree.json").use { it.readBytes().toString(Charsets.UTF_8) }
         ProvinceFarmacie.mappaComuniFvg(Sconto.parseComuni(json))
@@ -717,7 +720,8 @@ class Repository(
         val aggiornati = OrariAbituali.aggiornaCon(list, precedenti)
         if (aggiornati != precedenti) OrariAbituali.scrivi(file, aggiornati)
         val osm = OsmOrariFarmacie.mappaPer(list, osmOrariArchivio())
-        return OrariExtra(aggiornati, osm)
+        val pn = orariPnAsset?.let { runCatching { OrariPn.parse(it) }.getOrDefault(emptyMap()) } ?: emptyMap()
+        return OrariExtra(aggiornati, osm, pn)
     }
 
     private fun osmOrariArchivio(): OsmOrariFarmacie.Archivio {

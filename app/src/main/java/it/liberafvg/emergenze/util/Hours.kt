@@ -177,7 +177,7 @@ fun orariSettimanaFarmacia(
 ): List<RigaOrario> {
     val giorni = (0..6).map { oggi.plusDays(it.toLong()) }
     val righe = giorni.map { d -> rigaFarmacia(f, d, oggi, extra) }
-    if (f.orari == OrariFarmacia.NESSUNO && extra?.abituali.isNullOrEmpty() && extra?.osm.isNullOrBlank()) {
+    if (f.orari == OrariFarmacia.NESSUNO && extra?.abituali.isNullOrEmpty() && extra?.osm.isNullOrBlank() && extra?.curati.isNullOrBlank()) {
         return if (righe.any { it.noto }) righe else emptyList()
     }
     return righe
@@ -197,11 +197,14 @@ private fun rigaFarmacia(f: Farmacia, d: LocalDate, oggi: LocalDate, extra: Copp
     val abituale = extra?.abituali?.get(d.dayOfWeek.value)?.let { OpeningHours.parseElenco(it.replace('–', '-')) }
         ?.takeIf { it.isNotEmpty() }
         ?.let { OpeningHours.formatta(it) }
+    val curati = extra?.curati?.let { OpeningHours.perGiorno(it, d) }?.let { ore ->
+        if (ore.isEmpty()) "Chiusa" else OpeningHours.formatta(ore)
+    }
     val osm = extra?.osm?.let { OpeningHours.perGiorno(it, d) }?.let { ore ->
         // In OpenStreetMap un giorno senza regola (o «off») è un giorno di chiusura.
         if (ore.isEmpty()) "Chiusa" else OpeningHours.formatta(ore)
     }
-    val testoAbituale = abituale ?: osm
+    val testoAbituale = abituale ?: curati ?: osm
     if (!testoAbituale.isNullOrBlank()) {
         return RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, "$testoAbituale · abituale", true, FonteOrario.ABITUALE)
     }

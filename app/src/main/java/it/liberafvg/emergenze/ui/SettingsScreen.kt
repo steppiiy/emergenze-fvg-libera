@@ -67,6 +67,27 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
         )
         return
     }
+    if (scegliProvince) {
+        val provinceAttuali = vm.settings.provinceFarmacie.collectAsStateWithLifecycle().value
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("Province di interesse", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = { scegliProvince = false }) { Icon(Icons.Filled.Close, "Annulla") }
+                    },
+                )
+            },
+        ) { pad ->
+            ProvinceFarmacieScreen(
+                iniziali = provinceAttuali,
+                onConferma = { vm.setProvinceFarmacie(it); scegliProvince = false },
+                conferma = "Salva",
+                modifier = Modifier.padding(pad),
+            )
+        }
+        return
+    }
     val comuneIstat by vm.settings.comuneIstat.collectAsStateWithLifecycle()
     val veicolo by vm.settings.veicolo.collectAsStateWithLifecycle()
     val ibrido by vm.settings.ibrido.collectAsStateWithLifecycle()
@@ -169,14 +190,6 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
             )
             OutlinedButton(onClick = { scegliProvince = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (province.isNullOrEmpty()) "Scegli le province" else "Cambia le province")
-            }
-            if (scegliProvince) {
-                ProvinceFarmacieScreen(
-                    iniziali = province,
-                    onConferma = { vm.setProvinceFarmacie(it); scegliProvince = false },
-                    conferma = "Salva",
-                    compact = true,
-                )
             }
 
             Text("Sanità", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
