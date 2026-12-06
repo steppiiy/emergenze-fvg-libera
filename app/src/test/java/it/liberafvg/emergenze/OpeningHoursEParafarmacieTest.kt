@@ -1,6 +1,7 @@
 package it.liberafvg.emergenze
 
 import it.liberafvg.emergenze.data.CoppiaOrari
+import it.liberafvg.emergenze.data.OrariManuali
 import it.liberafvg.emergenze.data.OrariPn
 import it.liberafvg.emergenze.data.Fascia
 import it.liberafvg.emergenze.data.Farmacia
@@ -9,12 +10,14 @@ import it.liberafvg.emergenze.data.OsmOrariFarmacie
 import it.liberafvg.emergenze.data.Parafarmacie
 import it.liberafvg.emergenze.data.TipoEsercizio
 import it.liberafvg.emergenze.util.FonteOrario
+import it.liberafvg.emergenze.util.farmaciaStatus
 import it.liberafvg.emergenze.util.OpeningHours
 import it.liberafvg.emergenze.util.orariSettimanaFarmacia
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -92,6 +95,60 @@ class OpeningHoursEParafarmacieTest {
         assertEquals(18, m.size)
         assertEquals("Mo-Sa 08:30-12:30,15:00-19:00; Su off", m["934"])
         assertFalse(m.containsKey("821"))
+    }
+
+    @Test
+    fun orariManualiVincentiSuPnEOsmMaNonSuiPubblicati() {
+        val oggi = LocalDate.of(2026, 12, 5) // sabato
+        val f = Farmacia(
+            id = "821", name = "San Rocco", company = null, comune = "San Vito", address = null, phone = null,
+            lat = 45.91, lon = 12.86,
+            fasce = listOf(Fascia(LocalDateTime.of(2026, 12, 5, 8, 30), LocalDateTime.of(2026, 12, 5, 12, 30), false)),
+            orari = OrariFarmacia.COMPLETI, provincia = "PN",
+        )
+        val extra = CoppiaOrari(
+            abituali = mapOf(6 to "08:00-20:00"),
+            osm = "Mo-Sa 09:00-13:00",
+            curati = "Mo-Sa 08:30-12:30,15:00-19:00; Su off",
+            manuali = mapOf(
+                1 to "08:30-12:30,15:00-19:00",
+                2 to "08:30-12:30,15:00-19:00",
+                3 to "08:30-12:30,15:00-19:00",
+                4 to "08:30-12:30,15:00-19:00",
+                5 to "08:30-12:30,15:00-19:00",
+                6 to "08:30-12:30",
+                7 to "",
+            ),
+        )
+        val righe = orariSettimanaFarmacia(f, oggi, extra)
+        assertEquals("08:30–12:30", righe.first().testo)
+        assertEquals(FonteOrario.PUBBLICATO, righe.first().fonte)
+        val lun = righe.first { it.giorno == LocalDate.of(2026, 12, 7) }
+        assertEquals("08:30–12:30 · 15:00–19:00 · tuo orario", lun.testo)
+        assertEquals(FonteOrario.MANUALE, lun.fonte)
+        val dom = righe.first { it.giorno == LocalDate.of(2026, 12, 6) }
+        assertEquals("Chiusa · tuo orario", dom.testo)
+        // senza fascia ufficiale, lo stato usa l'orario inserito
+        val chiusa = f.copy(fasce = emptyList(), orari = OrariFarmacia.NESSUNO)
+        val sabMattina = farmaciaStatus(chiusa, LocalDateTime.of(2026, 12, 5, 10, 0), extra)
+        assertTrue(sabMattina.open)
+        assertTrue(sabMattina.label.contains("tuo orario"))
+        val sabPomeriggio = farmaciaStatus(chiusa, LocalDateTime.of(2026, 12, 5, 16, 0), extra)
+        assertFalse(sabPomeriggio.open)
+        val lunMattina = farmaciaStatus(chiusa, LocalDateTime.of(2026, 12, 7, 10, 0), extra)
+        assertTrue(lunMattina.open)
+    }
+
+    @Test
+    fun orariManualiFileSiRileggeDopoAverScritto() {
+        val dir = kotlin.io.path.createTempDirectory("orari-man").toFile()
+        val file = File(dir, OrariManuali.FILE)
+        val giorni = (1..7).associateWith { if (it == 7) "" else "08:30-12:30,15:00-19:00" }
+        OrariManuali.scrivi(file, mapOf("821" to giorni))
+        val letti = OrariManuali.leggi(file)
+        assertEquals(giorni, letti["821"])
+        assertEquals("", OrariManuali.formatGiorno(true, listOf("08:30" to "12:30")))
+        assertEquals("08:30-12:30,15:00-19:00", OrariManuali.formatGiorno(false, listOf("8:30" to "12:30", "15:00" to "19:00")))
     }
 
     @Test

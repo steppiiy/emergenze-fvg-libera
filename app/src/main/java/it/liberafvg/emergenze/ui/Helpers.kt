@@ -64,14 +64,14 @@ fun OrariSettimanaTable(righe: List<it.liberafvg.emergenze.util.RigaOrario>) {
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (r.oggi) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (r.fonte == it.liberafvg.emergenze.util.FonteOrario.ABITUALE)
+                    color = if (r.fonte != it.liberafvg.emergenze.util.FonteOrario.PUBBLICATO)
                         MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
         if (mancanti) {
             Text(
-                "Dove c'è «—» l'orario non è ancora noto: si completa man mano che l'app lo vede (la Regione pubblica solo oggi). In grigio gli orari abituali.",
+                "Dove c'è «—» l'orario non è ancora noto. Con «Modifica orari» puoi scriverli tu; restano sul telefono. In grigio gli orari abituali o quelli che hai inserito.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),

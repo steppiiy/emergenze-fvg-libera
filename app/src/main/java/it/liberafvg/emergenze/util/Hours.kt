@@ -16,7 +16,7 @@ private val HM = DateTimeFormatter.ofPattern("HH:mm")
 private val DHM = DateTimeFormatter.ofPattern("EEE d/M HH:mm", java.util.Locale.ITALIAN)
 
 fun farmaciaStatus(f: Farmacia, now: LocalDateTime, extra: CoppiaOrari? = null): FarmaciaStatus {
-    if (f.orari == OrariFarmacia.NESSUNO && (extra?.abituali.isNullOrEmpty()) && extra?.osm.isNullOrBlank()) {
+    if (f.orari == OrariFarmacia.NESSUNO && !haOrariExtra(extra)) {
         return FarmaciaStatus(false, false, "", conosciuti = false)
     }
     val cur = f.fasce.filter { !now.isBefore(it.from) && now.isBefore(it.to) }
@@ -119,24 +119,58 @@ fun guardiaAttiva(g: GuardiaMedica, now: LocalDateTime): Boolean? {
 
 
 private fun statusAbituale(now: LocalDateTime, extra: CoppiaOrari?): FarmaciaStatus? {
-    if (extra == null) return null
-    val d = now.toLocalDate()
-    val fasce = extra.abituali?.get(d.dayOfWeek.value)?.let { OpeningHours.parseElenco(it.replace('–', '-')) }
-        ?: extra.osm?.let { OpeningHours.perGiorno(it, d) }
-        ?: return null
-    if (fasce.isEmpty()) return FarmaciaStatus(false, false, "Chiusa (orario abituale)")
+    val scelto = fasceNonUfficiali(extra, now.toLocalDate()) ?: return null
+    val fasce = scelto.first
+    val suffisso = if (scelto.second == FonteOrario.MANUALE) " (tuo orario)" else " (orario abituale)"
+    if (fasce.isEmpty()) return FarmaciaStatus(false, false, "Chiusa$suffisso")
     val cur = fasce.filter { !now.toLocalTime().isBefore(it.from) && (it.to == java.time.LocalTime.MIDNIGHT || now.toLocalTime().isBefore(it.to)) }
     if (cur.isNotEmpty()) {
         val end = cur.maxOf { it.to }
         val endTxt = if (end == java.time.LocalTime.MIDNIGHT) "a mezzanotte" else "alle " + end.format(HM)
-        return FarmaciaStatus(true, false, "Aperta fino $endTxt (orario abituale)")
+        return FarmaciaStatus(true, false, "Aperta fino $endTxt$suffisso")
     }
     val next = fasce.filter { now.toLocalTime().isBefore(it.from) }.minByOrNull { it.from }
-    return if (next != null) FarmaciaStatus(false, false, "Chiusa · apre alle ${next.from.format(HM)} (orario abituale)")
-    else FarmaciaStatus(false, false, "Chiusa (orario abituale)")
+    return if (next != null) FarmaciaStatus(false, false, "Chiusa · apre alle ${next.from.format(HM)}$suffisso")
+    else FarmaciaStatus(false, false, "Chiusa$suffisso")
 }
 
-enum class FonteOrario { PUBBLICATO, ABITUALE }
+internal fun haOrariExtra(extra: CoppiaOrari?): Boolean =
+    extra != null && (
+        !extra.abituali.isNullOrEmpty() ||
+        !extra.osm.isNullOrBlank() ||
+        !extra.curati.isNullOrBlank() ||
+        extra.manuali != null
+    )
+
+/**
+ * Fasce del giorno da fonti non ufficiali, in ordine:
+ * orari inseriti dall'utente, elenco Pordenone, orari imparati, OpenStreetMap.
+ * `null` se nessuna di queste fonti copre la farmacia; lista vuota se quel giorno è chiuso.
+ */
+internal fun fasceNonUfficiali(extra: CoppiaOrari?, d: LocalDate): Pair<List<OpeningHours.FasciaOre>, FonteOrario>? {
+    if (extra == null) return null
+    extra.manuali?.let { m ->
+        val v = m[d.dayOfWeek.value]
+        val fasce = if (v.isNullOrBlank() || v.equals("off", true)) emptyList()
+        else OpeningHours.parseElenco(v.replace('–', '-')) ?: emptyList()
+        return fasce to FonteOrario.MANUALE
+    }
+    extra.curati?.let { oh ->
+        val fasce = OpeningHours.perGiorno(oh, d) ?: return@let
+        return fasce to FonteOrario.ABITUALE
+    }
+    extra.abituali?.get(d.dayOfWeek.value)?.let { raw ->
+        val fasce = OpeningHours.parseElenco(raw.replace('–', '-')) ?: return@let
+        return fasce to FonteOrario.ABITUALE
+    }
+    extra.osm?.let { oh ->
+        val fasce = OpeningHours.perGiorno(oh, d) ?: return@let
+        return fasce to FonteOrario.ABITUALE
+    }
+    return null
+}
+
+enum class FonteOrario { PUBBLICATO, ABITUALE, MANUALE }
 
 data class RigaOrario(
     val giorno: LocalDate,
@@ -177,7 +211,7 @@ fun orariSettimanaFarmacia(
 ): List<RigaOrario> {
     val giorni = (0..6).map { oggi.plusDays(it.toLong()) }
     val righe = giorni.map { d -> rigaFarmacia(f, d, oggi, extra) }
-    if (f.orari == OrariFarmacia.NESSUNO && extra?.abituali.isNullOrEmpty() && extra?.osm.isNullOrBlank() && extra?.curati.isNullOrBlank()) {
+    if (f.orari == OrariFarmacia.NESSUNO && !haOrariExtra(extra)) {
         return if (righe.any { it.noto }) righe else emptyList()
     }
     return righe
@@ -194,25 +228,13 @@ private fun rigaFarmacia(f: Farmacia, d: LocalDate, oggi: LocalDate, extra: Copp
         }
         return RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, testo, true, FonteOrario.PUBBLICATO)
     }
-    val abituale = extra?.abituali?.get(d.dayOfWeek.value)?.let { OpeningHours.parseElenco(it.replace('–', '-')) }
-        ?.takeIf { it.isNotEmpty() }
-        ?.let { OpeningHours.formatta(it) }
-    val curati = extra?.curati?.let { OpeningHours.perGiorno(it, d) }?.let { ore ->
-        if (ore.isEmpty()) "Chiusa" else OpeningHours.formatta(ore)
+    val scelto = fasceNonUfficiali(extra, d)
+    if (scelto != null) {
+        val testo = if (scelto.first.isEmpty()) "Chiusa" else OpeningHours.formatta(scelto.first)
+        val etichetta = if (scelto.second == FonteOrario.MANUALE) "tuo orario" else "abituale"
+        return RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, "$testo · $etichetta", true, scelto.second)
     }
-    val osm = extra?.osm?.let { OpeningHours.perGiorno(it, d) }?.let { ore ->
-        // In OpenStreetMap un giorno senza regola (o «off») è un giorno di chiusura.
-        if (ore.isEmpty()) "Chiusa" else OpeningHours.formatta(ore)
-    }
-    val testoAbituale = abituale ?: curati ?: osm
-    if (!testoAbituale.isNullOrBlank()) {
-        return RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, "$testoAbituale · abituale", true, FonteOrario.ABITUALE)
-    }
-    val testo = when {
-        f.orari == OrariFarmacia.SOLO_TURNI -> "Nessun turno"
-        testoAbituale == "—" -> "—"
-        else -> "—"
-    }
+    val testo = if (f.orari == OrariFarmacia.SOLO_TURNI) "Nessun turno" else "—"
     return RigaOrario(d, etichettaProssimi(d, oggi), d == oggi, testo, false, FonteOrario.PUBBLICATO)
 }
 

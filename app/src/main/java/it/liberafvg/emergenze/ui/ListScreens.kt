@@ -352,8 +352,20 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
     var mostraParafarmacie by rememberSaveable { mutableStateOf(true) }
     var nearestId by rememberSaveable { mutableStateOf<String?>(null) }
     var altreVicine by rememberSaveable { mutableStateOf("") }
+    var modificaId by rememberSaveable { mutableStateOf<String?>(null) }
     val favIds = favs[Section.FARMACIE].orEmpty()
     val allRaw = state.loaded?.data.orEmpty()
+    val daModificare = modificaId?.let { id -> allRaw.firstOrNull { it.id == id } }
+    if (daModificare != null) {
+        ModificaOrariScreen(
+            farmacia = daModificare,
+            iniziale = extra.di(daModificare.id).manuali,
+            onSalva = { giorni -> vm.salvaOrariManuali(daModificare.id, giorni); modificaId = null },
+            onCancella = { vm.cancellaOrariManuali(daModificare.id); modificaId = null },
+            onAnnulla = { modificaId = null },
+        )
+        return
+    }
     val all = allRaw.filter {
         if (it.tipo == TipoEsercizio.PARAFARMACIA) mostraParafarmacie else mostraFarmacie
     }.ifEmpty {
@@ -411,6 +423,7 @@ fun FarmacieListScreen(vm: MainViewModel, requestLocation: ((Location) -> Unit) 
         FarmaciaCard(
             f, farmaciaStatus(f, now, extra.di(f.id)), f.dist(loc), f.id in favIds,
             { vm.togglePreferitoFarmacia(f) }, context, extra.di(f.id),
+            onModificaOrari = { modificaId = f.id },
         )
     }
 }
@@ -424,6 +437,7 @@ fun FarmaciaCard(
     onFav: () -> Unit,
     context: Context,
     extra: it.liberafvg.emergenze.data.CoppiaOrari? = null,
+    onModificaOrari: () -> Unit = {},
 ) {
     var expanded by rememberSaveable(f.id) { mutableStateOf(false) }
     val oggi = rememberNow().toLocalDate()
@@ -450,6 +464,7 @@ fun FarmaciaCard(
         TapHint(expanded)
         if (expanded) {
             if (orariF.isNotEmpty()) OrariSettimanaTable(orariF)
+            OutlinedButton(onClick = onModificaOrari, modifier = Modifier.fillMaxWidth()) { Text("Modifica orari") }
             f.phone?.let { ph -> ActionButton(if (f.tipo == TipoEsercizio.PARAFARMACIA) "Chiama la parafarmacia" else "Chiama la farmacia", { dial(context, ph) }, icon = Icons.Filled.Call, container = Green) }
             if (f.lat != null && f.lon != null) ActionButton("Indicazioni stradali", { navigate(context, f.lat, f.lon, f.name) }, icon = Icons.Filled.Place, outlined = true)
             FavToggleButton(fav, onFav)

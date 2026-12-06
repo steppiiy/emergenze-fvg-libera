@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.4
+- Nella scheda di ogni farmacia e parafarmacia, sotto la tabella degli orari, c'è «Modifica orari»: puoi scrivere tu gli orari di lunedì–domenica (fino a due fasce, o «Chiusa»). Restano sul telefono e hanno la precedenza su quelli abituali, tranne il turno o l'orario ufficiale del giorno. In tabella compaiono come «tuo orario». «Trova la farmacia aperta più vicina» li usa anche lei. «Copia su lun–ven» ripete il lunedì sui giorni feriali; «Cancella orari» toglie quelli che hai inserito.
+
 ## 0.7.3
 - Corretto il crash di Impostazioni → «Cambia le province»: la schermata di scelta si apriva dentro la lista già scorrevole e Android la rifiutava. Adesso si apre a schermo intero, come la scelta del comune, e al salvataggio aggiorna farmacie e distributori senza chiudere l'app.
 - Nella tabella degli orari, per 18 farmacie della provincia di Pordenone compare l'orario settimanale abituale raccolto il 5 dicembre 2026 dai siti ufficiali delle farmacie e delle farmacie comunali (orario invernale quando è indicato). Non è un open data: dove manca una fonte affidabile resta «—». Per esempio, alcune farmacie hanno l'orario settimanale, mentre per altre non è disponibile, perché non è stato possibile verificarlo su una pagina ufficiale. Le 21 parafarmacie della provincia restano senza orario settimanale. Le fonti sono in Impostazioni → Informazioni.

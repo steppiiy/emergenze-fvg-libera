@@ -721,7 +721,24 @@ class Repository(
         if (aggiornati != precedenti) OrariAbituali.scrivi(file, aggiornati)
         val osm = OsmOrariFarmacie.mappaPer(list, osmOrariArchivio())
         val pn = orariPnAsset?.let { runCatching { OrariPn.parse(it) }.getOrDefault(emptyMap()) } ?: emptyMap()
-        return OrariExtra(aggiornati, osm, pn)
+        val manuali = OrariManuali.leggi(File(dir, OrariManuali.FILE))
+        return OrariExtra(aggiornati, osm, pn, manuali)
+    }
+
+    fun salvaOrariManuali(id: String, giorni: Map<Int, String>): Map<String, Map<Int, String>> {
+        val file = File(dir, OrariManuali.FILE)
+        val next = OrariManuali.leggi(file).toMutableMap()
+        next[id] = (1..7).associateWith { giorni[it] ?: "" }
+        OrariManuali.scrivi(file, next)
+        return next
+    }
+
+    fun cancellaOrariManuali(id: String): Map<String, Map<Int, String>> {
+        val file = File(dir, OrariManuali.FILE)
+        val next = OrariManuali.leggi(file).toMutableMap()
+        next.remove(id)
+        OrariManuali.scrivi(file, next)
+        return next
     }
 
     private fun osmOrariArchivio(): OsmOrariFarmacie.Archivio {

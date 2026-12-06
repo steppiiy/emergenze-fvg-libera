@@ -142,6 +142,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { repo.preparaOrariExtra(list) }.getOrNull()?.let { orariExtra.value = it }
     }
 
+    fun salvaOrariManuali(id: String, giorni: Map<Int, String>) {
+        runCatching {
+            val m = repo.salvaOrariManuali(id, giorni)
+            orariExtra.value = orariExtra.value.copy(manuali = m)
+        }
+    }
+
+    fun cancellaOrariManuali(id: String) {
+        runCatching {
+            val m = repo.cancellaOrariManuali(id)
+            orariExtra.value = orariExtra.value.copy(manuali = m)
+        }
+    }
+
     fun togglePreferitoFarmacia(f: Farmacia) {
         val ids = favorites.state.value[Favorites.Section.FARMACIE].orEmpty()
         val aggiunto = f.id !in ids
