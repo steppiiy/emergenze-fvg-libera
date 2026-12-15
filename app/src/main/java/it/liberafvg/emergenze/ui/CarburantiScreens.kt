@@ -68,11 +68,11 @@ fun CarburantiRoot(
 ) {
     val comuneIstat by vm.settings.comuneIstat.collectAsStateWithLifecycle()
     val veicolo by vm.settings.veicolo.collectAsStateWithLifecycle()
-    val province = vm.settings.provinceFarmacie.collectAsStateWithLifecycle().value
+    val province = vm.settings.provinceCarburanti.collectAsStateWithLifecycle().value
     when {
         comuneIstat.isNullOrBlank() -> ScegliComuneResidenzaScreen(vm, onHome = onHome, obbligatorio = true)
         veicolo == null -> ScegliCarburanteScreen(vm, onHome)
-        province == null -> ProvinceFarmacieScreen(iniziali = null, onConferma = { vm.setProvinceFarmacie(it) })
+        province == null -> ProvinceCarburantiScreen(iniziali = null, onConferma = { vm.setProvinceCarburanti(it) })
         else -> CarburantiMain(vm, locReq, onHome, onSettings)
     }
 }
@@ -133,7 +133,7 @@ fun CarburantiMain(
     val oggi = LocalDate.now()
     val favIds = favs[Favorites.Section.CARBURANTI].orEmpty()
     val osmData = osmState.loaded?.data
-    val provinceScelte = vm.settings.provinceFarmacie.collectAsStateWithLifecycle().value
+    val provinceScelte = vm.settings.provinceCarburanti.collectAsStateWithLifecycle().value
         ?: ProvinceFarmacie.SIGLE
     val osmPunti = ProvinceFarmacie.filtraOsm(
         osmData?.punti.orEmpty().filter { it.serve(fuel) },

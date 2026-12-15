@@ -109,7 +109,10 @@ object ProvinceFarmacie {
      * I preferiti restano visibili anche fuori dalla selezione.
      */
     fun filtraOsm(list: List<OsmPunto>, scelte: Set<String>, preferiti: Set<String> = emptySet()): List<OsmPunto> {
+        val tutte = scelte.map { it.uppercase(Locale.ITALIAN) }.filter { it != "SI" && it != "SLO" }.toSet()
         val it = sigleItaliane(scelte)
+        // Province fuori da FVG e Venezia non hanno un rettangolo: si mostrano tutte le colonnine.
+        if (tutte.any { sigla -> sigla !in BBOX }) return list
         if (it.size >= SIGLE_IT.size) return list
         return list.filter { p ->
             p.id in preferiti || it.any { sigla -> inBbox(p.lat, p.lon, sigla) }

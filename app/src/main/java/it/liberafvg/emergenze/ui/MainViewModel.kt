@@ -113,6 +113,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+
+    fun setProvinceCarburanti(scelte: Set<String>) {
+        settings.setProvinceCarburanti(scelte)
+        viewModelScope.launch {
+            val loc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                repo.carburantiLocale(
+                    scelte,
+                    favorites.state.value[Favorites.Section.CARBURANTI].orEmpty(),
+                )
+            }
+            if (loc != null) carburanti.value = carburanti.value.copy(loaded = loc)
+            loadCarburanti()
+        }
+    }
+
     fun setProvinceFarmacie(scelte: Set<String>) {
         settings.setProvinceFarmacie(scelte)
         repo.invalidaFarmacieFiltrate()
@@ -126,7 +141,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val loc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 repo.carburantiLocale(
-                    scelte,
+                    settings.provinceCarburanti.value,
                     favorites.state.value[Favorites.Section.CARBURANTI].orEmpty(),
                 )
             }
@@ -167,20 +182,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         carburanti,
         {
             repo.carburantiLocale(
-                settings.provinceFarmacie.value,
+                settings.provinceCarburanti.value,
                 favorites.state.value[Favorites.Section.CARBURANTI].orEmpty(),
             )
         },
         {
-            val grezzi = repo.carburantiAggiorna(force)
+            val grezzi = repo.carburantiAggiorna(force, settings.provinceCarburanti.value)
             repo.applicaFiltroCarburanti(
                 grezzi,
-                settings.provinceFarmacie.value,
+                settings.provinceCarburanti.value,
                 favorites.state.value[Favorites.Section.CARBURANTI].orEmpty(),
             ) ?: grezzi
         },
         force,
-        serve = { loc -> repo.carburantiVaAggiornato(force, loc) },
+        serve = { loc -> repo.carburantiVaAggiornato(force, loc, settings.provinceCarburanti.value) },
     )
 
     /** Solo i punti OSM già in memoria (cache o file incluso), senza chiamare Overpass. */

@@ -73,6 +73,28 @@ class Settings(context: Context) {
         return n
     }
 
+    private val _provinceCarburanti = MutableStateFlow(leggiProvinceCarburanti())
+    /** Province del carburante. Se non ancora salvate, sono quelle già scelte per le farmacie. */
+    val provinceCarburanti: StateFlow<Set<String>?> = _provinceCarburanti
+
+    private fun leggiProvinceCarburanti(): Set<String>? {
+        val salvate = ProvinceCarburanti.parseScelte(prefs.getString("province_carburanti", null))
+        if (salvate != null) return salvate
+        return _provinceFarmacie.value?.let { daFarmacie(it) }
+    }
+
+    /** Nelle scelte delle farmacie la Slovenia è «SI»; per il carburante è «SLO» (SI = Siena). */
+    private fun daFarmacie(s: Set<String>): Set<String> =
+        s.map { if (it.equals("SI", true)) ProvinceCarburanti.SLOVENIA else it }.toSet()
+
+
+    fun setProvinceCarburanti(v: Set<String>) {
+        val n = ProvinceCarburanti.parseScelte(v.joinToString(","))
+            ?: throw IllegalArgumentException("Scegli almeno una provincia")
+        prefs.edit().putString("province_carburanti", n.sorted().joinToString(",")).apply()
+        _provinceCarburanti.value = n
+    }
+
     fun setProvinceFarmacie(v: Set<String>) {
         val n = ProvinceFarmacie.parseScelte(v.joinToString(","))
             ?: throw IllegalArgumentException("Scegli almeno una provincia")
@@ -81,6 +103,9 @@ class Settings(context: Context) {
             .putInt("province_schema", ProvinceFarmacie.SCHEMA)
             .apply()
         _provinceFarmacie.value = n
+        if (prefs.getString("province_carburanti", null).isNullOrBlank()) {
+            _provinceCarburanti.value = daFarmacie(n)
+        }
     }
 
     fun residenteInFvg(): Boolean {

@@ -53,9 +53,11 @@ import it.liberafvg.emergenze.data.Settings
 fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
     var scegliComune by rememberSaveable { mutableStateOf(false) }
     var scegliProvince by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = scegliComune || scegliProvince) {
+    var scegliProvinceCarb by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = scegliComune || scegliProvince || scegliProvinceCarb) {
         scegliComune = false
         scegliProvince = false
+        scegliProvinceCarb = false
     }
     if (scegliComune) {
         ScegliComuneResidenzaScreen(
@@ -65,6 +67,27 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
             onAnnulla = { scegliComune = false },
             obbligatorio = false,
         )
+        return
+    }
+    if (scegliProvinceCarb) {
+        val attuali = vm.settings.provinceCarburanti.collectAsStateWithLifecycle().value
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("Province dei distributori", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = { scegliProvinceCarb = false }) { Icon(Icons.Filled.Close, "Annulla") }
+                    },
+                )
+            },
+        ) { pad ->
+            ProvinceCarburantiScreen(
+                iniziali = attuali,
+                onConferma = { vm.setProvinceCarburanti(it); scegliProvinceCarb = false },
+                conferma = "Salva",
+                modifier = Modifier.padding(pad),
+            )
+        }
         return
     }
     if (scegliProvince) {
@@ -190,6 +213,18 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onHome: () -> Unit) {
             )
             OutlinedButton(onClick = { scegliProvince = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (province.isNullOrEmpty()) "Scegli le province" else "Cambia le province")
+            }
+
+            Text("Province dei distributori", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            val provinceCarb by vm.settings.provinceCarburanti.collectAsStateWithLifecycle()
+            Text(
+                if (provinceCarb.isNullOrEmpty()) "Non ancora scelte"
+                else provinceCarb!!.filter { it != "SLO" }.sorted().joinToString(", ") +
+                    if ("SLO" in provinceCarb!!) (if (provinceCarb!!.size > 1) ", Slovenia" else "Slovenia") else "",
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+            )
+            OutlinedButton(onClick = { scegliProvinceCarb = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Cambia le province dei distributori")
             }
 
             Text("Sanità", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

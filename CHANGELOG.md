@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.5
+- I distributori hanno una scelta delle province separata da quella delle farmacie, in Impostazioni → «Cambia le province dei distributori». Ci sono tutte le province italiane, raggruppate per regione (prima Friuli Venezia Giulia, poi Veneto): tocchi una regione per aprire le sue province, con «Seleziona tutta la regione» e il numero di province scelte. La Slovenia resta una voce a parte. Le province già scelte restano, le nuove sono deselezionate. La scelta delle farmacie non cambia.
+- Dei file del Ministero vengono tenuti solo i distributori delle province scelte; le altre non compaiono né in elenco né sulla mappa.
+
 ## 0.7.4
 - Nella scheda di ogni farmacia e parafarmacia, sotto la tabella degli orari, c'è «Modifica orari»: puoi scrivere tu gli orari di lunedì–domenica (fino a due fasce, o «Chiusa»). Restano sul telefono e hanno la precedenza su quelli abituali, tranne il turno o l'orario ufficiale del giorno. In tabella compaiono come «tuo orario». «Trova la farmacia aperta più vicina» li usa anche lei. «Copia su lun–ven» ripete il lunedì sui giorni feriali; «Cancella orari» toglie quelli che hai inserito.
 

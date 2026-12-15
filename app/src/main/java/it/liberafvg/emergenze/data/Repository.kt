@@ -65,6 +65,7 @@ class Repository(
         const val URL_PS_VENETO = VenetoPs.PORTAL
         const val URL_CATALOGO_FARMACIE = VenetoFarmacie.CATALOGO
         const val URL_TURNI_VE = VenetoFarmacie.PAGINA_TURNI
+        private val VENETO_TUTTO = setOf("BL", "PD", "RO", "TV", "VE", "VI", "VR")
     }
 
     private val farmacieVenetoAsset: String? by lazy {
@@ -216,61 +217,116 @@ class Repository(
             out
         }
 
-    fun carburantiLocale(province: Set<String>?, preferiti: Set<String> = emptySet()): Loaded<CarburantiData>? {
-        val f = File(dir, "carburanti.json")
-        val now = System.currentTimeMillis()
-        val cached = DatiStore.leggi(f, TTL_CARB, now, MimitParser::fromJson)
-        val it = cached?.let {
-            val fresca = CachePolicy.carburantiUsaCacheFresca(it.data, it.fetchedAt, now)
-            it.copy(stale = !fresca)
-        }
-        val si = sloveniaLocale()
-        return applicaFiltroCarburanti(fondeCarburanti(it, si), province, preferiti)
+    /** Province italiane scelte per il carburante (vuoto = solo Slovenia). */
+    private fun provinceItalianeCarburanti(province: Set<String>?): Set<String> =
+        ProvinceCarburanti.sigleItaliane(province ?: ProvinceFarmacie.SIGLE)
+
+    private fun chiaveCopertura(sigle: Set<String>): String = sigle.toSortedSet().joinToString("_")
+
+    private val rawAnag get() = File(dir, "mimit_anagrafica.csv")
+    private val rawPrezzi get() = File(dir, "mimit_prezzi.csv")
+
+    private fun rawFreschi(now: Long): Boolean {
+        val a = rawAnag
+        val p = rawPrezzi
+        if (!a.exists() || a.length() == 0L || !p.exists() || p.length() == 0L) return false
+        return now - minOf(a.lastModified(), p.lastModified()) < TTL_CARB
     }
 
-    fun carburantiVaAggiornato(force: Boolean, locale: Loaded<CarburantiData>?): Boolean {
-        if (force || locale == null) return true
+    /** Legge i CSV grezzi salvati e tiene solo le province scelte. */
+    private fun daRaw(sigle: Set<String>): CarburantiData? {
+        if (sigle.isEmpty()) return CarburantiData(null, "mimit", emptyList(), CachePolicy.CARBURANTI_SCHEMA, "", false)
+        if (!rawAnag.exists() || !rawPrezzi.exists()) return null
+        return runCatching {
+            val a = rawAnag.bufferedReader(charsetDaFile(rawAnag)).use { it.readText() }
+            val p = rawPrezzi.bufferedReader(charsetDaFile(rawPrezzi)).use { it.readText() }
+            MimitParser.parseCsv(a, p, sigle)
+        }.getOrNull()
+    }
+
+    private fun italiaLocale(province: Set<String>?): Loaded<CarburantiData>? {
+        val sigle = provinceItalianeCarburanti(province)
+        if (sigle.isEmpty()) return null
         val now = System.currentTimeMillis()
-        val itFile = File(dir, "carburanti.json")
-        val itOk = itFile.exists() && runCatching {
-            val data = MimitParser.fromJson(itFile.readText())
-            CachePolicy.carburantiUsaCacheFresca(data, itFile.lastModified(), now)
-        }.getOrDefault(false)
-        val siFile = File(dir, "carburanti_slovenia.json")
-        val siOk = siFile.exists() && siFile.length() > 0L && GorivaSi.cacheFresca(siFile.lastModified(), now)
+        if (rawAnag.exists() && rawPrezzi.exists()) {
+            val data = daRaw(sigle) ?: return null
+            val at = minOf(rawAnag.lastModified(), rawPrezzi.lastModified())
+            return Loaded(data, at, !rawFreschi(now), null)
+        }
+        // Aggiornamento dalla 0.7.4: c'è solo la cache già filtrata (FVG e Veneto).
+        val f = File(dir, "carburanti.json")
+        val cached = DatiStore.leggi(f, TTL_CARB, now, MimitParser::fromJson) ?: return null
+        val vecchia = cached.data
+        val copre = CachePolicy.carburantiCacheCompleta(vecchia) &&
+            sigle.all { it in ProvinceFarmacie.SIGLE_IT || it in VENETO_TUTTO }
+        val impianti = if (copre) vecchia.impianti.filter { MimitParser.siglaProvincia(it.provincia) in sigle } else emptyList()
+        val fresca = copre && CachePolicy.carburantiUsaCacheFresca(vecchia, cached.fetchedAt, now)
+        return Loaded(vecchia.copy(impianti = impianti), cached.fetchedAt, !fresca, null)
+    }
+
+    fun carburantiLocale(province: Set<String>?, preferiti: Set<String> = emptySet()): Loaded<CarburantiData>? {
+        val scelte = province ?: ProvinceFarmacie.SIGLE
+        val it = italiaLocale(scelte)
+        val si = if (ProvinceCarburanti.vuoleSlovenia(scelte)) sloveniaLocale() else null
+        return applicaFiltroCarburanti(fondeCarburanti(it, si), scelte, preferiti)
+    }
+
+    fun carburantiVaAggiornato(force: Boolean, locale: Loaded<CarburantiData>?, province: Set<String>? = null): Boolean {
+        if (force || locale == null) return true
+        val scelte = province ?: ProvinceFarmacie.SIGLE
+        val now = System.currentTimeMillis()
+        val sigle = provinceItalianeCarburanti(scelte)
+        val itOk = if (sigle.isEmpty()) true else {
+            if (rawAnag.exists()) rawFreschi(now) else italiaLocale(scelte)?.stale == false
+        }
+        val siOk = if (!ProvinceCarburanti.vuoleSlovenia(scelte)) true else {
+            val siFile = File(dir, "carburanti_slovenia.json")
+            siFile.exists() && siFile.length() > 0L && GorivaSi.cacheFresca(siFile.lastModified(), now)
+        }
         return !itOk || !siOk
     }
 
-    suspend fun carburantiAggiorna(force: Boolean = false): Loaded<CarburantiData> = withContext(Dispatchers.IO) {
-        val it = aggiornaCarburantiItalia(force)
-        val si = runCatching { aggiornaSlovenia(force) }.getOrElse { err ->
+    suspend fun carburantiAggiorna(force: Boolean = false, province: Set<String>? = null): Loaded<CarburantiData> = withContext(Dispatchers.IO) {
+        val scelte = province ?: ProvinceFarmacie.SIGLE
+        val sigle = provinceItalianeCarburanti(scelte)
+        val it = if (sigle.isEmpty()) null else aggiornaCarburantiItalia(force, sigle)
+        val si = if (!ProvinceCarburanti.vuoleSlovenia(scelte)) null else runCatching { aggiornaSlovenia(force) }.getOrElse { err ->
             sloveniaLocale()?.copy(stale = true, error = err.message) ?: throw err
         }
         fondeCarburanti(it, si)
             ?: throw RuntimeException("Impossibile aggiornare i distributori")
     }
 
-    private fun aggiornaCarburantiItalia(force: Boolean): Loaded<CarburantiData>? {
-        val f = File(dir, "carburanti.json")
+    private fun aggiornaCarburantiItalia(force: Boolean, sigle: Set<String>): Loaded<CarburantiData>? {
         val now = System.currentTimeMillis()
-        val cachedFile = f.takeIf { it.exists() && it.length() > 0L }
-        val cached = cachedFile?.let { runCatching { MimitParser.fromJson(it.readText()) to it.lastModified() }.getOrNull() }
-        if (!force && cached != null && CachePolicy.carburantiUsaCacheFresca(cached.first, cached.second, now)) {
-            return Loaded(cached.first, cached.second, false, null)
+        if (!force && rawFreschi(now)) {
+            daRaw(sigle)?.let { return Loaded(it, minOf(rawAnag.lastModified(), rawPrezzi.lastModified()), false, null) }
+        }
+        if (!force && !rawAnag.exists()) {
+            val locale = italiaLocale(sigle)
+            if (locale != null && !locale.stale) return locale
         }
         return try {
-            val data = scaricaCsvMimit()
-            scriviCacheCarburanti(f, data)
+            val anag = download(URL_ANAGRAFICA, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
+            val prezzi = download(URL_PREZZI, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
+            val data = MimitParser.parseCsv(decodeCsv(anag), decodeCsv(prezzi), sigle)
+            if (data.impianti.isEmpty() && !decodeCsv(anag).contains("|")) {
+                throw RuntimeException("File MIMIT non riconosciuto")
+            }
+            scriviRaw(rawAnag, anag)
+            scriviRaw(rawPrezzi, prezzi)
             Loaded(data, System.currentTimeMillis(), false, null)
         } catch (e: Exception) {
             val msg = "Impossibile aggiornare (${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""})"
-            if (cached != null) {
-                Loaded(cached.first, cached.second, true, msg)
+            val locale = italiaLocale(sigle)
+            if (locale != null && locale.data.impianti.isNotEmpty()) {
+                locale.copy(stale = true, error = msg)
             } else {
                 try {
                     val parziale = scaricaCruscotto()
-                    scriviCacheCarburanti(f, parziale)
-                    Loaded(parziale, System.currentTimeMillis(), true,
+                    scriviCacheCarburanti(File(dir, "carburanti.json"), parziale)
+                    Loaded(parziale.copy(impianti = parziale.impianti.filter { MimitParser.siglaProvincia(it.provincia) in sigle }),
+                        System.currentTimeMillis(), true,
                         "Dati parziali (solo FVG, fonte alternativa). Al prossimo avvio si ritenta il file ufficiale. $msg")
                 } catch (e2: Exception) {
                     throw RuntimeException(e.message ?: e2.message, e)
@@ -279,23 +335,18 @@ class Repository(
         }
     }
 
+    private fun scriviRaw(f: File, bytes: ByteArray) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeBytes(bytes)
+        if (f.exists()) f.delete()
+        tmp.renameTo(f)
+    }
+
     private fun scriviCacheCarburanti(f: File, data: CarburantiData) {
         val tmp = File(f.parentFile, "carburanti.json.tmp")
         tmp.writeText(MimitParser.toJson(data))
         if (f.exists()) f.delete()
         tmp.renameTo(f)
-    }
-
-    /** Solo i due CSV ufficiali MIMIT (FVG e Veneto). Il fallback cruscotto è gestito dal chiamante. */
-    private fun scaricaCsvMimit(): CarburantiData {
-        val anag = download(URL_ANAGRAFICA, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
-        val prezzi = download(URL_PREZZI, accept = "text/csv,text/plain,*/*", readTimeout = 60_000)
-        val data = MimitParser.parseCsv(decodeCsv(anag), decodeCsv(prezzi))
-        if (data.impianti.isEmpty()) throw RuntimeException("Nessun distributore FVG o Veneto nel file MIMIT")
-        if (!CachePolicy.carburantiCacheCompleta(data)) {
-            throw RuntimeException("Il file MIMIT non copre ancora FVG e Veneto")
-        }
-        return data
     }
 
     private fun scaricaCruscotto(): CarburantiData {
@@ -1026,7 +1077,7 @@ class Repository(
     ): Loaded<CarburantiData>? {
         if (merged == null) return null
         val scelte = province ?: ProvinceFarmacie.SIGLE
-        val filtrati = ProvinceFarmacie.filtraImpianti(merged.data.impianti, scelte, preferiti)
+        val filtrati = ProvinceCarburanti.filtraImpianti(merged.data.impianti, scelte, preferiti)
         return merged.copy(data = merged.data.copy(impianti = filtrati))
     }
 

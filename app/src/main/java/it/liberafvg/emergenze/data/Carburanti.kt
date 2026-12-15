@@ -49,7 +49,7 @@ data class Impianto(
         inSlovenia -> "Slovenia"
         inFvg -> "Friuli Venezia Giulia"
         inVeneto -> "Veneto"
-        else -> ""
+        else -> ProvinceCarburanti.regioneDi(provincia) ?: ""
     }
     val etichettaProvincia: String
         get() {
@@ -130,14 +130,17 @@ object MimitParser {
      * Analizza i due CSV ufficiali MIMIT (separatore `|` dal 10/02/2026)
      * e tiene le province del FVG e del Veneto.
      */
-    fun parseCsv(anagrafica: String, prezzi: String): CarburantiData {
-        val (estrA, rowsA) = parseAnagrafica(anagrafica)
+    fun parseCsv(anagrafica: String, prezzi: String, province: Set<String>? = null): CarburantiData {
+        val (estrA, rowsA) = parseAnagrafica(anagrafica, province)
         val (estrP, rowsP) = parsePrezzi(prezzi)
-        val byId = rowsP.groupBy { it.id }
+        val idsTenuti = if (province == null) null else rowsA.mapTo(HashSet()) { it.id }
+        val byId = (if (idsTenuti == null) rowsP else rowsP.filter { it.id in idsTenuti }).groupBy { it.id }
         val impianti = rowsA.map { a ->
             a.copy(prezzi = raggruppaPrezzi(byId[a.id].orEmpty()))
         }
-        return CarburantiData(estrA ?: estrP, "mimit", impianti, CachePolicy.CARBURANTI_SCHEMA, CachePolicy.CARBURANTI_COPERTURA, false)
+        val copertura = if (province == null) CachePolicy.CARBURANTI_COPERTURA
+        else province.map { it.uppercase(Locale.ITALIAN) }.filter { it != "SI" }.toSortedSet().joinToString("_")
+        return CarburantiData(estrA ?: estrP, "mimit", impianti, CachePolicy.CARBURANTI_SCHEMA, copertura, false)
     }
 
     private data class PrezzoGrezzo(
@@ -188,7 +191,9 @@ object MimitParser {
         throw IllegalArgumentException("Colonna mancante (${names.joinToString("/")}) in ${header.joinToString()}")
     }
 
-    private fun parseAnagrafica(text: String): Pair<String?, List<Impianto>> {
+    /** [province]: sigle da tenere; null = solo FVG e Veneto (comportamento precedente). */
+    private fun parseAnagrafica(text: String, province: Set<String>? = null): Pair<String?, List<Impianto>> {
+        val scelte = province?.map { it.trim().uppercase(Locale.ITALIAN) }?.toSet()
         val t = splitCsv(text)
         val id = idx(t.header, "idImpianto")
         val gestore = t.header.indexOfFirst { it.equals("Gestore", true) }
@@ -201,13 +206,26 @@ object MimitParser {
         val lat = idx(t.header, "Latitudine")
         val lon = idx(t.header, "Longitudine")
         val out = mutableListOf<Impianto>()
-        for (r in t.rows) {
+        val larghezza = t.header.size
+        for (r0 in t.rows) {
+            // Alcune righe hanno un «|» dentro il nome: le colonne si riallineano dalla fine.
+            val r = if (r0.size > larghezza && larghezza >= 10) {
+                // id, gestore, bandiera, tipo restano a sinistra; indirizzo…longitudine a destra; il resto è il nome.
+                r0.take(4) + listOf(r0.subList(4, r0.size - 5).joinToString("|")) + r0.takeLast(5)
+            } else r0
             if (r.size <= maxOf(id, provincia, lat, lon)) continue
-            if (!isProvinciaCarburanti(r[provincia])) continue
+            val sigla = siglaProvincia(r[provincia])
+            if (scelte == null) {
+                if (!isProvinciaCarburanti(r[provincia])) continue
+            } else if (sigla !in scelte) continue
             val la = parseDouble(r[lat]) ?: continue
             val lo = parseDouble(r[lon]) ?: continue
-            // scarta coordinate palesemente fuori da FVG+Veneto
-            if (la !in 44.7..47.2 || lo !in 10.5..14.2) continue
+            // scarta coordinate palesemente fuori dall'Italia (o da FVG+Veneto nel comportamento precedente)
+            if (scelte == null) {
+                if (la !in 44.7..47.2 || lo !in 10.5..14.2) continue
+            } else {
+                if (la !in 35.0..47.6 || lo !in 6.0..19.0) continue
+            }
             val pid = r[id].trim()
             if (pid.isEmpty()) continue
             out += Impianto(
