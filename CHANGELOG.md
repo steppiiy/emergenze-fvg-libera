@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.6
+- Gli sconti regionali sul carburante restano gli stessi anche dal 1 al 31 gennaio 2027 (incluso), come stabilito dalla delibera della Giunta regionale del 29/12/2026. Resta invariato anche il contributo aggiuntivo di 0,05 €/l per i veicoli ibridi.
+- Dopo la scadenza degli importi, la sezione Distributori (lista e mappa) mostra un avviso chiaro e i prezzi senza sconto.
+
 ## 0.7.5
 - I distributori hanno una scelta delle province separata da quella delle farmacie, in Impostazioni → «Cambia le province dei distributori». Ci sono tutte le province italiane, raggruppate per regione (prima Friuli Venezia Giulia, poi Veneto): tocchi una regione per aprire le sue province, con «Seleziona tutta la regione» e il numero di province scelte. La Slovenia resta una voce a parte. Le province già scelte restano, le nuove sono deselezionate. La scelta delle farmacie non cambia.
 - Dei file del Ministero vengono tenuti solo i distributori delle province scelte; le altre non compaiono né in elenco né sulla mappa.

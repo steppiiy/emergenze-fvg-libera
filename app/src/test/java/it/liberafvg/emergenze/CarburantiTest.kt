@@ -124,11 +124,46 @@ class CarburantiTest {
         val z0 = Sconto.importiInVigore(data, 0, false)!!
         assertEquals(0.39, z0.benzina, 0.0)
         assertEquals(0.30, z0.gasolio, 0.0)
-        // ultimo giorno ancora valido
         assertNotNull(Sconto.importiInVigore(LocalDate.of(2026, 12, 31), 2, false))
+        // ultimo giorno ancora valido
+        assertNotNull(Sconto.importiInVigore(LocalDate.of(2027, 1, 31), 2, false))
         // dopo la scadenza non si applicano più le vecchie cifre
-        assertNull(Sconto.importiInVigore(LocalDate.of(2027, 1, 1), 2, false))
-        assertNull(Sconto.prezzoIndicativo(1.94, "Benzina", LocalDate.of(2027, 1, 1), 2, false))
+        assertNull(Sconto.importiInVigore(LocalDate.of(2027, 2, 1), 2, false))
+        assertNull(Sconto.prezzoIndicativo(1.94, "Benzina", LocalDate.of(2027, 2, 1), 2, false))
+    }
+
+    @Test fun importiConfermatiGennaio2027() {
+        val attesi = mapOf(
+            0 to (0.39 to 0.30),
+            1 to (0.29 to 0.20),
+            2 to (0.22 to 0.16),
+        )
+        for (giorno in 1..31) {
+            val d = LocalDate.of(2027, 1, giorno)
+            assertNull(Sconto.avvisoScadenza(d))
+            for ((area, valori) in attesi) {
+                for (ibrido in listOf(false, true)) {
+                    val imp = Sconto.importiInVigore(d, area, ibrido)!!
+                    val extra = if (ibrido) 0.05 else 0.0
+                    assertEquals(valori.first, imp.benzina, 0.0)
+                    assertEquals(valori.second, imp.gasolio, 0.0)
+                    assertEquals(extra, imp.ibridoExtra, 0.0)
+                    assertEquals(LocalDate.of(2027, 1, 31), imp.validiFinoAl)
+                    assertTrue(imp.fonte.contains("29/12/2026"))
+                    assertTrue(imp.fonte.contains("31/01/2027"))
+                    assertEquals(2.0 - valori.first - extra, Sconto.prezzoIndicativo(2.0, "Benzina", d, area, ibrido)!!, 0.0001)
+                    assertEquals(2.0 - valori.second - extra, Sconto.prezzoIndicativo(2.0, "Gasolio", d, area, ibrido)!!, 0.0001)
+                }
+            }
+        }
+        assertNull(Sconto.avvisoScadenza(LocalDate.of(2026, 12, 31)))
+        val scaduto = LocalDate.of(2027, 2, 1)
+        val avviso = Sconto.avvisoScadenza(scaduto)!!
+        assertTrue(avviso.contains("importi scaduti il 31/01/2027, verifica aggiornamenti"))
+        for (area in 0..2) {
+            assertNull(Sconto.importiInVigore(scaduto, area, true))
+            assertNull(Sconto.prezzoIndicativo(2.0, "Gasolio", scaduto, area, true))
+        }
     }
 
     @Test fun prezzoIndicativoConSconto() {

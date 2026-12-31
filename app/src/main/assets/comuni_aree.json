@@ -1,6 +1,6 @@
 {
   "fonte": "https://carburanti.regione.fvg.it/riduzioni.asp",
-  "nota": "Aree di contribuzione per comune di residenza, dal portale regionale (verificato il 21/11/2026). Area 0 = Zona 1 + Fascia 0 (comuni entro 10 km dal confine di Stato); Area 1 = Zona 1; Area 2 = Zona 2. Gli importi in vigore sono quelli della DGR 1400/2026 (1/10–31/12/2026). L'elenco include anche alcuni comuni pre-fusione ancora presenti nel portale, come alias di ricerca.",
+  "nota": "Aree di contribuzione per comune di residenza, dal portale regionale (verificato il 21/11/2026). Area 0 = Zona 1 + Fascia 0 (comuni entro 10 km dal confine di Stato); Area 1 = Zona 1; Area 2 = Zona 2. Gli importi in vigore sono quelli della DGR 1400/2026 (dal 1/10/2026), confermati dalla delibera della Giunta regionale del 29/12/2026 fino al 31/01/2027. L'elenco include anche alcuni comuni pre-fusione ancora presenti nel portale, come alias di ricerca.",
   "comuni": [
     {
       "istat": "030001",

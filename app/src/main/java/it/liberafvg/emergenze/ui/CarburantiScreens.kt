@@ -186,6 +186,20 @@ fun CarburantiMain(
         },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
+            val avvisoScadenza = if (comune != null && fuel.haScontoRegionale) Sconto.avvisoScadenza(oggi) else null
+            if (avvisoScadenza != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ) {
+                    Text(
+                        avvisoScadenza,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+            }
             if (tab == 0) {
                 val locatingBar by vm.locating.collectAsStateWithLifecycle()
                 val progress by vm.locationProgress.collectAsStateWithLifecycle()

@@ -24,15 +24,16 @@ data class ImportiSconto(
 )
 
 /**
- * Tabella comuni → area e importi DGR 1400/2026.
+ * Tabella comuni → area e importi DGR 1400/2026, confermati per gennaio 2027
+ * dalla delibera della Giunta regionale del 29/12/2026.
  * Tutta la logica è pura (niente Android) così si può testare sulla JVM.
  */
 object Sconto {
     val VALIDI_DAL: LocalDate = LocalDate.of(2026, 10, 1)
-    val VALIDI_FINO_AL: LocalDate = LocalDate.of(2026, 12, 31)
+    val VALIDI_FINO_AL: LocalDate = LocalDate.of(2027, 1, 31)
     const val IBRIDO_EXTRA = 0.05
     const val FONTE =
-        "DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026. " +
+        "DGR 1400/2026 (BUR n. 40 del 7/10/2026), dal 1/10/2026. Stessi importi confermati dalla delibera della Giunta regionale del 29/12/2026 dal 1/01/2027 al 31/01/2027. " +
             "Contributo aggiuntivo di 0,05 €/l per i veicoli ibridi: L.R. 14/2010, art. 3, comma 7. " +
             "Aree per comune di residenza: portale carburanti.regione.fvg.it/riduzioni.asp."
 
@@ -42,6 +43,14 @@ object Sconto {
         1 to (0.29 to 0.20),
         2 to (0.22 to 0.16),
     )
+
+    /** Avviso da mostrare quando gli importi inclusi nell'app sono scaduti. */
+    fun avvisoScadenza(data: LocalDate): String? {
+        if (!data.isAfter(VALIDI_FINO_AL)) return null
+        val fine = VALIDI_FINO_AL.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        return "Sconto carburante FVG: importi scaduti il $fine, verifica aggiornamenti. " +
+            "L'app mostra i prezzi senza sconto."
+    }
 
     fun importiInVigore(data: LocalDate, area: Int, ibrido: Boolean): ImportiSconto? {
         if (data.isAfter(VALIDI_FINO_AL)) return null

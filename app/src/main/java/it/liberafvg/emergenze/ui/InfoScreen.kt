@@ -98,7 +98,7 @@ fun InformazioniContenuto() {
             "Lo sconto regionale FVG non si applica in Slovenia. Un'istantanea è inclusa nell'app per il primo avvio.")
         TextButton(onClick = { open("https://goriva.si/") }) { Text("goriva.si — portale ufficiale sloveno dei prezzi") }
         TextButton(onClick = { open("https://goriva.si/goriva/terms-of-use/") }) { Text("Termini di riuso di goriva.si") }
-        Text("• Sconto regionale indicativo: DGR 1400/2026 (BUR n. 40 del 7/10/2026), in vigore dal 1/10/2026 al 31/12/2026; " +
+        Text("• Sconto regionale indicativo: DGR 1400/2026 (BUR n. 40 del 7/10/2026), dal 1/10/2026; stessi importi confermati dalla delibera della Giunta regionale del 29/12/2026 dal 1/01/2027 al 31/01/2027; " +
             "extra ibrido L.R. 14/2010, art. 3, comma 7. Aree per comune di residenza: portale carburanti.regione.fvg.it. " +
             "Vale solo nei distributori del FVG che aderiscono: chiedi al gestore prima di fare rifornimento (elenco aggiornato nell'app ufficiale della Regione). Nei distributori del Veneto e in Slovenia non si applica. Il prezzo in evidenza, se scontato, è indicativo e dipende dal comune di residenza, dal tipo di veicolo e dalle regole in vigore.")
         TextButton(onClick = { open("https://carburanti.regione.fvg.it/riduzioni.asp") }) { Text("Portale regionale delle riduzioni") }
