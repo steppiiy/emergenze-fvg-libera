@@ -38,6 +38,15 @@ Testi di dimensione normale che seguono l'ingrandimento caratteri impostato nel 
 > App **non ufficiale**, non affiliata a Regione FVG, Insiel S.p.A. o alle Aziende sanitarie.
 > I dati hanno valenza puramente indicativa. **In caso di emergenza chiama il 112.**
 
+## Installazione e aggiornamenti con Obtainium
+
+Il repository [steppiiy/emergenze-fvg-libera](https://github.com/steppiiy/emergenze-fvg-libera) è **pubblico**. Non serve un account GitHub né un token.
+
+1. In Obtainium scegli **Aggiungi app** e incolla `https://github.com/steppiiy/emergenze-fvg-libera`. Aggiungi l'app e installala.
+2. Consenti a Obtainium di installare app quando Android lo richiede.
+
+Se hai già installato l'app, non disinstallarla: gli aggiornamenti si installano sopra, conservando i dati salvati. In alternativa puoi scaricare l'APK dalla pagina delle [release](https://github.com/steppiiy/emergenze-fvg-libera/releases).
+
 ## Schermate
 
 | Informazioni |
